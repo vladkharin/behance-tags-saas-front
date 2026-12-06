@@ -99,7 +99,10 @@ export function getPageMetadata(path: string, language = "ru"): PageMetadata {
 
 export function getSitemapEntries(): SitemapEntry[] {
   return [
-    ...Object.keys(STATIC_PAGES).map(path => ({ path })),
+    ...Object.keys(STATIC_PAGES).map(path => ({
+      path,
+      ...(path === "/guides" ? { lastmod: GUIDES_ARTICLES.reduce((latest, article) => article.updatedAt > latest ? article.updatedAt : latest, "") } : {}),
+    })),
     ...NICHE_TAGS_DATA.map(niche => ({ path: `/tags/${niche.slug}` })),
     ...GUIDES_ARTICLES.map(article => ({ path: `/guides/${article.slug}`, lastmod: article.updatedAt })),
   ];

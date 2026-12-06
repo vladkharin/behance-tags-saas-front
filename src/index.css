@@ -14,6 +14,29 @@
   --color-behance-darkBorder: rgba(255, 255, 255, 0.08);
 }
 
+/* Article HTML is shared by the browser and the public prerender. */
+.guide-content {
+  overflow-wrap: anywhere;
+}
+.guide-content > * + * { margin-top: 1.25rem; }
+.guide-content h2 { margin-top: 2.75rem; scroll-margin-top: 6rem; font-size: clamp(1.3rem, 3vw, 1.75rem); font-weight: 800; line-height: 1.3; }
+.guide-content h3 { margin-top: 1.75rem; font-size: 1.1rem; font-weight: 750; line-height: 1.4; }
+.guide-content ul, .guide-content ol { padding-left: 1.5rem; }
+.guide-content ul { list-style: disc; }
+.guide-content ol { list-style: decimal; }
+.guide-content li + li { margin-top: 0.75rem; }
+.guide-content a { color: var(--color-behance-blue); text-decoration: underline; text-underline-offset: 3px; }
+.dark .guide-content a { color: #80aeff; }
+.guide-content a:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; border-radius: 2px; }
+.guide-content img { display: block; width: 100%; height: auto; border-radius: 1rem; }
+.guide-content figcaption { margin-top: 0.75rem; font-size: 0.8rem; opacity: 0.7; }
+.guide-comparison { display: grid; gap: 1rem; }
+.guide-comparison section { min-width: 0; padding: 1.25rem; border: 1px solid #d4d4d8; border-radius: 1rem; }
+.dark .guide-comparison section { border-color: #3f3f46; }
+.guide-comparison h3 { margin-top: 0; }
+.guide-comparison p { margin-top: 0.75rem; }
+@media (min-width: 640px) { .guide-comparison { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
 /* Включение переключения по классу .dark в Tailwind v4 */
 @variant dark (&:where(.dark, .dark *));
 
