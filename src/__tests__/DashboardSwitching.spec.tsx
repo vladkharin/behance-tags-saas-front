@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import type { Mock } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { Dashboard } from '../pages/Dashboard';
 import { AuthContext } from '../context/AuthContextInstance';
@@ -11,6 +11,8 @@ import { analyticsService } from '../services/analyticsService';
 vi.mock('../services/analyticsService', () => ({
   analyticsService: {
     getUserProjects: vi.fn(),
+    importCase: vi.fn(),
+    analyzeProject: vi.fn(),
     getProjectDetails: vi.fn(),
     getProjectHistory: vi.fn(),
     toggleAllTagsOnChart: vi.fn().mockResolvedValue({}),
@@ -221,4 +223,34 @@ describe('Dashboard Demo to Real Project Switching', () => {
       expect(screen.getByPlaceholderText(/behance\.net\/gallery/i)).toBeDefined();
     });
   });
+  it.each(["refresh", "reimport"] as const)("ignores a pending %s response from the previous account", async (action) => {
+    localStorage.setItem("token", "session-a");
+    let finishAction: (value: typeof mockProjectA) => void = () => {};
+    const pending = new Promise<typeof mockProjectA>(resolve => { finishAction = resolve; });
+    if (action === "refresh") (analyticsService.analyzeProject as Mock).mockReturnValueOnce(pending);
+    else (analyticsService.importCase as Mock).mockReturnValueOnce(pending);
+    (analyticsService.getUserProjects as Mock).mockResolvedValue([mockProjectA]);
+    const view = (account = mockAuthContextValue) => <MemoryRouter>
+      <ThemeContext.Provider value={{theme:"dark", toggleTheme:vi.fn()}}>
+        <AuthContext.Provider value={account}><ToastProvider>
+          <Dashboard onNavigatePricing={vi.fn()} onNavigateLegal={vi.fn()} logout={vi.fn()} />
+        </ToastProvider></AuthContext.Provider>
+      </ThemeContext.Provider>
+    </MemoryRouter>;
+    const {rerender} = render(view());
+    await waitFor(() => expect(screen.getByText("#perfume")).toBeInTheDocument());
+    fireEvent.click(screen.getByText(action === "refresh" ? "ОБНОВИТЬ ПОЗИЦИИ" : "Загрузить теги проекта"));
+    expect(action === "refresh" ? analyticsService.analyzeProject : analyticsService.importCase).toHaveBeenCalled();
+    localStorage.setItem("token", "session-b");
+    (analyticsService.getUserProjects as Mock).mockResolvedValue([mockProjectB]);
+    rerender(view({...mockAuthContextValue, user:"account-b", profile:{...mockAuthContextValue.profile, id:"account-b", email:"b@example.com"}}));
+    await waitFor(() => expect(screen.getByText("#crypto app")).toBeInTheDocument());
+    await act(async () => { finishAction(mockProjectA); await pending; });
+    expect(screen.getByText("#crypto app")).toBeInTheDocument();
+    expect(screen.queryByText("#perfume")).not.toBeInTheDocument();
+    expect(screen.queryByText(/ARCHE PERFUME/)).not.toBeInTheDocument();
+    expect(screen.getByText("ОБНОВИТЬ ПОЗИЦИИ").closest("button")).not.toBeDisabled();
+    localStorage.removeItem("token");
+  });
+
 });

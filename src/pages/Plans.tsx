@@ -26,7 +26,11 @@ export const Plans: React.FC<PlansProps> = ({ onBack, onNavigateLegal }) => {
   const [loadingTarget, setLoadingTarget] = useState<string | null>(null);
 
   const handlePurchase = async (target: string, type: "PLAN" | "FUEL") => {
-    if (target === "FREE" || loadingTarget) return;
+    if (loadingTarget) return;
+    if (target === "FREE") {
+      navigate(isAuthenticated ? "/" : "/auth?mode=register");
+      return;
+    }
 
     if (!isAuthenticated) {
       showToast(
@@ -91,7 +95,7 @@ export const Plans: React.FC<PlansProps> = ({ onBack, onNavigateLegal }) => {
         { label: t("plans.features.limit90"), status: true },
         { label: t("plans.features.customTags"), status: false },
       ],
-      buttonText: t("plans.buttons.freeAccess"),
+      buttonText: t(isAuthenticated ? "plans.buttons.openAccount" : "plans.buttons.freeAccess"),
       highlight: false,
     },
     {
@@ -249,7 +253,7 @@ export const Plans: React.FC<PlansProps> = ({ onBack, onNavigateLegal }) => {
 
               <button
                 onClick={() => handlePurchase(plan.id, "PLAN")}
-                disabled={plan.id === "FREE" || !!loadingTarget}
+                disabled={!!loadingTarget}
                 type="button"
                 className={`w-full py-4 md:py-5 rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
                   loadingTarget === plan.id ? "animate-pulse" : ""

@@ -111,7 +111,7 @@ export const PrivacyPage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
               {t("privacy.requisites.title")}
             </h4>
             <p className="text-sm font-bold uppercase">{t("privacy.requisites.name")}</p>
-            <p className="text-xs font-bold opacity-50">ИНН {t("privacy.requisites.inn")}</p>
+            <p className="text-xs font-bold opacity-50">{i18n.language.startsWith("en") ? "Tax ID" : "ИНН"} {t("privacy.requisites.inn")}</p>
             <p className="text-xs font-bold text-behance-blue">{t("privacy.requisites.support")}</p>
           </div>
         </div>

@@ -79,3 +79,24 @@ describe('TagsMatrix Component', () => {
     expect(onAddCustomTags).toHaveBeenCalledWith('motion 3d, render, cinema 4d');
   });
 });
+
+it('separates unmeasured tags from a confirmed absence in the top 100', () => {
+  const props = {
+    tags: [
+      {tag:'unmeasured', currentRank:null, previousRank:null, onChart:false},
+      {tag:'confirmed-absent', currentRank:-1, previousRank:null, onChart:false},
+      {tag:'page-five', currentRank:45, previousRank:null, onChart:false},
+    ],
+    visibleTags:[], tagColors:{}, hasCustomTags:false, isDemoMode:false, isBusy:false,
+    onToggleTag:vi.fn(), onToggleAllTags:vi.fn(), onAddCustomTags:vi.fn(), onFocusTag:vi.fn(),
+  };
+  const wrap = (filter:'all'|'lost') => <ToastProvider><ThemeContext.Provider value={mockThemeContext}><TagsMatrix {...props} activeFilter={filter} /></ThemeContext.Provider></ToastProvider>;
+  const {rerender} = render(wrap('all'));
+  expect(screen.getByText('Ещё не проверено')).toBeInTheDocument();
+  expect(screen.getByText('—')).toBeInTheDocument();
+  expect(screen.getByText('>100')).toBeInTheDocument();
+  rerender(wrap('lost'));
+  expect(screen.queryByText('#unmeasured')).not.toBeInTheDocument();
+  expect(screen.queryByText('#page-five')).not.toBeInTheDocument();
+  expect(screen.getByText('#confirmed-absent')).toBeInTheDocument();
+});

@@ -1,3 +1,4 @@
+import { copyText } from "../../utils/clipboard";
 import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "../../context/ThemeContextInstance";
@@ -8,6 +9,7 @@ interface Stats {
   potential: number;
   total: number;
   visibility: number;
+  lost: number;
 }
 
 interface MetricsGridProps {
@@ -40,7 +42,7 @@ export const MetricsGrid: React.FC<MetricsGridProps> = ({
 
   const [showCopyMenu, setShowCopyMenu] = useState(false);
 
-  const lostCount = Math.max(0, stats.total - stats.top10 - stats.potential);
+  const lostCount = stats.lost;
 
   const handleCopyFormattedTags = (
     format: "comma" | "excel" | "hashtags" | "quotes" | "top10" | "top10_excel"
@@ -48,11 +50,11 @@ export const MetricsGrid: React.FC<MetricsGridProps> = ({
     let tagsToCopy = tags.length > 0 ? tags : [];
 
     if (format === "top10" || format === "top10_excel") {
-      tagsToCopy = top10Tags.length > 0 ? top10Tags : tagsToCopy;
+      tagsToCopy = top10Tags;
     }
 
     if (tagsToCopy.length === 0) {
-      if (onCopyTags) {
+      if (onCopyTags && format !== "top10" && format !== "top10_excel") {
         onCopyTags();
       } else {
         showToast(t("dashboard.matrix.noTagsToCopy"), "info");
@@ -72,7 +74,11 @@ export const MetricsGrid: React.FC<MetricsGridProps> = ({
       result = tagsToCopy.join(", ");
     }
 
-    navigator.clipboard.writeText(result).then(() => {
+    copyText(result).then((copied) => {
+      if (!copied) {
+        showToast(t("common.copyFailed"), "warning");
+        return;
+      }
       showToast(t("dashboard.matrix.copiedTagsToast", { count: tagsToCopy.length }), "success");
       setShowCopyMenu(false);
     });

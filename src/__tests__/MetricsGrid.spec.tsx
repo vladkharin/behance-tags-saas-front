@@ -23,6 +23,7 @@ describe("MetricsGrid Component", () => {
       potential: 3,
       total: 20,
       visibility: 40,
+      lost: 2,
     },
     views: 1250,
     appreciations: 85,
@@ -38,7 +39,7 @@ describe("MetricsGrid Component", () => {
     render(<MetricsGrid {...defaultProps} />);
     expect(screen.getByText("5")).toBeDefined();
     expect(screen.getByText("3")).toBeDefined();
-    expect(screen.getByText("12")).toBeDefined();
+    expect(screen.getByText("2")).toBeDefined();
     expect(screen.getByText("85")).toBeDefined();
     expect(screen.getByText("18")).toBeDefined();
     expect(screen.getByText("dashboard.metrics.verdictTop10")).toBeDefined();
@@ -59,4 +60,15 @@ describe("MetricsGrid Component", () => {
     fireEvent.click(copyBtn);
     expect(screen.getByText("dashboard.matrix.copyComma")).toBeDefined();
   });
+  it("never exports all tags when a TOP-10-only list is empty", () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", { configurable:true, value:{ writeText } });
+    const fallbackCopy = vi.fn();
+    render(<MetricsGrid {...defaultProps} top10Tags={[]} onCopyTags={fallbackCopy} />);
+    fireEvent.click(screen.getByText("dashboard.metrics.copyTagsForBehance"));
+    fireEvent.click(screen.getByText("dashboard.matrix.copyOnlyTop10"));
+    expect(writeText).not.toHaveBeenCalled();
+    expect(fallbackCopy).not.toHaveBeenCalled();
+  });
+
 });

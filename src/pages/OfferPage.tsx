@@ -1,4 +1,5 @@
 import React from "react";
+import { Link } from "react-router-dom";
 import { useTheme } from "../context/ThemeContextInstance";
 import { useTranslation } from "react-i18next";
 import { Footer } from "../components/Footer";
@@ -86,6 +87,7 @@ export const OfferPage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
                   </h2>
                 )}
                 {section.p && <p className="text-sm md:text-base leading-relaxed opacity-70">{section.p}</p>}
+                {i === 3 && <Link to="/refund" className="inline-block text-behance-blue underline">{t("refund.title")}</Link>}
                 {section.p2 && <p className="text-sm md:text-base leading-relaxed opacity-70">{section.p2}</p>}
                 {section.p3 && <p className="text-sm md:text-base leading-relaxed opacity-70">{section.p3}</p>}
 
@@ -134,7 +136,7 @@ export const OfferPage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
               {t("offer.requisites.title")}
             </h4>
             <p className="text-sm font-bold uppercase">{t("offer.requisites.name")}</p>
-            <p className="text-xs font-bold opacity-50">ИНН {t("offer.requisites.inn")}</p>
+            <p className="text-xs font-bold opacity-50">{i18n.language.startsWith("en") ? "Tax ID" : "ИНН"} {t("offer.requisites.inn")}</p>
             <p className="text-xs font-bold text-behance-blue">{t("offer.requisites.support")}</p>
           </div>
         </div>

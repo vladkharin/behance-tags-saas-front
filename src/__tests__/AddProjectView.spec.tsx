@@ -67,3 +67,15 @@ describe("AddProjectView Component", () => {
     expect(defaultProps.onTryDemo).toHaveBeenCalled();
   });
 });
+
+describe("Project link validation", () => {
+  it("blocks a URL with Behance only inside another domain's path", () => {
+    const onImport = vi.fn();
+    render(<AddProjectView hasCustomTags={false} actionLoading={false} onImport={onImport} onTryDemo={vi.fn()} onOpenMobileMenu={vi.fn()} />);
+    fireEvent.change(screen.getByPlaceholderText("https://www.behance.net/gallery/19824219/My-Case"), {target:{value:"https://evil.example/behance.net/gallery/123"}});
+    const button = screen.getByText("modals.addProject.submitBtn").closest("button")!;
+    expect(button).toBeDisabled();
+    fireEvent.submit(button.closest("form")!);
+    expect(onImport).not.toHaveBeenCalled();
+  });
+});

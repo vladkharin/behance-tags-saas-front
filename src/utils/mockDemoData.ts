@@ -39,7 +39,7 @@ export const MOCK_DEMO_DETAILS: ProjectDetailsResponse = {
     { tag: "product design", currentRank: 11, previousRank: 14, onChart: false },
     { tag: "apple watch", currentRank: 3, previousRank: 4, onChart: false },
     { tag: "dark theme", currentRank: 18, previousRank: 25, onChart: false },
-    { tag: "animation", currentRank: null, previousRank: 45, onChart: false },
+    { tag: "animation", currentRank: -1, previousRank: 45, onChart: false },
     { tag: "3d render", currentRank: 8, previousRank: 10, onChart: false },
     { tag: "typography", currentRank: null, previousRank: null, onChart: false },
   ],

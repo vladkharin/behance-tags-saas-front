@@ -12,7 +12,8 @@
     "test": "vitest run",
     "test:cov": "vitest run --coverage",
     "test:all": "node scripts/test-all.js",
-    "typecheck": "tsc -b"
+    "typecheck": "tsc -b",
+    "audit:dependencies": "npm audit --audit-level=moderate"
   },
   "dependencies": {
     "axios": "^1.22.0",
@@ -36,19 +37,19 @@
     "@types/react": "^19.2.14",
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^6.0.1",
-    "@vitest/coverage-v8": "^4.1.11",
+    "@vitest/coverage-v8": "^4.1.12",
     "autoprefixer": "^10.5.0",
     "eslint": "^10.3.0",
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-react-refresh": "^0.5.2",
     "globals": "^17.6.0",
-    "happy-dom": "^20.11.6",
+    "happy-dom": "^21.0.4",
     "jsdom": "^29.1.1",
     "postcss": "^8.5.15",
     "tailwindcss": "^4.3.1",
     "typescript": "~6.0.2",
     "typescript-eslint": "^8.59.2",
     "vite": "^8.0.12",
-    "vitest": "^4.1.11"
+    "vitest": "^4.1.12"
   }
 }

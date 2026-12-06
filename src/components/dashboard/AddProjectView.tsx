@@ -1,3 +1,4 @@
+import { isBehanceProjectUrl } from "../../utils/behanceUrl";
 import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "../../context/ThemeContextInstance";
@@ -31,9 +32,7 @@ export const AddProjectView: React.FC<AddProjectViewProps> = ({
   const [tagsInput, setTagsInput] = useState("");
   const [showTagsInput, setShowTagsInput] = useState(false);
 
-  const isValidBehanceUrl =
-    urlInput.trim().includes("behance.net/gallery/") ||
-    urlInput.trim().includes("behance.net/");
+  const isValidBehanceUrl = isBehanceProjectUrl(urlInput);
 
   const handlePasteFromClipboard = async () => {
     try {
@@ -55,9 +54,9 @@ export const AddProjectView: React.FC<AddProjectViewProps> = ({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!urlInput.trim() || actionLoading) return;
+    if (!isValidBehanceUrl || actionLoading) return;
 
-    const customTagsList = parseTagsInput(tagsInput);
+    const customTagsList = hasCustomTags ? parseTagsInput(tagsInput) : [];
 
     onImport(urlInput.trim(), customTagsList.length > 0 ? customTagsList : undefined);
   };
@@ -109,7 +108,7 @@ export const AddProjectView: React.FC<AddProjectViewProps> = ({
         <form onSubmit={handleSubmit} className="space-y-5">
           <div className="space-y-2">
             <div className="flex justify-between items-center text-xs font-bold">
-              <span>{t("modals.addProject.urlLabel")}</span>
+              <label htmlFor="new-project-url">{t("modals.addProject.urlLabel")}</label>
               <button
                 type="button"
                 onClick={handlePasteFromClipboard}
@@ -122,7 +121,9 @@ export const AddProjectView: React.FC<AddProjectViewProps> = ({
 
             <div className="relative">
               <input
-                type="text"
+                id="new-project-url"
+                type="url"
+                aria-describedby="new-project-url-hint"
                 placeholder="https://www.behance.net/gallery/19824219/My-Case"
                 value={urlInput}
                 onChange={(e) => setUrlInput(e.target.value)}
@@ -139,6 +140,8 @@ export const AddProjectView: React.FC<AddProjectViewProps> = ({
               )}
             </div>
           </div>
+
+          <p id="new-project-url-hint" className="text-xs opacity-60">{t("modals.addProject.urlHint")}</p>
 
           {/* CUSTOM TAGS ACCORDION */}
           {hasCustomTags && (
@@ -165,7 +168,7 @@ export const AddProjectView: React.FC<AddProjectViewProps> = ({
           {/* SUBMIT BUTTON */}
           <button
             type="submit"
-            disabled={actionLoading || !urlInput.trim()}
+            disabled={actionLoading || !isValidBehanceUrl}
             className="w-full py-3.5 rounded-xl bg-behance-blue hover:bg-behance-darkBlue text-white text-xs font-black uppercase tracking-wider transition-all disabled:opacity-40 shadow-sm shadow-blue-500/20 cursor-pointer"
           >
             {actionLoading ? t("modals.addProject.submittingBtn") : t("modals.addProject.submitBtn")}

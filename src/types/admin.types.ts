@@ -15,6 +15,7 @@ export interface AdminSummaryResponse {
   finance: {
     totalRevenueRub: number;
     totalRevenueUsd: number;
+    totalRevenueEur?: number;
     successfulCount: number;
     pendingCount: number;
     totalTransactions: number;
@@ -31,6 +32,7 @@ export interface AdminSummaryResponse {
     users: number;
     revenueRub: number;
     revenueUsd: number;
+    revenueEur?: number;
   }>;
 }
 

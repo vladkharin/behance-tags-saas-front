@@ -1,3 +1,4 @@
+import { copyText } from "../utils/clipboard";
 import React, { useEffect, useMemo } from "react";
 import { Link, useParams, useNavigate, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -88,8 +89,11 @@ export const GuideDetailPage: React.FC = () => {
     "keywords": article.keywords.join(", "),
   };
 
-  const handleCopyLink = () => {
-    navigator.clipboard.writeText(window.location.href);
+  const handleCopyLink = async () => {
+    if (!(await copyText(window.location.href))) {
+      showToast(t("common.copyFailed"), "warning");
+      return;
+    }
     showToast(t("guides.copiedToast"), "success");
   };
 

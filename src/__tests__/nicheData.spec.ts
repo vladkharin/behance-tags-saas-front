@@ -30,12 +30,12 @@ describe("Static SEO Data Integrity", () => {
       });
     });
 
-    it("every tag in each category should have volume, difficulty and description", () => {
+    it("every tag has descriptions and each catalogue count matches available phrases", () => {
       NICHE_TAGS_DATA.forEach((cat) => {
+        const uniqueTags = new Set([...cat.featuredTags, ...cat.tags.map(item => item.tag), ...cat.combos.flatMap(combo => combo.tags)]);
+        expect(cat.tagsCount).toBe(uniqueTags.size);
         cat.tags.forEach((tagItem) => {
           expect(tagItem.tag).toBeTruthy();
-          expect(["HIGH", "MEDIUM", "GOLD"]).toContain(tagItem.volume);
-          expect(["EASY", "MEDIUM", "HARD"]).toContain(tagItem.difficulty);
           expect(tagItem.descriptionRu).toBeTruthy();
           expect(tagItem.descriptionEn).toBeTruthy();
         });

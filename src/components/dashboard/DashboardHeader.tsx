@@ -19,6 +19,7 @@ interface DashboardHeaderProps {
   onOpenVideoTutorial?: () => void;
   onOpenShareCard?: () => void;
   onDeleteProject?: () => void;
+  onReimportTags?: () => void;
 }
 
 export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
@@ -36,6 +37,7 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
   onOpenVideoTutorial,
   onOpenShareCard,
   onDeleteProject,
+  onReimportTags,
 }) => {
   const { t } = useTranslation();
   const { theme } = useTheme();
@@ -167,6 +169,13 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
           </button>
         )}
 
+        {!isDemoMode && onReimportTags && (
+          <button type="button" onClick={onReimportTags} disabled={actionLoading || isBusy}
+            title={t("dashboard.header.reimportTagsHint")}
+            className="px-3 py-2 rounded-xl bg-zinc-100 dark:bg-white/5 text-xs font-bold disabled:opacity-40 cursor-pointer">
+            {t("dashboard.header.reimportTags")}
+          </button>
+        )}
         <button
           onClick={onRefreshRankings}
           disabled={actionLoading || isBusy || isDemoMode}

@@ -1,3 +1,4 @@
+import { copyText } from "../utils/clipboard";
 import React, { useState, useEffect } from "react";
 import { useParams, Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -38,7 +39,7 @@ export const NicheTagDetailPage: React.FC = () => {
   const desc = isEn ? niche.metaDescEn : niche.metaDescRu;
   const guide = isEn ? niche.guideEn : niche.guideRu;
 
-  const handleCopyCombo = (tags: string[], idx: number) => {
+  const handleCopyCombo = async (tags: string[], idx: number) => {
     let formatted: string;
     if (copyFormat === "comma") {
       formatted = tags.join(", ");
@@ -48,7 +49,10 @@ export const NicheTagDetailPage: React.FC = () => {
       formatted = tags.map((t) => `#${t.replace(/\s+/g, "")}`).join(" ");
     }
 
-    navigator.clipboard.writeText(formatted);
+    if (!(await copyText(formatted))) {
+      showToast(isEn ? "Could not copy. Check clipboard access permissions." : "Не удалось скопировать. Проверьте доступ к буферу.", "warning");
+      return;
+    }
     setCopiedIndex(idx);
     showToast(isEn ? `Copied ${tags.length} tags in ${copyFormat} format! 🚀` : `Скопировано ${tags.length} тегов! 🚀`, "success");
     setTimeout(() => setCopiedIndex(null), 2000);
@@ -140,10 +144,10 @@ export const NicheTagDetailPage: React.FC = () => {
             <div>
               <h2 className="text-lg font-black text-white flex items-center gap-2">
                 <span>🔥</span>
-                <span>{isEn ? "Ready-to-Copy 10-Tag Packs" : "Готовые наборы из 10 тегов"}</span>
+                <span>{isEn ? "Example Tag Sets" : "Примеры наборов тегов"}</span>
               </h2>
               <p className="text-xs text-white/50">
-                {isEn ? "Optimized for maximum organic reach and client inquiries" : "Оптимизированы под кураторские ленты и коммерческий поиск"}
+                {isEn ? "Keep only relevant phrases; these sets do not measure demand or guarantee rankings." : "Оставляйте подходящие фразы: наборы не измеряют спрос и не гарантируют позиции."}
               </p>
             </div>
 
@@ -205,7 +209,7 @@ export const NicheTagDetailPage: React.FC = () => {
                       }`}
                     >
                       <span>{isCopied ? "✓" : "📋"}</span>
-                      <span>{isCopied ? (isEn ? "Copied to Clipboard!" : "Скопировано в буфер!") : (isEn ? "Copy 10 Tags" : "Скопировать 10 тегов")}</span>
+                      <span>{isCopied ? (isEn ? "Copied to Clipboard!" : "Скопировано в буфер!") : (isEn ? `Copy ${combo.tags.length} Tags` : `Скопировать ${combo.tags.length} тегов`)}</span>
                     </button>
                   </div>
 
@@ -229,7 +233,7 @@ export const NicheTagDetailPage: React.FC = () => {
         <div className="space-y-4">
           <h2 className="text-lg font-black text-white flex items-center gap-2">
             <span>📊</span>
-            <span>{isEn ? "Curated Keywords Analysis" : "Детальный анализ ключевых тегов ниши"}</span>
+            <span>{isEn ? "Tag Ideas and Relevance" : "Идеи тегов и релевантность"}</span>
           </h2>
 
           <div className="overflow-x-auto rounded-2xl border border-white/10 bg-[#121216]">
@@ -237,9 +241,7 @@ export const NicheTagDetailPage: React.FC = () => {
               <thead className="border-b border-white/10 bg-white/5 text-[11px] font-black uppercase tracking-wider text-white/50">
                 <tr>
                   <th className="p-3.5"># {isEn ? "Tag" : "Тег"}</th>
-                  <th className="p-3.5">{isEn ? "Volume" : "Потенциал"}</th>
-                  <th className="p-3.5">{isEn ? "Competition" : "Конкуренция"}</th>
-                  <th className="p-3.5">{isEn ? "Why it works" : "Особенности"}</th>
+                  <th className="p-3.5">{isEn ? "When to consider it" : "Когда использовать"}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-white/5">
@@ -247,32 +249,6 @@ export const NicheTagDetailPage: React.FC = () => {
                   <tr key={item.tag} className="hover:bg-white/[0.02] transition-colors">
                     <td className="p-3.5 font-bold font-mono text-behance-blue">
                       #{item.tag}
-                    </td>
-                    <td className="p-3.5">
-                      <span
-                        className={`px-2 py-0.5 rounded-md font-black text-[10px] ${
-                          item.volume === "GOLD"
-                            ? "bg-amber-500/10 text-amber-400 border border-amber-500/20"
-                            : item.volume === "HIGH"
-                            ? "bg-blue-500/10 text-blue-400"
-                            : "bg-white/10 text-white/70"
-                        }`}
-                      >
-                        {item.volume === "GOLD" ? "💰 GOLD" : item.volume}
-                      </span>
-                    </td>
-                    <td className="p-3.5">
-                      <span
-                        className={`px-2 py-0.5 rounded-md font-black text-[10px] ${
-                          item.difficulty === "EASY"
-                            ? "bg-green-500/10 text-green-400"
-                            : item.difficulty === "MEDIUM"
-                            ? "bg-amber-500/10 text-amber-400"
-                            : "bg-red-500/10 text-red-400"
-                        }`}
-                      >
-                        {item.difficulty}
-                      </span>
                     </td>
                     <td className="p-3.5 text-white/70">
                       {isEn ? item.descriptionEn : item.descriptionRu}
@@ -288,7 +264,7 @@ export const NicheTagDetailPage: React.FC = () => {
         <div className="space-y-6 p-6 rounded-3xl bg-[#121216] border border-white/10">
           <h2 className="text-lg font-black text-white flex items-center gap-2">
             <span>💡</span>
-            <span>{isEn ? "How to Rank on Behance in this Niche" : "Как выводить кейсы в ТОП в этой категории"}</span>
+            <span>{isEn ? "Choosing Relevant Tags" : "Как выбрать подходящие теги"}</span>
           </h2>
 
           <p className="text-xs sm:text-sm text-white/80 leading-relaxed">

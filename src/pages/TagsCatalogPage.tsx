@@ -1,3 +1,4 @@
+import { copyText } from "../utils/clipboard";
 import React, { useState, useMemo } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -17,16 +18,19 @@ export const TagsCatalogPage: React.FC = () => {
     const q = searchQuery.toLowerCase();
     return NICHE_TAGS_DATA.filter((niche) => {
       const name = isEn ? niche.nameEn.toLowerCase() : niche.nameRu.toLowerCase();
-      const matchTag = niche.tags.some((t) => t.tag.toLowerCase().includes(q));
+      const matchTag = [...niche.featuredTags, ...niche.tags.map(t => t.tag), ...niche.combos.flatMap(combo => combo.tags)].some(tag => tag.toLowerCase().includes(q));
       return name.includes(q) || matchTag;
     });
   }, [searchQuery, isEn]);
 
-  const handleCopyTags = (e: React.MouseEvent, tags: string[], comboId: string) => {
+  const handleCopyTags = async (e: React.MouseEvent, tags: string[], comboId: string) => {
     e.preventDefault();
     e.stopPropagation();
     const text = tags.join(", ");
-    navigator.clipboard.writeText(text);
+    if (!(await copyText(text))) {
+      showToast(isEn ? "Could not copy. Check clipboard access permissions." : "Не удалось скопировать. Проверьте доступ к буферу.", "warning");
+      return;
+    }
     setCopiedCombo(comboId);
     showToast(isEn ? `Copied ${tags.length} tags to clipboard! 📋` : `Скопировано ${tags.length} тегов в буфер! 📋`, "success");
     setTimeout(() => setCopiedCombo(null), 2000);
@@ -75,17 +79,17 @@ export const TagsCatalogPage: React.FC = () => {
         <div className="text-center space-y-4 max-w-3xl mx-auto">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-500/10 border border-blue-500/20 text-behance-blue text-xs font-black uppercase tracking-wider">
             <span>🏷️</span>
-            <span>{isEn ? "Verified Behance Tag Directory 2026" : "Каталог проверенных тегов Behance 2026"}</span>
+            <span>{isEn ? "Behance Tag Ideas" : "Идеи тегов для Behance"}</span>
           </div>
 
           <h1 className="text-3xl sm:text-5xl font-black tracking-tight text-white leading-tight">
-            {isEn ? "Best Behance Tags by Design Niche" : "ТОП теги для Behance по нишам дизайна"}
+            {isEn ? "Behance Tags by Design Niche" : "Теги для Behance по направлениям дизайна"}
           </h1>
 
           <p className="text-sm sm:text-base text-white/60 leading-relaxed">
             {isEn
-              ? "Discover handpicked, high-ranking tag combinations for UI/UX, 3D, Branding, Web Design, and Packaging. Copy ready-made 10-tag packs in 1 click."
-              : "Готовые проверенные наборы тегов для UI/UX, 3D, Брендинга, Веб-дизайна и Упаковки. Копируйте готовые паки из 10 тегов в один клик и поднимайте кейсы в ТОП."}
+              ? "Explore example tags for UI/UX, 3D, branding, web and packaging projects. Keep relevant phrases. Query volume and competition are not measured."
+              : "Примеры тегов для UI/UX, 3D, брендинга, веб-дизайна и упаковки. Выбирайте фразы по содержанию проекта. Частотность запросов и конкуренция не измеряются."}
           </p>
 
           {/* SEARCH BAR */}
@@ -136,7 +140,7 @@ export const TagsCatalogPage: React.FC = () => {
                           {isEn ? niche.nameEn : niche.nameRu}
                         </h2>
                         <span className="text-[11px] font-bold text-white/40">
-                          {niche.tags.length} {isEn ? "curated keywords" : "проверенных тегов"}
+                          {niche.tagsCount} {isEn ? "example phrases" : "примеров фраз"}
                         </span>
                       </div>
                     </div>
@@ -214,8 +218,8 @@ export const TagsCatalogPage: React.FC = () => {
             </h2>
             <p className="text-sm text-white/70">
               {isEn
-                ? "Paste your Behance project URL into BeRanked and audit all 10 keywords in live search in 10 seconds."
-                : "Вставьте ссылку на свой проект в BeRanked и проверьте реальные позиции всех 10 тегов в поиске Behance за 10 секунд."}
+                ? "Add your public Behance project URL to check its positions in the first 100 search results by tag."
+                : "Добавьте публичную ссылку на проект Behance и проверьте его позиции по тегам в первых 100 результатах поиска."}
             </p>
           </div>
 

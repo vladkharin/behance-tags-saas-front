@@ -1,0 +1,55 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup, render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
+import { i18n } from "../test/setup";
+import { OfferPage } from "../pages/OfferPage";
+import { RefundPage } from "../pages/RefundPage";
+import { NicheTagDetailPage } from "../pages/NicheTagDetailPage";
+import { TagsCatalogPage } from "../pages/TagsCatalogPage";
+import { ThemeProvider } from "../context/ThemeContext";
+import { ToastContainer } from "../components/ui/ToastContainer";
+import { ToastProvider } from "../context/ToastContext";
+import { Routes, Route } from "react-router-dom";
+
+function renderPublic(node: React.ReactNode, path = "/") {
+  return render(<MemoryRouter initialEntries={[path]}><ThemeProvider><ToastProvider>{node}<ToastContainer /></ToastProvider></ThemeProvider></MemoryRouter>);
+}
+afterEach(async () => {
+  cleanup();
+  await i18n.changeLanguage("ru");
+  vi.restoreAllMocks();
+});
+
+describe("Public audit regressions", () => {
+  it("renders the English offer and links to the shared refund policy", async () => {
+    await i18n.changeLanguage("en");
+    renderPublic(<OfferPage onBack={vi.fn()} />);
+    expect(screen.getByRole("heading", {name: "3. Prices and payments"})).toBeInTheDocument();
+    expect(screen.getByText(/service is considered provided when credits are added/i)).toBeInTheDocument();
+    expect(screen.getAllByRole("link", {name: "Refund Policy"})[0]).toHaveAttribute("href", "/refund");
+    expect(screen.queryByText(/99.5%/)).not.toBeInTheDocument();
+    expect(screen.getByText(/payments in US dollars and euros are processed through Lava.top/)).toBeInTheDocument();
+  });
+  it("renders English refund eligibility and each numbered instruction", async () => {
+    await i18n.changeLanguage("en");
+    renderPublic(<RefundPage onBack={vi.fn()} />);
+    expect(screen.getByRole("heading", {name: "1. Withdrawing from services"})).toBeInTheDocument();
+    expect(screen.getByText(/used credits are not refundable/)).toBeInTheDocument();
+    expect(screen.getByText("Step 3")).toBeInTheDocument();
+    expect(screen.getByText(/Once approved, the funds are returned/)).toBeInTheDocument();
+    expect(screen.queryByText(/14 calendar days/)).not.toBeInTheDocument();
+  });
+  it("presents tag suggestions as examples without fabricated measured scores", () => {
+    renderPublic(<Routes><Route path="/tags/:slug" element={<NicheTagDetailPage />} /></Routes>, "/tags/ui-ux-design");
+    expect(screen.getByText(/Частотность и конкуренция не измерялись/)).toBeInTheDocument();
+    expect(screen.queryByRole("columnheader", {name:"Конкуренция"})).not.toBeInTheDocument();
+    expect(screen.queryByRole("columnheader", {name:"Потенциал"})).not.toBeInTheDocument();
+  });
+  it("does not claim a successful copy when clipboard access is denied", async () => {
+    Object.defineProperty(navigator, "clipboard", {configurable:true, value:{writeText:vi.fn().mockRejectedValue(new Error("denied"))}});
+    renderPublic(<TagsCatalogPage />);
+    fireEvent.click(screen.getAllByRole("button", {name:/Скопировать/})[0]);
+    await waitFor(() => expect(screen.getByText(/Не удалось скопировать/)).toBeInTheDocument());
+    expect(screen.queryByText(/Скопировано.*тегов в буфер/)).not.toBeInTheDocument();
+  });
+});
