@@ -25,4 +25,5 @@ exec systemd-run --quiet --wait --pipe --collect \
   --working-directory="$directory" \
   --property=MemoryMax=640M --property=MemorySwapMax=256M \
   --property=CPUQuota=75% --property=TasksMax=128 \
-  --property=OOMScoreAdjust=600 "${command[@]}"
+  --property=OOMScoreAdjust=600 --property=LimitCORE=0 \
+  --setenv=NODE_OPTIONS=--max-old-space-size=480 "${command[@]}"
