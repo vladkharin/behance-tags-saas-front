@@ -1,5 +1,7 @@
+import { useEffect } from "react";
+import { recordVisit } from "./services/acquisition";
 import React from "react";
-import { BrowserRouter, Routes, Route, Navigate, useNavigate, useSearchParams } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, useNavigate, useSearchParams, useLocation } from "react-router-dom";
 import { AuthProvider } from "./context/AuthContext";
 import { ToastProvider } from "./context/ToastContext";
 import { ToastContainer } from "./components/ui/ToastContainer";
@@ -68,6 +70,13 @@ const RootRoute: React.FC = () => {
 
 export const MainApp: React.FC = () => {
   const navigate = useNavigate();
+  const location = useLocation();
+  useEffect(() => {
+    const record = () => { void recordVisit(location.pathname); };
+    record();
+    document.addEventListener('visibilitychange', record);
+    return () => document.removeEventListener('visibilitychange', record);
+  }, [location.pathname]);
 
   return (
     <div className="min-h-screen bg-behance-grayBg dark:bg-behance-darkBg">
