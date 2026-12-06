@@ -228,4 +228,22 @@ describe('AuthForm', () => {
       expect(mockShowToast).toHaveBeenCalledWith('auth.verifySuccess', 'success');
     });
   });
+  it('preserves leading and trailing spaces in passwords', async () => {
+    mockLogin.mockResolvedValueOnce({});
+    render(<AuthForm onNavigatePrivacy={mockNavigatePrivacy} onNavigateTerms={mockNavigateTerms} />);
+    fireEvent.change(screen.getByPlaceholderText('example@domain.com'), {target:{value:'owner@example.com'}});
+    fireEvent.change(screen.getByPlaceholderText('••••••••'), {target:{value:'  password  '}});
+    fireEvent.submit(screen.getByRole('button',{name:'auth.loginBtn'}).closest('form')!);
+    await waitFor(() => expect(mockLogin).toHaveBeenCalledWith({email:'owner@example.com',password:'  password  '}));
+  });
+  it('does not disguise an unrelated forbidden response as a sent verification code', async () => {
+    mockLogin.mockRejectedValueOnce({response:{status:403,data:{message:'Access denied'}}});
+    render(<AuthForm onNavigatePrivacy={mockNavigatePrivacy} onNavigateTerms={mockNavigateTerms} />);
+    fireEvent.change(screen.getByPlaceholderText('example@domain.com'), {target:{value:'owner@example.com'}});
+    fireEvent.change(screen.getByPlaceholderText('••••••••'), {target:{value:'password'}});
+    fireEvent.submit(screen.getByRole('button',{name:'auth.loginBtn'}).closest('form')!);
+    await waitFor(() => expect(screen.getByText('Access denied')).toBeInTheDocument());
+    expect(mockShowToast).not.toHaveBeenCalledWith('auth.codeSentToast','info');
+  });
+
 });

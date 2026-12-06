@@ -1,3 +1,4 @@
+import { recordReportViewed } from "../services/productEvents";
 import React, { useState, useEffect, useCallback, useMemo, useRef, useEffectEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { apiErrorMessage } from "../utils/apiErrorMessage";
@@ -211,6 +212,15 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
     return Array.from(candidates);
   }, [isDemoMode, selectedProjectId, selectedProjectInSidebar?.title, projectData?.tagsMatrix]);
+
+  // Count an actual visible, ready report rather than polling API requests.
+  useEffect(() => {
+    if (isDemoMode || !selectedProjectId || !projectData?.lastAnalyzedAt || projectData.status !== 'IDLE' || projectData.activeProject?.id !== selectedProjectId) return;
+    const record = () => { if (document.visibilityState === 'visible') void recordReportViewed(selectedProjectId); };
+    record();
+    document.addEventListener('visibilitychange', record);
+    return () => document.removeEventListener('visibilitychange', record);
+  }, [isDemoMode, selectedProjectId, projectData]);
 
   // Refresh project details
   const refreshData = useCallback(

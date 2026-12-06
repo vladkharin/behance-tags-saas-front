@@ -23,6 +23,8 @@ describe('Frontend authService', () => {
     expect(api.post).toHaveBeenCalledWith('/auth/register', {
       email: 'test@example.com',
       password: 'Password123',
+      visitorId: expect.any(String),
+      acquisitionSource: 'direct',
     });
     expect(res).toEqual(mockData);
   });

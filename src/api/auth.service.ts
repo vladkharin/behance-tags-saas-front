@@ -1,3 +1,4 @@
+import { acquisition } from "../services/acquisition";
 import api from "./axios";
 import type {
   AuthCredentials,
@@ -13,7 +14,7 @@ export const authService = {
     return response.data;
   },
   async register(data: AuthCredentials): Promise<RegisterResponse> {
-    const response = await api.post<RegisterResponse>("/auth/register", data);
+    const response = await api.post<RegisterResponse>("/auth/register", {...data, ...acquisition()});
     return response.data;
   },
 

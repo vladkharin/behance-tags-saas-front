@@ -1,3 +1,4 @@
+import { AdminFunnelTab } from "../components/admin/AdminFunnelTab";
 import React, { useState, useEffect, useCallback } from "react";
 import { useTheme } from "../context/ThemeContextInstance";
 import { useToast } from "../context/ToastContext";
@@ -203,6 +204,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToApp }) =
           />
         )}
 
+        {activeTab === "funnel" && <AdminFunnelTab />}
         {activeTab === "users" && (
           <AdminUsersTab
             usersData={usersData}

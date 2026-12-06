@@ -68,7 +68,7 @@ export const AuthForm: React.FC<AuthFormProps> = ({ onNavigatePrivacy, onNavigat
       return;
     }
 
-    const credentials: AuthCredentials = { email: email.trim(), password: password.trim() };
+    const credentials: AuthCredentials = { email: email.trim(), password };
 
     try {
       if (isLoginMode) {
@@ -93,7 +93,6 @@ export const AuthForm: React.FC<AuthFormProps> = ({ onNavigatePrivacy, onNavigat
 
       // Если аккаунт существует, но почта не подтверждена
       if (
-        axiosError.response?.status === 403 ||
         axiosError.response?.data?.error === "REQUIRES_VERIFICATION" ||
         axiosError.response?.data?.requiresVerification
       ) {

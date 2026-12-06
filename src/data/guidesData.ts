@@ -39,7 +39,7 @@ export const GUIDES_ARTICLES: GuideArticle[] = [
     readTime: "7 мин",
     readTimeEn: "7 min",
     publishedAt: "2026-08-20",
-    updatedAt: "2026-08-30",
+    updatedAt: "2026-12-06",
     author: {
       name: "Влад Харин",
       nameEn: "Vlad Kharin",
@@ -64,107 +64,97 @@ export const GUIDES_ARTICLES: GuideArticle[] = [
       "behance search optimization",
     ],
     // RU
-    title: "Как правильно подбирать теги для Behance в 2026 году: личный опыт и стратегия ТОП-10",
-    subtitle: "Практическое руководство без воды: почему 90% дизайнеров ставят бесполезные теги и как занять первые строчки в поиске",
-    excerpt: "Разбираем реальную механику поисковой выдачи Behance. Как сбалансировать высокочастотные и нишевые теги, почему нельзя писать теги слитно и как находить неочевидные ключевые слова.",
+    title: "Теги для Behance: как подобрать ключевые слова для проекта",
+    subtitle: "Примеры для брендинга, UI/UX и 3D, проверка релевантности и понятный план измерения результата",
+    excerpt: "Как выбрать до 10 тегов Behance, проверить запросы и сравнить позиции проекта. Примеры наборов и ответы на вопросы без обещаний гарантированного ТОП-10.",
     categoryLabel: "Теги и ключевые слова",
     tableOfContents: [
-      { id: "intro", title: "Почему теги на Behance важнее, чем кажется" },
-      { id: "rule-of-10", title: "Лимит в 10 тегов: цена каждой ошибки" },
-      { id: "strategy-pyramid", title: "Стратегия пирамиды: 3 уровня тегов" },
-      { id: "format-rules", title: "Форматирование: пробелы, дефисы и регистр" },
-      { id: "checklist", title: "Пошаговый чек-лист подбора тегов перед публикацией" },
+      { id: "intro", title: "Что поиск Behance учитывает" },
+      { id: "rule-of-10", title: "Как выбрать до 10 тегов" },
+      { id: "strategy-pyramid", title: "Примеры тегов по направлениям" },
+      { id: "format-rules", title: "Язык и формат тегов" },
+      { id: "checklist", title: "Как проверить результат" },
+      { id: "questions", title: "Частые вопросы" },
+      { id: "sources", title: "Официальные источники" },
     ],
     contentHtml: `
-      <h2 id="intro">Почему теги на Behance важнее, чем кажется</h2>
-      <p>Большинство начинающих и даже опытных дизайнеров тратят 40 часов на полировку шотов, анимаций и 3D-рендеров, а блок с тегами в настройках проекта заполняют за 15 секунд на коленке: пишут <em>design</em>, <em>ui</em>, <em>figma</em> и нажимают Publish.</p>
-      <p>Через неделю дизайнер удивляется: <strong>«Кейс получился сильный, а просмотров всего 43 штуки. Почему?»</strong></p>
-      <p>Ответ прост: Behance — это не просто социальная сеть, это огромная поисковая система. Арт-директора, фаундеры стартапов и рекрутеры из США и Европы не листают бесконечную общую ленту. Они заходят в поиск и вбивают конкретный запрос: <code>crypto mobile app</code>, <code>saas dashboard</code>, <code>fintech landing page</code>.</p>
-      <p>Если в вашем проекте нет точных тегов, ваш кейс физически не существует для клиентов, которые ищут исполнителя прямо сейчас.</p>
-
-      <h2 id="rule-of-10">Лимит в 10 тегов: цена каждой ошибки</h2>
-      <p>В настройках проекта Behance разрешает указать <strong>ровно 10 пользовательских тегов</strong> (Custom Tags). Это жесткое ограничение, в котором каждый слот на вес золота.</p>
-      <p>Если вы потратите 4 слота на бессмысленные теги вроде <code>behance</code>, <code>best</code>, <code>cool</code> или <code>portfolio</code>, вы лишите себя 40% потенциального органического трафика.</p>
-
-      <h2 id="strategy-pyramid">Стратегия пирамиды: формула идеальных 10 тегов</h2>
-      <p>Рабочая стратегия, которая стабильно выводит кейсы в ТОП-10 выдачи, строится по принципу <strong>3-уровневой пирамиды</strong>:</p>
-      
-      <div class="my-6 p-5 rounded-2xl bg-blue-500/10 border border-blue-500/20">
-        <h4 class="font-bold text-behance-blue uppercase text-xs mb-2">Формула распределения 10 тегов:</h4>
-        <ul class="space-y-2 text-xs">
-          <li><strong>1. Широкие категорийные (2 тега):</strong> базовая специализация. Например: <code>ui ux</code>, <code>mobile app</code>. По ним высокая конкуренция, но они задают категорию.</li>
-          <li><strong>2. Нишевые отраслевые (5 тегов):</strong> конкретная ниша вашего кейса. Например: <code>crypto wallet</code>, <code>fintech dashboard</code>, <code>trading app</code>, <code>web3 interface</code>, <code>dark ui</code>. Именно по ним приходят платящие клиенты!</li>
-          <li><strong>3. Инструментальные и стилистические (3 тега):</strong> инструменты и эстетика. Например: <code>figma</code>, <code>3d render</code>, <code>minimalism</code>.</li>
-        </ul>
-      </div>
-
-      <h2 id="format-rules">Форматирование: как Behance считывает слова</h2>
-      <p>Алгоритм поиска Behance имеет свои неочевидные правила:</p>
-      <ul>
-        <li><strong>Пробелы вместо слитного написания:</strong> пишите <code>mobile app</code>, а не <code>mobileapp</code>. Поисковик отлично понимает пробелы внутри одного тега.</li>
-        <li><strong>Без решеток в поле тегов:</strong> знак <code>#</code> писать не нужно, Behance добавляет его автоматически.</li>
-        <li><strong>Только английский язык:</strong> даже если вы работаете в локальном сегменте, 99% заказчиков и поисковых ботов ищут на английском. Пишите <code>branding</code>, а не <code>брендинг</code>.</li>
-      </ul>
-
-      <h2 id="checklist">Пошаговый чек-лист подбора тегов</h2>
+      <h2 id="intro">Что поиск Behance учитывает</h2>
+      <p>Теги помогают описать проект короткими поисковыми фразами. По справке Behance поиск сопоставляет запрос с названием проекта, Project Tags и Creative Fields. Поэтому начните с точного названия и подходящего творческого направления, затем заполните теги.</p>
+      <p>Удачные ключевые слова не гарантируют просмотры или заказы. Позиция зависит также от запроса, сортировки и реакции аудитории. Отсутствие проекта в первых результатах по слову <code>design</code> ещё не означает, что он нигде не находится.</p>
+      <h2 id="rule-of-10">Как выбрать до 10 тегов для проекта</h2>
+      <p>Behance позволяет добавить до 10 Project Tags. Это верхняя граница, а не требование заполнить все места любыми словами. Используйте только понятия, которые действительно относятся к показанной работе.</p>
       <ol>
-        <li>Выпишите отрасль бизнеса вашего клиента (e-commerce, real estate, fintech, ai tool).</li>
-        <li>Определите тип продукта (landing page, mobile app, dashboard, brand identity).</li>
-        <li>Зайдите в поиск Behance и начните вводить ваши слова — посмотрите автокомплит.</li>
-        <li>Соберите ровно 10 сильных релевантных фраз.</li>
-        <li>Отслеживайте позиции через BeRanked, чтобы вовремя заменять слабые теги.</li>
+        <li><strong>Назовите результат:</strong> логотип, дизайн упаковки, мобильное приложение или 3D-анимация.</li>
+        <li><strong>Уточните контекст:</strong> отрасль, аудиторию или тип продукта — например, cosmetics packaging или banking app.</li>
+        <li><strong>Добавьте технику или инструмент,</strong> если они важны для проекта и реально использованы.</li>
+        <li><strong>Проверьте фразы в поиске Behance:</strong> похожи ли первые проекты на вашу работу? Нерелевантная выдача — повод выбрать более точный вариант.</li>
+        <li><strong>Уберите повторы и случайные трендовые слова.</strong> Универсальной пропорции широких и нишевых тегов нет.</li>
       </ol>
+      <h2 id="strategy-pyramid">Примеры тегов по направлениям</h2>
+      <p>Эти наборы — отправная точка для подбора, а не список популярных запросов или гарантия трафика. Оставляйте только те фразы, которые подходят вашему кейсу.</p>
+      <table><thead><tr><th>Проект</th><th>Возможные теги</th><th>Что проверить</th></tr></thead><tbody>
+        <tr><td>Айдентика кофейни</td><td>branding, brand identity, logo design, coffee branding, packaging design</td><td>Есть ли в кейсе упаковка и вся система айдентики, а не только логотип?</td></tr>
+        <tr><td>Банковское приложение</td><td>ui ux, mobile app, banking app, fintech, interface design</td><td>Описывает ли слово fintech продукт и показаны ли мобильные сценарии?</td></tr>
+        <tr><td>Предметный 3D-ролик</td><td>3d animation, product visualization, motion design, cosmetics, blender</td><td>Использован ли Blender? Относится ли продукт к косметике?</td></tr>
+      </tbody></table>
+      <p>Для расширения списка посмотрите <a href="/tags">каталог тегов по направлениям</a>. Сверяйте каждое слово с содержанием проекта; копирование тегов чужого кейса целиком не заменяет эту проверку.</p>
+      <h2 id="format-rules">Язык и формат тегов</h2>
+      <p>Выбирайте формулировки, которыми пользуется нужная аудитория. Для международного портфолио начните с привычных английских терминов, для локальной задачи проверьте и запросы на языке заказчика. Оснований обещать, что все клиенты ищут только на английском, нет.</p>
+      <p>Фраза <code>brand identity</code> обычно понятнее случайного слитного написания. Вводите её в поле Project Tags отдельным тегом и проверяйте результат в интерфейсе. Не заменяйте поле тегов перечнем хештегов в тексте кейса.</p>
+      <h2 id="checklist">Как проверить результат после публикации</h2>
+      <ol>
+        <li>Запишите выбранные фразы и дату публикации или изменения.</li>
+        <li>Для сравнения используйте одинаковый запрос, сортировку и фильтры. Разные условия поиска могут давать разные результаты.</li>
+        <li>Сохраните исходные позиции. В BeRanked добавьте ссылку опубликованного проекта и дождитесь завершения первой проверки.</li>
+        <li>Меняйте небольшую группу тегов и сравнивайте несколько проверок. Разовое изменение позиции не доказывает влияние конкретного тега.</li>
+        <li>Оценивайте позиции вместе с просмотрами и обращениями: высокий ранг по редкому запросу сам по себе не подтверждает спрос.</li>
+      </ol>
+      <p>В отчёте BeRanked знак <code>&gt;100</code> означает, что проект не найден среди первых 100 результатов конкретной проверки. Ошибка сканирования показывается отдельно. Проверка не измеряет частотность запроса и не меняет теги на Behance автоматически.</p>
+      <h2 id="questions">Частые вопросы</h2>
+      <h3>Можно ли получить лучшие теги через генератор?</h3><p>Генератор может дать идеи, но не знает содержание и аудиторию каждого проекта. Проверяйте релевантность вручную. BeRanked отслеживает позиции и помогает сравнивать выбранные слова; он не гарантирует попадание в ТОП.</p>
+      <h3>Нужно ли менять теги каждый день?</h3><p>Универсального интервала нет. Сначала соберите несколько сопоставимых измерений. Частая замена всех тегов затрудняет оценку результата.</p>
+      <h3>Почему новый проект не находится?</h3><p>Проверьте публичность проекта, название, теги и фильтры поиска. Если работа недавно опубликована, повторите поиск позднее. Отдельно прочитайте <a href="/guides/kak-vyvesti-kejs-v-top-poiska-behance">гайд о продвижении кейса</a> и <a href="/guides/kak-oformit-kejs-chtoby-ego-zametili-klienty">чек-лист оформления</a>.</p>
+      <h2 id="sources">Официальные источники</h2>
+      <ul><li><a href="https://help.behance.net/hc/en-us/articles/204483954-Guide-Project-Tags" target="_blank" rel="noopener noreferrer">Behance: Project Tags и лимит тегов</a></li><li><a href="https://help.behance.net/hc/en-us/articles/204483624-FAQ-I-published-my-project-but-I-can-t-find-my-project-in-Search-Why-not" target="_blank" rel="noopener noreferrer">Behance: почему опубликованный проект может не находиться в поиске</a></li></ul>
     `,
 
     // EN
-    titleEn: "How to Choose the Right Behance Tags in 2026: TOP-10 Strategy & Guide",
-    subtitleEn: "Practical guide without fluff: why 90% of designers pick useless tags and how to claim TOP-10 search rankings",
-    excerptEn: "Deep dive into Behance search ranking mechanics. How to balance broad and niche tags, avoid syntax mistakes, and discover high-intent keywords that bring paying clients.",
+    titleEn: "Behance Tags: How to Choose Keywords for Your Project",
+    subtitleEn: "Examples for branding, UI/UX and 3D, relevance checks and a practical measurement workflow",
+    excerptEn: "Choose up to 10 relevant Behance project tags, compare search results and track changes. Includes example sets without guaranteed ranking claims.",
     categoryLabelEn: "Tags & Keywords",
     tableOfContentsEn: [
-      { id: "intro", title: "Why Behance Tags Matter More Than You Think" },
-      { id: "rule-of-10", title: "The 10-Tag Limit: Cost of Each Mistake" },
-      { id: "strategy-pyramid", title: "The Tag Pyramid Strategy: 3 Key Levels" },
-      { id: "format-rules", title: "Formatting: Spaces, Hyphens and Case" },
-      { id: "checklist", title: "Step-by-Step Tag Selection Checklist" },
+      { id: "intro", title: "What Behance search considers" },
+      { id: "rule-of-10", title: "Choosing up to 10 tags" },
+      { id: "strategy-pyramid", title: "Example tag sets by discipline" },
+      { id: "format-rules", title: "Language and formatting" },
+      { id: "checklist", title: "Measuring the outcome" },
+      { id: "questions", title: "Common questions" },
+      { id: "sources", title: "Official sources" },
     ],
     contentHtmlEn: `
-      <h2 id="intro">Why Behance Tags Matter More Than You Think</h2>
-      <p>Most designers spend 40+ hours polishing mockups, animations, and 3D renders, but fill in the project tags in 15 seconds: typing <em>design</em>, <em>ui</em>, <em>figma</em> and hitting Publish.</p>
-      <p>A week later, they wonder: <strong>"The case is top notch, so why did it only get 43 views?"</strong></p>
-      <p>Because Behance is not just a showcase feed; it's a massive search engine. Art directors, startup founders, and design recruiters search for exact keywords: <code>crypto mobile app</code>, <code>saas dashboard</code>, <code>fintech landing page</code>.</p>
-      <p>If your project doesn't have targeted tags, it simply does not exist for clients searching right now.</p>
-
-      <h2 id="rule-of-10">The 10-Tag Limit: Cost of Each Mistake</h2>
-      <p>Behance strictly limits each project to <strong>10 custom tags</strong>. Wasting 4 slots on generic words like <code>behance</code>, <code>best</code>, <code>cool</code>, or <code>portfolio</code> costs you 40% of potential organic search traffic.</p>
-
-      <h2 id="strategy-pyramid">The Tag Pyramid Strategy: Formula for 10 Tags</h2>
-      <p>A proven strategy that consistently ranks projects in the TOP-10 uses a <strong>3-tier pyramid structure</strong>:</p>
-      
-      <div class="my-6 p-5 rounded-2xl bg-blue-500/10 border border-blue-500/20">
-        <h4 class="font-bold text-behance-blue uppercase text-xs mb-2">The 10-Tag Distribution Formula:</h4>
-        <ul class="space-y-2 text-xs">
-          <li><strong>1. Broad Category (2 tags):</strong> core discipline, e.g. <code>ui ux</code>, <code>mobile app</code>. High competition, but establishes your category.</li>
-          <li><strong>2. Niche & Industry (5 tags):</strong> exact commercial niche, e.g. <code>crypto wallet</code>, <code>fintech dashboard</code>, <code>trading app</code>, <code>web3 interface</code>, <code>dark ui</code>. This is where high-ticket clients come from!</li>
-          <li><strong>3. Tools & Style (3 tags):</strong> software and visual style, e.g. <code>figma</code>, <code>3d render</code>, <code>minimalism</code>.</li>
-        </ul>
-      </div>
-
-      <h2 id="format-rules">Formatting: How Behance Reads Keywords</h2>
-      <ul>
-        <li><strong>Use spaces:</strong> Write <code>mobile app</code>, not <code>mobileapp</code>. The Behance engine handles multi-word tags perfectly.</li>
-        <li><strong>No hashtag symbols:</strong> Do not prefix with <code>#</code>. Behance adds it automatically.</li>
-        <li><strong>English only:</strong> 99% of global clients search in English. Use <code>branding</code>, not regional transliterations.</li>
-      </ul>
-
-      <h2 id="checklist">Step-by-Step Tag Checklist Before Publishing</h2>
-      <ol>
-        <li>Identify your client's industry (e-commerce, real estate, fintech, ai tool).</li>
-        <li>Define the exact deliverable (landing page, mobile app, dashboard, brand identity).</li>
-        <li>Check Behance search autocomplete for trending variations.</li>
-        <li>Select 10 tightly focused phrases using the pyramid formula.</li>
-        <li>Track daily ranking positions in BeRanked to optimize underperforming keywords.</li>
-      </ol>
+      <h2 id="intro">What Behance search considers</h2>
+      <p>Project tags describe your work with short search phrases. Behance documents matching against project titles, Project Tags and Creative Fields. Start with a clear title and appropriate creative field, then choose tags that accurately describe the work.</p>
+      <p>Keywords do not guarantee views or enquiries. Search terms, sorting and audience engagement also affect the result. Missing from a broad query such as design does not mean a project is absent from every search.</p>
+      <h2 id="rule-of-10">Choosing up to 10 tags</h2>
+      <p>You can add up to 10 Project Tags. This is a maximum, not a reason to fill every slot with unrelated words. Describe the deliverable, its industry and any relevant technique or tool.</p>
+      <ol><li>Name the actual output: logo, packaging, mobile application or 3D animation.</li><li>Specify its context, such as cosmetics packaging or banking app.</li><li>Add tools only when they were used and help describe the work.</li><li>Search each candidate phrase on Behance. Do the results resemble your project?</li><li>Remove duplicates and unrelated trends. There is no universal broad-to-niche ratio.</li></ol>
+      <h2 id="strategy-pyramid">Example tag sets by discipline</h2>
+      <p>These are ideas, not measured popular queries or guaranteed traffic sources. Keep only the relevant phrases.</p>
+      <table><thead><tr><th>Project</th><th>Possible tags</th><th>Check</th></tr></thead><tbody><tr><td>Coffee shop identity</td><td>branding, brand identity, logo design, coffee branding, packaging design</td><td>Does the project actually include packaging and a wider identity?</td></tr><tr><td>Banking application</td><td>ui ux, mobile app, banking app, fintech, interface design</td><td>Are mobile banking workflows shown?</td></tr><tr><td>Product animation</td><td>3d animation, product visualization, motion design, cosmetics, blender</td><td>Was Blender used, and is the product a cosmetic?</td></tr></tbody></table>
+      <p>Use the <a href="/tags">tag catalogue by discipline</a> for more ideas. Copying another project's full tag list does not replace checking relevance.</p>
+      <h2 id="format-rules">Language and formatting</h2>
+      <p>Use the language of your intended audience. Familiar English terms can be a starting point for an international portfolio; test local-language queries when targeting local clients. There is no basis for claiming that every client searches only in English.</p>
+      <p>Readable phrases such as brand identity are clearer than arbitrary concatenations. Enter each phrase as a separate Project Tag and check it in the editor. Hashtags inside the case study text are not a substitute for this field.</p>
+      <h2 id="checklist">Measuring the outcome</h2>
+      <ol><li>Record your phrases and the publication or edit date.</li><li>Compare the same query, sorting and filters.</li><li>Save a baseline. Add the published project URL to BeRanked and wait for its first scan.</li><li>Change a small group of tags and compare several measurements. A single ranking movement cannot establish causation.</li><li>Consider views and enquiries too. A high rank on a rarely used query does not prove demand.</li></ol>
+      <p>In BeRanked, &gt;100 means the project was absent from the first 100 results of that particular check. Scan failures are labelled separately. Rank checks do not measure keyword search volume or automatically edit your Behance tags.</p>
+      <h2 id="questions">Common questions</h2>
+      <h3>Can a generator find the best tags?</h3><p>It can suggest ideas, but you still need to check relevance. BeRanked tracks positions for chosen phrases and does not guarantee a top ranking.</p>
+      <h3>Should I change tags daily?</h3><p>There is no universal interval. Collect several comparable checks first; frequent wholesale changes make outcomes harder to interpret.</p>
+      <h3>Why is a new project missing?</h3><p>Check visibility, title, tags and search filters, and retry later if it was just published. Read the <a href="/guides/kak-oformit-kejs-chtoby-ego-zametili-klienty">case study presentation checklist</a> for the next step.</p>
+      <h2 id="sources">Official sources</h2>
+      <ul><li><a href="https://help.behance.net/hc/en-us/articles/204483954-Guide-Project-Tags" target="_blank" rel="noopener noreferrer">Behance: Project Tags and their limit</a></li><li><a href="https://help.behance.net/hc/en-us/articles/204483624-FAQ-I-published-my-project-but-I-can-t-find-my-project-in-Search-Why-not" target="_blank" rel="noopener noreferrer">Behance: finding a published project in search</a></li></ul>
     `,
   },
   {

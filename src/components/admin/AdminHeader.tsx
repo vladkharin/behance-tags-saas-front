@@ -2,7 +2,7 @@ import React from "react";
 import { useTheme } from "../../context/ThemeContextInstance";
 import { useTranslation } from "react-i18next";
 
-export type AdminTab = "overview" | "users" | "payments" | "activity";
+export type AdminTab = "overview" | "users" | "payments" | "activity" | "funnel";
 
 interface AdminHeaderProps {
   activeTab: AdminTab;
@@ -27,6 +27,7 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
     { id: "overview", label: "Обзор & KPI", icon: "📊" },
     { id: "users", label: "Пользователи", icon: "👥" },
     { id: "payments", label: "Платежи & Выручка", icon: "💳" },
+    { id: "funnel", label: "Воронка и сбои", icon: "📈" },
     { id: "activity", label: "Живая лента", icon: "⚡" },
   ];
 
