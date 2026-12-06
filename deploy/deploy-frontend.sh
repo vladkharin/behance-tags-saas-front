@@ -16,12 +16,15 @@ mkdir -p "$cache"
 chmod 700 "$cache"
 exec 9>"$cache/deploy.lock"
 flock -w 300 9
+# Shared with backend deploys, so both builds cannot exhaust the VPS.
+exec 8>/home/vladkharin/.beranked-build.lock
+flock -w 600 8
 cd "$project"
 git diff --quiet
 git diff --cached --quiet
 git fetch origin main
 git merge --ff-only origin/main
-npm ci --no-audit --no-fund
+sudo -n /usr/local/sbin/beranked-frontend-resource-build install
 
 # Build away from the live document root, then exchange directories atomically.
 build=$(mktemp -d "$cache/build.XXXXXX")
@@ -31,7 +34,7 @@ ln -s "$project/node_modules" "$build/node_modules"
 for file in .env .env.local .env.production .env.production.local; do
     if [[ -f "$project/$file" ]]; then cp "$project/$file" "$build/$file"; fi
 done
-(cd "$build" && npm run build && npm run check:seo)
+sudo -n /usr/local/sbin/beranked-frontend-resource-build build "$build"
 if [[ -d "$project/dist/assets" ]]; then
     cp -an "$project/dist/assets/." "$build/dist/assets/"
 fi
