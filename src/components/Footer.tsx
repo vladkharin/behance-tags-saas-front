@@ -9,24 +9,13 @@ interface FooterProps {
   onNavigatePricing?: () => void;
 }
 
-export const Footer: React.FC<FooterProps> = ({
-  onNavigate,
-  onNavigateLegal,
-  onNavigatePricing,
-}) => {
-  const { theme } = useTheme();
-  const { t } = useTranslation();
-  const isDark = theme === "dark";
-
-  const handleNav = onNavigateLegal || onNavigate;
-
-  const LegalLink = ({ label, view }: { label: string; view: "terms" | "privacy" | "refund" | "help" | "plans" }) => {
+const LegalLink = ({ label, view, handleNav }: { label: string; handleNav?: FooterProps["onNavigate"]; view: "terms" | "privacy" | "refund" | "help" | "plans" }) => {
     const className =
       "text-[11px] font-black uppercase tracking-[0.2em] text-behance-muted hover:text-behance-blue transition-all border-b-2 border-transparent hover:border-behance-blue/20 pb-1 cursor-pointer bg-transparent border-none";
 
     if (handleNav) {
       return (
-        <button onClick={() => handleNav(view as any)} type="button" className={className}>
+        <button onClick={() => handleNav(view)} type="button" className={className}>
           {label}
         </button>
       );
@@ -38,6 +27,18 @@ export const Footer: React.FC<FooterProps> = ({
       </Link>
     );
   };
+
+
+export const Footer: React.FC<FooterProps> = ({
+  onNavigate,
+  onNavigateLegal,
+}) => {
+  const { theme } = useTheme();
+  const { t } = useTranslation();
+  const isDark = theme === "dark";
+
+  const handleNav = onNavigateLegal || onNavigate;
+
 
   return (
     <footer
@@ -88,9 +89,9 @@ export const Footer: React.FC<FooterProps> = ({
         >
           📚 {t("footer.guides")}
         </Link>
-        <LegalLink label={t("footer.legal.offer")} view="terms" />
-        <LegalLink label={t("footer.legal.privacy")} view="privacy" />
-        <LegalLink label={t("footer.legal.refund")} view="refund" />
+        <LegalLink handleNav={handleNav} label={t("footer.legal.offer")} view="terms" />
+        <LegalLink handleNav={handleNav} label={t("footer.legal.privacy")} view="privacy" />
+        <LegalLink handleNav={handleNav} label={t("footer.legal.refund")} view="refund" />
       </div>
 
       {/* 4. SUPPORT */}

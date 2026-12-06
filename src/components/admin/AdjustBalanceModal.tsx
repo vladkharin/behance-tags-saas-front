@@ -63,7 +63,7 @@ export const AdjustBalanceModal: React.FC<AdjustBalanceModalProps> = ({
                 <button
                   key={item.id}
                   type="button"
-                  onClick={() => setMode(item.id as any)}
+                  onClick={() => setMode(item.id as typeof mode)}
                   className={`py-2 rounded-xl text-[10px] font-black uppercase transition-all ${
                     mode === item.id
                       ? "bg-behance-blue text-white shadow-md"

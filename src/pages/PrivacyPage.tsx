@@ -117,7 +117,7 @@ export const PrivacyPage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
         </div>
       </main>
 
-      <Footer onNavigate={() => onBack()} />
+      <Footer />
     </div>
   );
 };

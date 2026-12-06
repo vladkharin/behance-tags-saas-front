@@ -1,5 +1,4 @@
 import { describe, it, expect, vi } from 'vitest';
-import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { TagsMatrix } from '../components/dashboard/TagsMatrix';
 import { ThemeContext } from '../context/ThemeContextInstance';
@@ -20,7 +19,6 @@ describe('TagsMatrix Component', () => {
   it('renders tags matrix table with filters and tags count', () => {
     const onToggleTagOnChart = vi.fn();
     const onRemoveTag = vi.fn();
-    const onAddTags = vi.fn();
     const onToggleAllOnChart = vi.fn();
     const onAddSuggestedTag = vi.fn();
     const onAddCustomTags = vi.fn();
@@ -30,15 +28,15 @@ describe('TagsMatrix Component', () => {
         <ThemeContext.Provider value={mockThemeContext}>
           <TagsMatrix
             tags={mockTags}
+            visibleTags={[]} tagColors={{}} activeFilter="all" isDemoMode={false} isBusy={false} onFocusTag={vi.fn()}
             suggestedTags={['motion 3d', 'render', 'cinema 4d']}
             hasCustomTags={true}
             onAddSuggestedTag={onAddSuggestedTag}
             onAddCustomTags={onAddCustomTags}
             getTrend={() => 0}
-            onToggleTagOnChart={onToggleTagOnChart}
+            onToggleTag={onToggleTagOnChart}
             onRemoveTag={onRemoveTag}
-            onAddTags={onAddTags}
-            onToggleAllOnChart={onToggleAllOnChart}
+            onToggleAllTags={onToggleAllOnChart}
           />
         </ThemeContext.Provider>
       </ToastProvider>
@@ -52,7 +50,6 @@ describe('TagsMatrix Component', () => {
   it('triggers onAddCustomTags when clicking ⚡ Добавить все button', () => {
     const onToggleTagOnChart = vi.fn();
     const onRemoveTag = vi.fn();
-    const onAddTags = vi.fn();
     const onToggleAllOnChart = vi.fn();
     const onAddSuggestedTag = vi.fn();
     const onAddCustomTags = vi.fn();
@@ -62,15 +59,15 @@ describe('TagsMatrix Component', () => {
         <ThemeContext.Provider value={mockThemeContext}>
           <TagsMatrix
             tags={mockTags}
+            visibleTags={[]} tagColors={{}} activeFilter="all" isDemoMode={false} isBusy={false} onFocusTag={vi.fn()}
             suggestedTags={['motion 3d', 'render', 'cinema 4d']}
             hasCustomTags={true}
             onAddSuggestedTag={onAddSuggestedTag}
             onAddCustomTags={onAddCustomTags}
             getTrend={() => 0}
-            onToggleTagOnChart={onToggleTagOnChart}
+            onToggleTag={onToggleTagOnChart}
             onRemoveTag={onRemoveTag}
-            onAddTags={onAddTags}
-            onToggleAllOnChart={onToggleAllOnChart}
+            onToggleAllTags={onToggleAllOnChart}
           />
         </ThemeContext.Provider>
       </ToastProvider>

@@ -6,6 +6,8 @@ import type {
 
 export const MOCK_DEMO_PROJECT: BehanceProject = {
   id: "demo-smartwatch-case-2026",
+  behanceId: "19824219",
+  lastAnalyzedAt: new Date().toISOString(),
   userId: "demo-user",
   url: "https://www.behance.net/gallery/19824219/Smart-Watch-UIUX-Design-Case",
   title: "Smart Watch UI/UX Design Case",
@@ -21,6 +23,8 @@ export const MOCK_DEMO_PROJECT: BehanceProject = {
 
 export const MOCK_DEMO_DETAILS: ProjectDetailsResponse = {
   activeProject: MOCK_DEMO_PROJECT,
+  plan: "PRO_STREAM",
+  lastAnalyzedAt: MOCK_DEMO_PROJECT.lastAnalyzedAt,
   status: "IDLE",
   tagBalance: 450,
   tagsMatrix: [

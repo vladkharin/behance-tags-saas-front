@@ -3,7 +3,7 @@
     "loading": "BeRanked Initializing",
     "source": "Source ↗",
     "support": "Direct Support",
-    "monthShort": "/mo",
+    "monthShort": "/30 days",
     "securePayments": "Secure Payments"
   },
   "sidebar": {
@@ -86,7 +86,7 @@
       "empty": "Select tags in the matrix below \nto visualize position history",
       "proBadge": "Pro",
       "historyPaywallTitle": "Position History by Day",
-      "historyPaywallSubtitle": "14-day position history charts are available on Daily Fresh & Pro Stream plans",
+      "historyPaywallSubtitle": "Ranking history charts are available on Pro Stream",
       "learnMore": "Learn More",
       "showDetailed": "Show Detailed Position History Charts",
       "hideDetailed": "Hide Detailed Charts",
@@ -140,7 +140,10 @@
       "noTagsToCopy": "No tags available to copy",
       "allTagsHeading": "All Tags ({{count}})",
       "top10Heading": "TOP-10 TAGS ({{count}})",
-      "deleteTagTooltip": "Remove #{{tag}}"
+      "deleteTagTooltip": "Remove #{{tag}}",
+      "chartForTag": "Show #{{tag}} on chart",
+      "showAllCharts": "Show all on chart",
+      "hideAllCharts": "Hide all from chart"
     },
     "emptyView": {
       "heroBadge": "Welcome to BeRanked",
@@ -213,7 +216,8 @@
       "pending": "Queued",
       "scraping": "Fetching...",
       "checking": "Checking...",
-      "idle": "Ready"
+      "idle": "Ready",
+      "failed": "Update failed"
     },
     "share": {
       "downloadSuccess": "Share card downloaded successfully! 📸",
@@ -250,8 +254,8 @@
     "videoGuide": "▶️ Video Overview (1 min)",
     "videoModal": {
       "title": "How BeRanked works in 30 seconds",
-      "badge": "Live Motion Demo",
-      "subtitle": "Interactive tour: from URL link to top Behance rankings",
+      "badge": "Illustrative demo data",
+      "subtitle": "An illustrative interface walkthrough. Actual project results vary.",
       "scene": "Scene 0{{num}}: {{name}}",
       "step1Title": "1. Import Behance Case",
       "step1Desc": "Copy your case link from Behance and paste it into BeRanked.",
@@ -262,23 +266,23 @@
       "step1LaunchBtn": "🚀 Launch Project",
       "step2Title": "2. Robot Scans Search",
       "step2Desc": "BeRanked smart robot emulates native Behance search to locate case.",
-      "step2Highlight": "Analyzes real search results live",
+      "step2Highlight": "Checks the first 100 search results for each tag",
       "step3Title": "3. Tags Skyrocket to TOP-10",
-      "step3Desc": "View exact positions for each tag and 24-hour rank growth trends.",
+      "step3Desc": "See project positions for each tag and the history of recorded checks.",
       "step3Highlight": "Growth potential (Ranks 11–30) for fast scaling",
       "step4Title": "4. Export & Views Growth",
-      "step4Desc": "Copy top tags to Behance settings and drive massive organic traffic.",
-      "step4Highlight": "Boost views and client appreciations by 2.5x–4x",
+      "step4Desc": "Use the results to review your project tags.",
+      "step4Highlight": "The service does not guarantee more views or a top ranking.",
       "stepPrefix": "Step 0{{num}}",
       "howItWorks": "💡 How it works:",
       "customVideoBtn": "+ Add custom video URL (YouTube / Loom)",
       "customVideoPlaceholder": "Paste YouTube embed URL (e.g. https://www.youtube.com/embed/...)",
       "closeBtn": "Got it, let's try! 🚀",
       "stage2Scanning": "Robot scanning Behance search...",
-      "stage2Searching": "Auditing ranks across 500,000+ competing projects",
+      "stage2Searching": "Checking the first 100 search results",
       "stage3Results": "Rank Scan Results:",
       "stage3Visibility": "Visibility Index: 85% 🔥",
-      "stage4Reach": "+350% Behance Reach",
+      "stage4Reach": "Example position changes",
       "stage4Desc": "Tags skyrocketed to TOP-10 search. Copy optimized list to your case!",
       "stage4CopyBtn": "Copy tags for Behance"
     }
@@ -297,11 +301,11 @@
           },
           {
             "q": "Why do tag search positions change constantly?",
-            "a": "Behance algorithms continuously recalculate project rankings based on fresh views, appreciations, saves, and collection additions. BeRanked tracks these fluctuations 24/7 so you know when a keyword drops and needs optimization."
+            "a": "Search positions can change over time. BeRanked checks positions at the interval included in your plan: every 7 days, every 3 days, or daily."
           },
           {
             "q": "Is it safe to use BeRanked with my Behance account?",
-            "a": "100% Safe. BeRanked operates strictly using publicly accessible case URLs. We never ask for, store, or require your Behance passwords, cookies, or account access."
+            "a": "BeRanked uses public project links. We do not request your Behance password or access to your Behance account."
           }
         ]
       },
@@ -365,18 +369,18 @@
       "update7": "Auto-update: Once per 7 days",
       "update3": "Auto-update: Once per 3 days",
       "updateDaily": "Auto-update: Every single day",
-      "limit90": "Limit: 90 tags/mo",
-      "limit1500": "Limit: 1 500 tags/mo",
-      "limit6000": "Limit: 6 000 tags/mo",
-      "customTags": "Custom tags input",
+      "limit90": "90 tag checks on signup",
+      "limit1500": "1,500 tag checks included",
+      "limit6000": "6,000 tag checks included",
+      "customTags": "Custom search tags",
       "charts": "History charts",
-      "trends": "Trend analytics",
-      "telegramAlerts": "📲 Daily Telegram Rank Alerts Bot"
+      "trends": "Trend analytics"
     },
     "buttons": {
       "current": "Current Plan",
       "selectDaily": "Select Daily",
-      "getPro": "Get PRO"
+      "getPro": "Get PRO",
+      "freeAccess": "Free access"
     },
     "fuel": {
       "title": "Out of limits?",
@@ -384,6 +388,14 @@
       "pack": "{{amount}} Pack",
       "tags": "{{count}} tags",
       "buy": "Buy {{price}}"
+    },
+    "checkout": {
+      "title": "Confirm your account",
+      "message": "{{product}} for {{price}} will be credited to {{email}}. Make sure this is the right account.",
+      "confirm": "Continue to payment",
+      "cancel": "Cancel",
+      "accountChanged": "Your account changed. Select the plan again and confirm the recipient.",
+      "failed": "Could not create the invoice. Please try again."
     }
   },
   "auth": {
@@ -642,7 +654,7 @@
       "q4": "Can I import tags directly from Excel or Google Sheets?",
       "a4": "Yes! Our hybrid tag input supports column pasting from Excel or Sheets. Paste 50+ tags at once, and the parser cleans and formats them instantly.",
       "q5": "How many projects can I track?",
-      "a5": "The Free tier includes 1 project. For creative studios and active freelancers, Pro and Studio plans offer 5, 15, or more projects with unlimited custom tags.",
+      "a5": "Free includes 1 project, Daily Fresh 3, and Pro Stream 10. Custom tags are available on paid plans; each tag check uses your balance.",
       "q6": "Can I cancel my subscription anytime?",
       "a6": "Yes, you can cancel anytime with 1 click in your account settings. All your analytics remain accessible until the end of the paid period."
     },
@@ -667,26 +679,19 @@
     "planLabel": "Active Plan",
     "fuelBalanceLabel": "Fuel Tag Balance",
     "tagsCount": "{{count}} tags",
-    "subscriptionStatus": "Subscription Status",
-    "subscriptionActive": "Active (No hidden recurrent charges)",
-    "subscriptionNote": "All purchased plans and fuel tags remain valid until expiration. No unexpected recurring charges are made.",
+    "subscriptionStatus": "Plan status",
+    "subscriptionActive": "Plan active",
+    "subscriptionNote": "Paid plans last 30 days. Each tag checked in a successful analysis uses one check. Unused checks remain on your balance.",
     "upgradeBtn": "Upgrade Plan / Add Fuel →",
     "securityTitle": "Security",
     "securityDesc": "Your account is secured. No Adobe/Behance credentials are ever stored.",
     "closeBtn": "Close",
     "logoutBtn": "Log out",
-    "telegram": {
-      "title": "Telegram Rank Alerts (Pro Stream)",
-      "connected": "Bot connected",
-      "disconnected": "Bot not connected",
-      "connectBtn": "Connect @BeRankedAlertsBot",
-      "connectedDesc": "Daily position summary delivered every morning at 09:00.",
-      "proOnlyDesc": "Available on Pro Stream plan. Receive alerts on TOP-10 breakthroughs and rank drops directly in Telegram.",
-      "upgradeBtn": "Upgrade to Pro Stream ($8.99)",
-      "morningDigest": "Morning Position Digest (09:00)",
-      "top10Alert": "Instant TOP-10 Breakthrough Alert",
-      "rankDropAlert": "Rank Drop Warning Alert"
-    }
+    "subscriptionFree": "Free plan",
+    "subscriptionExpired": "Plan expired",
+    "validUntil": "Valid until",
+    "emailUnavailable": "Loading account email",
+    "unverifiedBadge": "Email not verified"
   },
   "guides": {
     "badge": "Behance SEO Guides & Knowledge Base",

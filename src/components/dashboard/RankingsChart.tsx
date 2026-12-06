@@ -260,7 +260,7 @@ export const RankingsChart: React.FC<RankingsChartProps> = ({
                         strokeOpacity={focusedTag ? (isFocused ? 1 : 0.2) : 1}
                         dot={{ r: isFocused ? 4 : 2 }}
                         activeDot={{ r: 6 }}
-                        connectNulls={true}
+                        connectNulls={false}
                       />
                     );
                   })}

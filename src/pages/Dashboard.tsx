@@ -1,9 +1,7 @@
-import React, { useState, useEffect, useCallback, useMemo } from "react";
-import { formatDistanceToNow, addHours, isAfter } from "date-fns";
-import { ru, enUS } from "date-fns/locale";
+import React, { useState, useEffect, useCallback, useMemo, useRef, useEffectEvent } from "react";
 import { useTranslation } from "react-i18next";
+import { apiErrorMessage } from "../utils/apiErrorMessage";
 import { analyticsService } from "../services/analyticsService";
-import { useTheme } from "../context/ThemeContextInstance";
 import { useToast } from "../context/ToastContext";
 import { useAuth } from "../hooks/useAuth";
 import { ProjectsSidebar } from "../components/dashboard/ProjectsSidebar";
@@ -72,12 +70,10 @@ export const Dashboard: React.FC<DashboardProps> = ({
   logout,
   initialDemo = false,
 }) => {
-  const { theme } = useTheme();
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const { showToast, confirm } = useToast();
-  const { user, isAuthenticated, isAdmin } = useAuth();
-  const isDark = theme === "dark";
-  const dateLocale = i18n.language === "ru" ? ru : enUS;
+  const { user: accountId, profile: user, isAuthenticated, isAdmin } = useAuth();
+  const refreshGeneration = useRef(0);
 
   // --- STATE ---
   const [showWelcome, setShowWelcome] = useState(() => !localStorage.getItem("onboarding_complete") && !initialDemo);
@@ -107,14 +103,9 @@ export const Dashboard: React.FC<DashboardProps> = ({
   // Plan limits & normalizations
   const userPlan: PlanType = useMemo(() => {
     if (isDemoMode) return "PRO_STREAM";
-    if (isAdmin) return "PRO_STREAM";
-    const storedPlan = localStorage.getItem("userPlan");
-    if (storedPlan) return normalizePlan(storedPlan);
-    if ((projectData as any)?.userPlan || (projectData as any)?.plan) {
-      return normalizePlan((projectData as any)?.userPlan || (projectData as any)?.plan);
-    }
+    if (projectData?.plan) return projectData.plan;
     return normalizePlan(user?.plan || "FREE");
-  }, [isAdmin, isDemoMode, projectData, user?.plan]);
+  }, [isDemoMode, projectData, user?.plan]);
 
   const planLimits = useMemo(() => {
     const maxProjects = isDemoMode ? 10 : PLAN_PROJECT_LIMITS[userPlan] || 1;
@@ -133,7 +124,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
   const isSelectedProjectBusy = useMemo(() => {
     if (!selectedProjectInSidebar) return false;
-    return selectedProjectInSidebar.analysisStatus !== "IDLE" || projectData?.status === "PROCESSING";
+    return ["PENDING", "PROCESSING"].includes(selectedProjectInSidebar.analysisStatus) || projectData?.status === "PROCESSING";
   }, [selectedProjectInSidebar, projectData?.status]);
 
   const stats = useMemo(() => {
@@ -156,7 +147,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
       map[t.tag] = COLORS[i % COLORS.length];
     });
     return map;
-  }, [projectData?.tagsMatrix]);
+  }, [projectData]);
 
   // Filtered & sorted tags
   const sortedAndFilteredTags = useMemo(() => {
@@ -166,7 +157,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
       const rankB = typeof b.currentRank === "number" ? b.currentRank : 9999;
       return rankA - rankB;
     });
-  }, [projectData?.tagsMatrix]);
+  }, [projectData]);
 
   // Dynamic smart suggestions based on active project title and niche
   const suggestedTags = useMemo(() => {
@@ -235,6 +226,8 @@ export const Dashboard: React.FC<DashboardProps> = ({
         return;
       }
 
+      const generation = ++refreshGeneration.current;
+      const token = localStorage.getItem("token");
       try {
         const [detailsRes, historyRes, listRes] = await Promise.all([
           analyticsService.getProjectDetails(targetId),
@@ -242,6 +235,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
           analyticsService.getUserProjects(),
         ]);
 
+        if (generation !== refreshGeneration.current || token !== localStorage.getItem("token")) return;
         const prevStatus = projectData?.status;
         if (prevStatus === "PROCESSING" && detailsRes.status === "IDLE") {
           fireConfetti();
@@ -253,6 +247,9 @@ export const Dashboard: React.FC<DashboardProps> = ({
           }
         }
 
+        if (detailsRes.status === "FAILED" && prevStatus !== "FAILED") {
+          showToast(detailsRes.analysisError || t("dashboard.status.failed"), "error");
+        }
         setProjects(listRes || []);
         setProjectData(detailsRes);
         setHistory(historyRes || {});
@@ -262,15 +259,16 @@ export const Dashboard: React.FC<DashboardProps> = ({
           setVisibleTags(active);
         }
 
-        setIsPolling(listRes.some((p) => p.analysisStatus !== "IDLE") || detailsRes.status !== "IDLE");
+        setIsPolling(listRes.some((p) => ["PENDING", "PROCESSING"].includes(p.analysisStatus)) || ["PENDING", "PROCESSING"].includes(detailsRes.status));
       } catch (e) {
         console.error("Failed to refresh dashboard data", e);
       }
     },
-    [projectData?.status, visibleTags.length, showToast, t],
+    [projectData, visibleTags.length, showToast, t],
   );
 
   const handleTryDemo = useCallback(async () => {
+    ++refreshGeneration.current;
     setDetailsLoading(true);
     try {
       setSelectedProjectId(MOCK_DEMO_PROJECT.id);
@@ -282,7 +280,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
         MOCK_DEMO_DETAILS.tagsMatrix.filter((t) => t.onChart).map((t) => t.tag)
       );
       showToast(t("dashboard.toasts.demoLoaded"), "info", undefined, 2000);
-    } catch (e) {
+    } catch {
       showToast(t("dashboard.toasts.demoNotFound"), "error");
     } finally {
       setDetailsLoading(false);
@@ -291,10 +289,23 @@ export const Dashboard: React.FC<DashboardProps> = ({
   }, [showToast, t]);
 
   // Initial load
+  const loadInitialProject = useEffectEvent((id: string) => refreshData(id, true));
+  const invalidateRefresh = useCallback(() => { ++refreshGeneration.current; }, []);
+
   useEffect(() => {
     let mounted = true;
 
     const init = async () => {
+      await Promise.resolve();
+      if (!mounted) return;
+      setLoading(true);
+      setProjectData(null);
+      setProjects([]);
+      setHistory({});
+      setSelectedProjectId(null);
+      setIsPolling(false);
+      setIsAddingNew(false);
+      setIsDemoMode(false);
       if (initialDemo) {
         await handleTryDemo();
         if (mounted) setLoading(false);
@@ -312,7 +323,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
           const firstId = safeList[0].id;
           setSelectedProjectId(firstId);
           setIsDemoMode(false);
-          await refreshData(firstId, true);
+          await loadInitialProject(firstId);
         } else {
           setIsAddingNew(true);
         }
@@ -326,12 +337,13 @@ export const Dashboard: React.FC<DashboardProps> = ({
     init();
     return () => {
       mounted = false;
+      invalidateRefresh();
     };
-  }, [initialDemo, handleTryDemo]);
+  }, [initialDemo, handleTryDemo, accountId, invalidateRefresh]);
 
   // Polling loop
   useEffect(() => {
-    let intervalId: NodeJS.Timeout;
+    let intervalId: ReturnType<typeof setInterval> | undefined;
     if (isPolling && selectedProjectId && !isDemoMode) {
       intervalId = setInterval(() => {
         refreshData(selectedProjectId);
@@ -355,7 +367,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
     try {
       await refreshData(id, true);
-    } catch (e) {
+    } catch {
       showToast(t("dashboard.toasts.loadError"), "error");
     } finally {
       setDetailsLoading(false);
@@ -399,18 +411,17 @@ export const Dashboard: React.FC<DashboardProps> = ({
   const handleImport = async (url: string, customTags?: string[]) => {
     setActionLoading(true);
     try {
-      const newProj = await analyticsService.importCase(url);
-      setProjects((prev) => [newProj, ...prev]);
+      const newProj = await analyticsService.importCase(url, customTags);
+      setProjects((prev) => [newProj, ...prev.filter(project => project.id !== newProj.id)]);
       setSelectedProjectId(newProj.id);
       setIsAddingNew(false);
       setIsDemoMode(false);
 
-      await analyticsService.analyzeProject(newProj.id, customTags);
       setIsPolling(true);
       showToast(t("dashboard.toasts.importSuccess"), "success");
       await refreshData(newProj.id, true);
-    } catch (err: any) {
-      const msg = err.response?.data?.message || t("dashboard.toasts.importError");
+    } catch (err) {
+      const msg = apiErrorMessage(err, t("dashboard.toasts.importError"));
       showToast(msg, "error");
     } finally {
       setActionLoading(false);
@@ -442,14 +453,18 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
     setActionLoading(true);
     try {
-      await analyticsService.analyzeProject(selectedProjectId);
+      if (!projectData?.tagsMatrix.length && selectedProjectInSidebar?.url) {
+        await analyticsService.importCase(selectedProjectInSidebar.url);
+      } else {
+        await analyticsService.analyzeProject(selectedProjectId);
+      }
       setIsPolling(true);
       showToast(t("dashboard.toasts.refreshSent"), "info");
       if (projectData) {
         setProjectData({ ...projectData, status: "PROCESSING" });
       }
-    } catch (err: any) {
-      const msg = err.response?.data?.message || t("dashboard.toasts.importError");
+    } catch (err) {
+      const msg = apiErrorMessage(err, t("dashboard.toasts.importError"));
       showToast(msg, "error");
     } finally {
       setActionLoading(false);
@@ -651,8 +666,8 @@ export const Dashboard: React.FC<DashboardProps> = ({
             setSelectedProjectId(null);
             setProjectData(null);
           }
-        } catch (e: any) {
-          const msg = e.response?.data?.message || t("dashboard.toasts.deleteError");
+        } catch (e) {
+          const msg = apiErrorMessage(e, t("dashboard.toasts.deleteError"));
           showToast(msg, "error");
         } finally {
           setActionLoading(false);
@@ -681,8 +696,10 @@ export const Dashboard: React.FC<DashboardProps> = ({
         isOpen={isProfileModalOpen}
         onClose={() => setIsProfileModalOpen(false)}
         email={user?.email}
-        userPlan={userPlan}
-        tagBalance={projectData?.tagBalance || 0}
+        userPlan={normalizePlan(user?.plan)}
+        isEmailVerified={user?.isEmailVerified}
+        planExpiresAt={user?.planExpiresAt}
+        tagBalance={isDemoMode ? user?.tagBalance ?? 0 : projectData?.tagBalance ?? user?.tagBalance ?? 0}
         onNavigatePlans={onNavigatePricing}
         onLogout={logout}
       />
@@ -759,7 +776,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
               <div className="max-w-7xl mx-auto space-y-6 md:space-y-8 animate-in fade-in duration-300">
                 {/* 1. PROJECT HEADER */}
                 <DashboardHeader
-                  project={selectedProjectInSidebar}
+                  project={selectedProjectInSidebar ?? null}
                   tagBalance={projectData.tagBalance}
                   hasEnoughBalance={hasEnoughBalance}
                   isDemoMode={isDemoMode}
@@ -768,7 +785,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                   status={projectData.status}
                   userPlan={userPlan}
                   onRefreshRankings={handleRefreshRankings}
-                  onToggleSchedule={toggleAutoUpdate}
+                  onToggleSchedule={() => void toggleAutoUpdate(!selectedProjectInSidebar?.isScheduled)}
                   onNavigatePricing={onNavigatePricing}
                   onOpenMobileMenu={() => setIsMobileSidebarOpen(true)}
                   onOpenVideoTutorial={() => setIsVideoTutorialOpen(true)}
@@ -801,7 +818,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                   isDemoMode={isDemoMode}
                   isBusy={isSelectedProjectBusy}
                   onToggleTag={handleToggleTag}
-                  onToggleAllTags={handleToggleAllTags}
+                  onToggleAllTags={() => void handleToggleAllTags(visibleTags.length === 0)}
                   onAddCustomTags={handleAddCustomTags}
                   onAddSuggestedTag={handleAddSuggestedTag}
                   onRemoveTag={handleRemoveTag}
@@ -815,7 +832,6 @@ export const Dashboard: React.FC<DashboardProps> = ({
                   visibleTags={visibleTags}
                   focusedTag={focusedTag}
                   tagColors={tagColors}
-                  isBusy={isSelectedProjectBusy}
                   onNavigatePricing={onNavigatePricing}
                 />
               </div>
@@ -831,7 +847,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
           <ShareCardModal
             isOpen={isShareCardOpen}
             onClose={() => setIsShareCardOpen(false)}
-            project={selectedProjectInSidebar}
+            project={selectedProjectInSidebar ?? null}
             tags={projectData?.tagsMatrix || sortedAndFilteredTags || []}
             views={projectData?.activeProject?.views ?? selectedProjectInSidebar.views ?? 0}
             appreciations={projectData?.activeProject?.appreciations ?? selectedProjectInSidebar.appreciations ?? 0}

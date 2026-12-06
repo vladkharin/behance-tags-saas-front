@@ -19,8 +19,6 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({
   onClose,
   project,
   tags = [],
-  views = 0,
-  appreciations = 0,
 }) => {
   const { t, i18n } = useTranslation();
   const { showToast } = useToast();
@@ -46,8 +44,8 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({
     h: number,
     r: number
   ) => {
-    if (typeof (ctx as any).roundRect === "function") {
-      (ctx as any).roundRect(x, y, w, h, r);
+    if (typeof ctx.roundRect === "function") {
+      ctx.roundRect(x, y, w, h, r);
     } else {
       ctx.rect(x, y, w, h);
     }

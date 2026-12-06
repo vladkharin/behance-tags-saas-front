@@ -40,7 +40,7 @@ export const HybridTagInput: React.FC<HybridTagInputProps> = ({
           1500
         );
       }
-    } catch (err) {
+    } catch {
       showToast(t("modals.addProject.clipboardError"), "warning");
     }
   };

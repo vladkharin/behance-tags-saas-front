@@ -147,11 +147,13 @@ describe('analyticsService', () => {
     vi.mocked(api.post).mockResolvedValueOnce({ data: mock });
 
     const res = await analyticsService.createPayment({
+      expectedUserId: 'owner-id',
       target: 'PRO_STREAM',
       type: 'PLAN',
       currency: 'RUB',
     });
     expect(api.post).toHaveBeenCalledWith('/billing/create-payment', {
+      expectedUserId: 'owner-id',
       target: 'PRO_STREAM',
       type: 'PLAN',
       currency: 'RUB',

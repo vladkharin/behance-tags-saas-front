@@ -1,7 +1,6 @@
 import api from "../api/axios";
 import type {
   AdminActivityItem,
-  AdminPaymentItem,
   AdminPaymentsResponse,
   AdminSummaryResponse,
   AdminUserDetails,

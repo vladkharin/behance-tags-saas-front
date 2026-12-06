@@ -10,10 +10,7 @@ interface VideoTutorialModalProps {
 
 const TOTAL_DURATION_SEC = 32;
 
-export const VideoTutorialModal: React.FC<VideoTutorialModalProps> = ({
-  isOpen,
-  onClose,
-}) => {
+const VideoTutorialContent: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   const { t } = useTranslation();
   const { theme } = useTheme();
   const isDark = theme === "dark";
@@ -21,7 +18,7 @@ export const VideoTutorialModal: React.FC<VideoTutorialModalProps> = ({
   const [isPlaying, setIsPlaying] = useState<boolean>(true);
   const [playbackTime, setPlaybackTime] = useState<number>(0);
   const [playbackSpeed, setPlaybackSpeed] = useState<number>(1);
-  const [activeStep, setActiveStep] = useState<number>(0);
+  const activeStep = Math.min(3, Math.floor(playbackTime / 8));
   const [customVideoUrl, setCustomVideoUrl] = useState<string>("");
   const [showCustomUrlInput, setShowCustomUrlInput] = useState<boolean>(false);
 
@@ -61,12 +58,6 @@ export const VideoTutorialModal: React.FC<VideoTutorialModalProps> = ({
 
   // Auto-play timeline animation loop
   useEffect(() => {
-    if (!isOpen) {
-      setPlaybackTime(0);
-      setIsPlaying(true);
-      return;
-    }
-
     const animate = (time: number) => {
       if (lastTimeRef.current !== null && isPlaying) {
         const delta = (time - lastTimeRef.current) / 1000;
@@ -87,23 +78,12 @@ export const VideoTutorialModal: React.FC<VideoTutorialModalProps> = ({
       if (requestRef.current) cancelAnimationFrame(requestRef.current);
       lastTimeRef.current = null;
     };
-  }, [isOpen, isPlaying, playbackSpeed]);
+  }, [isPlaying, playbackSpeed]);
 
-  // Sync active step with playback time
-  useEffect(() => {
-    const currentIdx = steps.findIndex(
-      (s) => playbackTime >= s.timeRange[0] && playbackTime < s.timeRange[1],
-    );
-    if (currentIdx !== -1 && currentIdx !== activeStep) {
-      setActiveStep(currentIdx);
-      if (currentIdx === 3 && Math.floor(playbackTime) === 28) {
-        fireConfetti();
-      }
-    }
-  }, [playbackTime, activeStep, steps]);
+  const celebrate = Math.floor(playbackTime) === 28;
+  useEffect(() => { if (celebrate) fireConfetti(); }, [celebrate]);
 
   const handleStepClick = (stepIdx: number) => {
-    setActiveStep(stepIdx);
     setPlaybackTime(steps[stepIdx].timeRange[0]);
     setIsPlaying(true);
   };
@@ -119,7 +99,6 @@ export const VideoTutorialModal: React.FC<VideoTutorialModalProps> = ({
     return `0${mins}:${secs < 10 ? "0" : ""}${secs}`;
   };
 
-  if (!isOpen) return null;
 
   return (
     <div className="fixed inset-0 z-[120] flex items-center justify-center p-3 md:p-6 bg-black/80 backdrop-blur-xl animate-in fade-in duration-300">
@@ -496,3 +475,6 @@ export const VideoTutorialModal: React.FC<VideoTutorialModalProps> = ({
     </div>
   );
 };
+
+export const VideoTutorialModal: React.FC<VideoTutorialModalProps> = ({ isOpen, onClose }) =>
+  isOpen ? <VideoTutorialContent onClose={onClose} /> : null;

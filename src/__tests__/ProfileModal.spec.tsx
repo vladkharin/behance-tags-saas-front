@@ -1,6 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
-import React from "react";
 import { ProfileModal } from "../components/ui/ProfileModal";
 
 vi.mock("react-i18next", () => ({
@@ -48,5 +47,13 @@ describe("ProfileModal Component", () => {
     const logoutBtn = screen.getByText("profile.logoutBtn");
     fireEvent.click(logoutBtn);
     expect(defaultProps.onLogout).toHaveBeenCalled();
+  });
+
+  it("shows a free, unverified account accurately and has no Telegram bot", () => {
+    render(<ProfileModal {...defaultProps} userPlan="FREE" isEmailVerified={false} />);
+    expect(screen.getByText("profile.subscriptionFree")).toBeInTheDocument();
+    expect(screen.getByText("profile.unverifiedBadge")).toBeInTheDocument();
+    expect(screen.queryByText("profile.subscriptionActive")).not.toBeInTheDocument();
+    expect(screen.queryByText(/telegram/i)).not.toBeInTheDocument();
   });
 });

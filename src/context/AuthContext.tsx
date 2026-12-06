@@ -5,6 +5,7 @@ import api from "../api/axios";
 import { AuthContext } from "./AuthContextInstance";
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const [profile, setProfile] = useState<UserProfile | null>(null);
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(() => {
     return typeof localStorage !== "undefined" && !!localStorage.getItem("token");
   });
@@ -24,7 +25,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     localStorage.removeItem("userId");
     localStorage.removeItem("token");
     localStorage.removeItem("isAdmin");
+    localStorage.removeItem("userEmail");
+    localStorage.removeItem("userPlan");
     setUser(null);
+    setProfile(null);
     setIsAdmin(false);
     setIsAuthenticated(false);
   }, []);
@@ -36,6 +40,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     try {
       const res = await api.get<UserProfile>("/auth/me");
+      if (localStorage.getItem("token") !== token) return;
+      setProfile(res.data);
+      if (res.data.id) {
+        setUser(res.data.id);
+        localStorage.setItem("userId", res.data.id);
+      }
       const adminStatus = !!res.data.isAdmin;
       setIsAdmin(adminStatus);
       localStorage.setItem("isAdmin", String(adminStatus));
@@ -52,7 +62,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   useEffect(() => {
     if (isAuthenticated) {
-      verifyProfile();
+      // Refresh the persisted session on mount.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      void verifyProfile();
     }
   }, [isAuthenticated, verifyProfile]);
 
@@ -68,10 +80,29 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
   }, [logout]);
 
+  useEffect(() => {
+    const syncAccount = (event: StorageEvent) => {
+      if (event.key !== null && event.key !== "token" && event.key !== "userId") return;
+      const token = localStorage.getItem("token");
+      setIsAuthenticated(!!token);
+      setUser(token ? localStorage.getItem("userId") : null);
+      setIsAdmin(false);
+      setProfile(null);
+      if (token) void verifyProfile();
+    };
+    window.addEventListener("storage", syncAccount);
+    return () => window.removeEventListener("storage", syncAccount);
+  }, [verifyProfile]);
+
   const handleAuthResponse = (res: AuthResponse) => {
     const fetchedUserId = res.user;
     const token = res.access_token;
     const adminStatus = !!res.isAdmin;
+
+    if (!fetchedUserId || !token) throw new Error("Некорректный ответ авторизации");
+    localStorage.removeItem("userEmail");
+    localStorage.removeItem("userPlan");
+    setProfile(null);
 
     if (fetchedUserId) {
       localStorage.setItem("userId", fetchedUserId);
@@ -132,6 +163,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       value={{
         isAuthenticated,
         user,
+        profile,
         isAdmin,
         isLoading,
         login,

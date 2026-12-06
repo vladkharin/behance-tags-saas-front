@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import React from 'react';
+import type { Mock } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { Dashboard } from '../pages/Dashboard';
@@ -19,6 +19,7 @@ vi.mock('../services/analyticsService', () => ({
 
 const mockAuthContextValue = {
   user: 'user-123',
+  profile: { id: 'user-123', email: 'test@example.com', plan: 'PRO_STREAM', isEmailVerified: true },
   isLoading: false,
   isAuthenticated: true,
   isAdmin: false,
@@ -87,12 +88,12 @@ describe('Dashboard Demo to Real Project Switching', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     localStorage.setItem('onboarding_complete', 'true');
-    (analyticsService.getUserProjects as any).mockResolvedValue([mockProjectA, mockProjectB]);
-    (analyticsService.getProjectDetails as any).mockImplementation((id: string) => {
+    (analyticsService.getUserProjects as Mock).mockResolvedValue([mockProjectA, mockProjectB]);
+    (analyticsService.getProjectDetails as Mock).mockImplementation((id: string) => {
       if (id === mockProjectB.id) return Promise.resolve(mockDetailsB);
       return Promise.resolve(mockDetailsA);
     });
-    (analyticsService.getProjectHistory as any).mockResolvedValue({
+    (analyticsService.getProjectHistory as Mock).mockResolvedValue({
       perfume: [{ date: '2026-03-01', rank: 1 }],
       'crypto app': [{ date: '2026-03-01', rank: 4 }],
     });

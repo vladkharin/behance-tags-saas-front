@@ -6,6 +6,7 @@ import { useToast } from "../context/ToastContext";
 import { useAuth } from "../hooks/useAuth";
 import { Footer } from "../components/Footer";
 import { analyticsService } from "../services/analyticsService";
+import { authService } from "../api/auth.service";
 
 type Currency = "RUB" | "USD";
 
@@ -19,7 +20,7 @@ export const Plans: React.FC<PlansProps> = ({ onBack, onNavigateLegal }) => {
   const { isAuthenticated } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const { t, i18n } = useTranslation();
-  const { showToast } = useToast();
+  const { showToast, confirm } = useToast();
   const isDark = theme === "dark";
   const [currency, setCurrency] = useState<Currency>("RUB");
   const [loadingTarget, setLoadingTarget] = useState<string | null>(null);
@@ -40,18 +41,40 @@ export const Plans: React.FC<PlansProps> = ({ onBack, onNavigateLegal }) => {
 
     setLoadingTarget(target);
     try {
-      const res = await analyticsService.createPayment({ target, type, currency });
-      if (res.url) {
-        window.location.href = res.url;
-      }
-    } catch (err) {
+      const account = await authService.getProfile();
+      if (!account.id || !account.email) throw new Error("Account unavailable");
+      const product = type === "PLAN" ? PLANS.find(p => p.id === target) : FUEL_PACKS.find(p => p.id === target);
+      if (!product) throw new Error("Product unavailable");
+      const productName = type === "PLAN" ? (product as typeof PLANS[number]).name : t("plans.fuel.pack", { amount: target });
+      const selectedCurrency = currency;
+      confirm({
+        title: t("plans.checkout.title"),
+        message: t("plans.checkout.message", { email: account.email, product: productName, price: product.price[selectedCurrency] }),
+        confirmText: t("plans.checkout.confirm"),
+        cancelText: t("plans.checkout.cancel"),
+        onCancel: () => setLoadingTarget(null),
+        onConfirm: () => {
+          void (async () => {
+            try {
+              const res = await analyticsService.createPayment({ target, type, currency: selectedCurrency, expectedUserId: account.id });
+              if (!res.url) throw new Error("Payment URL unavailable");
+              window.location.href = res.url;
+            } catch (error) {
+              const status = (error as { response?: { status?: number } })?.response?.status;
+              showToast(t(status === 409 ? "plans.checkout.accountChanged" : "plans.checkout.failed"), "error");
+            } finally {
+              setLoadingTarget(null);
+            }
+          })();
+        },
+      });
+    } catch {
       showToast(
         i18n.language === "ru"
           ? "Не удалось инициализировать оплату. Попробуйте позже."
           : "Failed to initialize payment. Please try again later.",
         "error"
       );
-    } finally {
       setLoadingTarget(null);
     }
   };
@@ -68,7 +91,7 @@ export const Plans: React.FC<PlansProps> = ({ onBack, onNavigateLegal }) => {
         { label: t("plans.features.limit90"), status: true },
         { label: t("plans.features.customTags"), status: false },
       ],
-      buttonText: t("plans.buttons.current"),
+      buttonText: t("plans.buttons.freeAccess"),
       highlight: false,
     },
     {
@@ -99,7 +122,6 @@ export const Plans: React.FC<PlansProps> = ({ onBack, onNavigateLegal }) => {
         { label: t("plans.features.limit6000"), status: true },
         { label: t("plans.features.customTags"), status: true },
         { label: t("plans.features.charts"), status: true },
-        { label: t("plans.features.telegramAlerts"), status: true },
       ],
       buttonText: t("plans.buttons.getPro"),
       highlight: false,

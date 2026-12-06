@@ -200,18 +200,18 @@ export const ProjectsSidebar: React.FC<ProjectsSidebarProps> = ({
                         isActive ? "text-white/80" : "opacity-50"
                       }`}
                     >
-                      {status === "PENDING"
+                      {status === "FAILED"
+                        ? t("dashboard.status.failed")
+                        : status === "PENDING"
                         ? t("dashboard.status.pending")
-                        : status === "SCRAPING"
+                        : status === "PROCESSING"
                           ? t("dashboard.status.scraping")
-                          : status === "CHECKING_RANKS"
-                            ? t("dashboard.status.checking")
                             : t("dashboard.status.idle")}
                     </span>
                   </div>
                 </div>
 
-                {status !== "IDLE" ? (
+                {["PENDING", "PROCESSING"].includes(status) ? (
                   <span
                     className={`w-2 h-2 rounded-full shrink-0 ${
                       status === "PENDING"

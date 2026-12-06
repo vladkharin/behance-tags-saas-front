@@ -43,9 +43,9 @@ export const ChangePlanModal: React.FC<ChangePlanModalProps> = ({
   };
 
   const plans: Array<{ id: PlanType; name: string; desc: string; color: string }> = [
-    { id: "FREE", name: "Free", desc: "1 проект, 90 тегов, обновление раз в 7 дней", color: "text-gray-400" },
-    { id: "DAILY_FRESH", name: "Daily Fresh", desc: "3 проекта, 1500 тегов, графики, обновление раз в 3 дня", color: "text-blue-500" },
-    { id: "PRO_STREAM", name: "Pro Stream", desc: "10 проектов, 6000 тегов, тренды, ежедневное обновление", color: "text-amber-500" },
+    { id: "FREE", name: "Free", desc: "1 проект, обновление раз в 7 дней", color: "text-gray-400" },
+    { id: "DAILY_FRESH", name: "Daily Fresh", desc: "3 проекта, кастомные теги, обновление раз в 3 дня", color: "text-blue-500" },
+    { id: "PRO_STREAM", name: "Pro Stream", desc: "10 проектов, графики, ежедневное обновление", color: "text-amber-500" },
   ];
 
   return (

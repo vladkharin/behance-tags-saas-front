@@ -48,7 +48,7 @@ export const AddProjectView: React.FC<AddProjectViewProps> = ({
       } else {
         showToast(t("modals.addProject.clipboardEmpty"), "info");
       }
-    } catch (err) {
+    } catch {
       showToast(t("modals.addProject.clipboardError"), "warning");
     }
   };

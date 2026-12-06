@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import type { Mock } from 'vitest';
 import React from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter, Routes, Route, useNavigate } from 'react-router-dom';
@@ -51,6 +52,7 @@ const mockAuthContext = {
   user: 'e2e-user',
   isLoading: false,
   isAuthenticated: true,
+  profile: { id: "user-123", email: "test@example.com", plan: "PRO_STREAM", isEmailVerified: true },
   isAdmin: false,
   login: vi.fn(),
   register: vi.fn(),
@@ -127,9 +129,9 @@ describe('E2E Full User Journey: Landing ➔ Demo ➔ Dashboard ➔ Project Isol
   beforeEach(() => {
     vi.clearAllMocks();
     localStorage.setItem('onboarding_complete', 'true');
-    (analyticsService.getUserProjects as any).mockResolvedValue([mockProject]);
-    (analyticsService.getProjectDetails as any).mockResolvedValue(mockProjectDetails);
-    (analyticsService.getProjectHistory as any).mockResolvedValue({
+    (analyticsService.getUserProjects as Mock).mockResolvedValue([mockProject]);
+    (analyticsService.getProjectDetails as Mock).mockResolvedValue(mockProjectDetails);
+    (analyticsService.getProjectHistory as Mock).mockResolvedValue({
       'perfume packaging': [{ date: '2026-03-01', rank: 2 }],
     });
   });

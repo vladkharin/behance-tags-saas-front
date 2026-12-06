@@ -49,9 +49,10 @@ export const analyticsService = {
   },
 
   // 2. Импорт кейса
-  importCase: async (url: string): Promise<BehanceProject> => {
+  importCase: async (url: string, tags?: string[]): Promise<BehanceProject> => {
     const response = await api.post<BehanceProject>("/scraper/import-case", {
       url,
+      ...(tags?.length ? { tags } : {}),
     });
     return response.data;
   },

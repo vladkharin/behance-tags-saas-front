@@ -77,7 +77,7 @@ export interface AdminUserDetails {
     comments: number;
     isScheduled: boolean;
     analysisStatus: "IDLE" | "PENDING" | "PROCESSING";
-    lastAnalyzedAt: string;
+    lastAnalyzedAt: string | null;
     createdAt: string;
     tags: Array<{
       tag: string;
@@ -99,6 +99,7 @@ export interface AdminUserDetails {
 }
 
 export interface AdminPaymentItem {
+  payerEmail?: string | null;
   id: string;
   orderNumber: number;
   amount: number;
