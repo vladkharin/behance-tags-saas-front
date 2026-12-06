@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo } from "react";
-import { Link, useParams, useNavigate } from "react-router-dom";
+import { Link, useParams, useNavigate, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "../context/ThemeContextInstance";
 import { useToast } from "../context/ToastContext";
@@ -8,6 +8,7 @@ import { GUIDES_ARTICLES, getLocalizedArticle } from "../data/guidesData";
 export const GuideDetailPage: React.FC = () => {
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
+  const { hash } = useLocation();
   const { theme, toggleTheme } = useTheme();
   const { t, i18n } = useTranslation();
   const { showToast } = useToast();
@@ -36,8 +37,10 @@ export const GuideDetailPage: React.FC = () => {
   }, [article, i18n.language]);
 
   useEffect(() => {
-    window.scrollTo(0, 0);
-  }, [slug]);
+    const section = hash ? document.getElementById(hash.slice(1)) : null;
+    if (section) section.scrollIntoView({ block: "start" });
+    else window.scrollTo(0, 0);
+  }, [slug, hash]);
 
   if (!article) {
     return (

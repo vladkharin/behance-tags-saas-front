@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
-import { getSitemapEntries, getPageMetadata } from "../dist-ssr/entry-server.js";
+import { getSitemapEntries, getPageMetadata, legacyGuideRedirects, renderLegacyGuideNginx } from "../dist-ssr/entry-server.js";
 
 const entries = getSitemapEntries();
 const sitemap = await readFile("dist/sitemap.xml", "utf8");
@@ -37,4 +37,14 @@ for (const route of ["auth", "demo", "admin", "404"]) {
   assert.ok(html.includes('content="noindex, follow"'), `${route}: must not be indexed`);
 }
 assert.ok((await readFile("dist/404.html", "utf8")).includes("Страница не найдена"));
+assert.equal(await readFile("deploy/nginx-legacy-guides.conf", "utf8"), renderLegacyGuideNginx());
+for (const [source, target] of Object.entries(legacyGuideRedirects)) {
+  const [pathname, section] = target.split("#");
+  assert.ok(entries.some(entry => entry.path === pathname), `Missing redirect destination: ${target}`);
+  assert.ok(!sitemap.includes(`<loc>https://beranked.domcraft.digital${source}</loc>`), `Legacy URL in sitemap: ${source}`);
+  if (section) {
+    const html = await readFile(path.join("dist", `${pathname.slice(1)}.html`), "utf8");
+    assert.ok(html.includes(`id="${section}"`), `Missing redirect destination section: ${target}`);
+  }
+}
 console.log(`SEO checks passed: ${entries.length} pages with unique titles, correct canonicals, real HTML and matching sitemap.`);
