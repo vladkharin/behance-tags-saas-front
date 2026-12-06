@@ -23,6 +23,7 @@ import { AdminDashboard } from "./pages/AdminDashboard";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 import { PageMetadata } from "./components/PageMetadata";
 import { NotFoundPage } from "./pages/NotFoundPage";
+import { getLegacyGuideRedirect } from "./seo/legacyGuides";
 
 const AuthRoute: React.FC = () => {
   const { isAuthenticated } = useAuth();
@@ -77,6 +78,9 @@ export const MainApp: React.FC = () => {
     document.addEventListener('visibilitychange', record);
     return () => document.removeEventListener('visibilitychange', record);
   }, [location.pathname]);
+
+  const legacyGuide = getLegacyGuideRedirect(location.pathname, location.search, location.hash);
+  if (legacyGuide) return <Navigate to={legacyGuide} replace />;
 
   return (
     <div className="min-h-screen bg-behance-grayBg dark:bg-behance-darkBg">

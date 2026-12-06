@@ -11,6 +11,7 @@ import en from "./locales/en.json";
 import { getSitemapEntries } from "./seo/metadata";
 
 export { getSitemapEntries, getPageMetadata, renderMetadata, renderSitemap } from "./seo/metadata";
+export { LEGACY_GUIDE_REDIRECTS as legacyGuideRedirects, renderLegacyGuideNginx } from "./seo/legacyGuides";
 
 export async function renderPage(path: string): Promise<string> {
   if (path !== "/404" && !getSitemapEntries().some(entry => entry.path === path)) {

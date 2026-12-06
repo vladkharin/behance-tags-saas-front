@@ -160,10 +160,10 @@ export const GUIDES_ARTICLES: GuideArticle[] = [
   {
     slug: "kak-vyvesti-kejs-v-top-poiska-behance",
     category: "promotion",
-    readTime: "8 мин",
-    readTimeEn: "8 min",
+    readTime: "3 мин",
+    readTimeEn: "2 min",
     publishedAt: "2026-08-22",
-    updatedAt: "2026-08-30",
+    updatedAt: "2026-12-06",
     author: {
       name: "Влад Харин",
       nameEn: "Vlad Kharin",
@@ -186,66 +186,65 @@ export const GUIDES_ARTICLES: GuideArticle[] = [
       "behance case study promotion",
     ],
     // RU
-    title: "Как вывести кейс в ТОП поиска Behance: пошаговый план от публикации до первых заказов",
-    subtitle: "Алгоритм продвижения проекта на первые строчки выдачи без накруток и серых схем",
-    excerpt: "Что влияет на ранжирование проектов на Behance в первые 48 часов. Как собрать первые просмотры, удержать внимание и зафиксироваться в первой десятке поиска по ключевым тегам.",
+    title: "Продвижение проекта на Behance: план публикации и проверки результата",
+    subtitle: "Как подготовить кейс, поделиться им без спама и оценить видимость в поиске",
+    excerpt: "Практический план продвижения на Behance: подготовка проекта, обложка, публикация, первые переходы и сравнение позиций без обещаний ТОП-10.",
     categoryLabel: "Продвижение кейсов",
     tableOfContents: [
-      { id: "golden-hours", title: "Правило первых 48 часов: как работает momentum" },
-      { id: "cover-impact", title: "Обложка кейса: CTR решает всё" },
-      { id: "timing", title: "Время публикации: когда заливать проект" },
-      { id: "external-traffic", title: "Привлечение внешнего трафика для буста" },
-      { id: "tag-tuning", title: "Докрутка тегов на 3-й день: замена неработающих" },
+      {"id": "golden-hours", "title": "Подготовка вместо «золотых 48 часов»"},
+      {"id": "cover-impact", "title": "Что проверить в обложке"},
+      {"id": "timing", "title": "Когда публиковать проект"},
+      {"id": "external-traffic", "title": "Как поделиться работой без спама"},
+      {"id": "tag-tuning", "title": "Как оценить изменения"},
+      {"id": "sources", "title": "Официальные источники"},
     ],
     contentHtml: `
-      <h2 id="golden-hours">Правило первых 48 часов: как работает momentum</h2>
-      <p>Когда вы публикуете новый проект, алгоритм Behance помещает его в специальный «инкубатор новинок». В первые 24–48 часов система замеряет <strong>Velocity Score</strong> (скорость набора просмотров, лайков и глубину скролла).</p>
-      <p>Если проект быстро привлекает внимание, алгоритм повышает его ранги в поисковой выдаче по указанным тегам.</p>
-
-      <h2 id="cover-impact">Обложка кейса: CTR решает всё</h2>
-      <p>Если превью-картинка (Cover) размытая или перегруженная — на нее просто никто не нажмет в поисковой сетке. Делайте один крупный фокусный элемент и высокий контраст.</p>
-
-      <h2 id="timing">Время публикации: когда заливать проект</h2>
-      <p>Лучшее время для публикации: <strong>вторник, среда или четверг с 15:00 до 18:00 по московскому времени (12:00–15:00 UTC)</strong>, когда Европа активна, а в США начинается рабочий день.</p>
-
-      <h2 id="tag-tuning">Докрутка тегов на 3-й день: замена неработающих</h2>
-      <p>Через 3–4 дня после старта проверьте позиции в BeRanked. Если по широкому тегу проект висит на 84 месте, а по узкому влетел на #3 место — замените слабый тег на более узкий синоним.</p>
+      <h2 id="golden-hours">Подготовка вместо «золотых 48 часов»</h2>
+      <p>Продвижение начинается с понятного проекта: что вы сделали, для кого и какие решения приняли. Подготовьте название, обложку, описание своей роли и теги по содержанию. Оформление можно сверить с <a href="/guides/kak-oformit-kejs-chtoby-ego-zametili-klienty">чек-листом кейса</a>.</p>
+      <p>В использованных официальных материалах Behance нет подтверждения обязательного «инкубатора новинок» на 48 часов или показателя Velocity Score. Планируйте работу с проектом и после публикации, а не только в первый день.</p>
+      <h2 id="cover-impact">Что проверить в обложке</h2>
+      <p>Посмотрите на обложку в размере карточки: понятен ли тип работы, читается ли название, не теряется ли главный объект? Сравните несколько вариантов с человеком, который не видел кейс. Это проверка понятности, а не доказательство влияния обложки на ранжирование.</p>
+      <h2 id="timing">Когда публиковать проект</h2>
+      <p>Выберите время, когда сможете проверить опубликованную страницу и ответить на вопросы. Универсального лучшего дня и часа для любой аудитории нет. Для собственной проверки записывайте время публикации и источник переходов у сопоставимых проектов; не делайте вывод по одной работе.</p>
+      <h2 id="external-traffic">Как поделиться работой без спама</h2>
+      <ol><li>Опубликуйте короткий разбор одной задачи в своём профессиональном канале и дайте ссылку на полный кейс.</li><li>В тематическом сообществе сначала прочитайте правила. Покажите полезный фрагмент и задайте конкретный вопрос о работе, если такой формат разрешён.</li><li>Отправляйте ссылку лично тем, с кем уже обсуждали проект или кому обещали показать результат.</li><li>Отвечайте по существу. Не покупайте реакции и не рассылайте одинаковые просьбы о лайках незнакомым людям.</li></ol>
+      <p>Переход из сообщества не равен обращению клиента. Отмечайте отдельно просмотры, обсуждения и реальные запросы на работу.</p>
+      <h2 id="tag-tuning">Как оценить изменения</h2>
+      <p>Сохраните исходные теги и условия поиска. Например, для проекта банковского приложения сравнивайте одну и ту же фразу <code>banking app</code> при одинаковой сортировке и фильтрах.</p>
+      <ol><li>Добавьте опубликованный проект в BeRanked и дождитесь завершённой проверки.</li><li>Соберите несколько измерений до изменения тегов.</li><li>Исправляйте слова, которые не описывают работу. Позиция 84 сама по себе не означает, что тег бесполезен.</li><li>Запишите изменение и сравните последующие проверки вместе с просмотрами и обращениями.</li></ol>
+      <p><code>&gt;100</code> в BeRanked означает отсутствие проекта в проверенных первых 100 результатах; ошибка проверки отображается отдельно. Сервис не определяет спрос на запрос. Если проект совсем не находится, начните с <a href="/guides/5-oshibok-v-tegakh-iz-za-kotorykh-kejs-ne-vidyat">диагностики видимости и тегов</a>.</p><h2 id="sources">Официальные источники</h2><ul><li><a href="https://help.behance.net/hc/en-us/articles/204483864-Guide-Search-Filter-Creative-Work" target="_blank" rel="noopener noreferrer">Behance: поиск, фильтры и сортировки</a></li><li><a href="https://help.behance.net/hc/en-us/articles/204484044-Guide-Discover-Creative-Work-on-Behance" target="_blank" rel="noopener noreferrer">Behance: способы находить проекты</a></li></ul>
     `,
 
     // EN
-    titleEn: "How to Rank Your Behance Project in TOP Search: Step-by-Step Growth Playbook",
-    subtitleEn: "Organic ranking strategy to reach search results and attract inbound client leads without spam or fake likes",
-    excerptEn: "Discover what drives Behance search ranking during the critical first 48 hours. How to optimize cover CTR, schedule publishing, and refine keywords to secure long-term TOP-10 visibility.",
+    titleEn: "Promoting a Behance Project: Publishing and Measuring Results",
+    subtitleEn: "Prepare a case study, share it without spam and compare its search visibility",
+    excerptEn: "A practical Behance promotion workflow: project preparation, cover checks, sharing and consistent ranking measurements without guaranteed top positions.",
     categoryLabelEn: "Case Promotion",
     tableOfContentsEn: [
-      { id: "golden-hours", title: "The 48-Hour Golden Window & Velocity Score" },
-      { id: "cover-impact", title: "Project Cover: Why CTR Controls Search Ranks" },
-      { id: "timing", title: "Optimal Publishing Schedule" },
-      { id: "external-traffic", title: "Driving Initial External Traffic" },
-      { id: "tag-tuning", title: "Day 3 Keyword Fine-Tuning" },
+      {"id": "golden-hours", "title": "Prepare beyond the first two days"},
+      {"id": "cover-impact", "title": "Check the project cover"},
+      {"id": "timing", "title": "Choose a publishing time"},
+      {"id": "external-traffic", "title": "Share without spam"},
+      {"id": "tag-tuning", "title": "Evaluate changes"},
+      {"id": "sources", "title": "Official sources"},
     ],
     contentHtmlEn: `
-      <h2 id="golden-hours">The 48-Hour Golden Window & Velocity Score</h2>
-      <p>When you publish a new project, Behance evaluates your <strong>Velocity Score</strong> (rate of initial impressions, appreciations, and scroll depth) during the first 24–48 hours.</p>
-      <p>High initial engagement signals high quality, prompting the search algorithm to boost your keyword rankings.</p>
-
-      <h2 id="cover-impact">Project Cover: Why CTR Controls Search Ranks</h2>
-      <p>Your cover image (808 × 632 px) must have a single bold focal point, high contrast against both light and dark themes, and zero illegible micro-text.</p>
-
-      <h2 id="timing">Optimal Publishing Schedule</h2>
-      <p>Publish on <strong>Tuesday, Wednesday, or Thursday between 12:00–15:00 UTC</strong> to overlap with active European business hours and the morning workday in the US.</p>
-
-      <h2 id="tag-tuning">Day 3 Keyword Fine-Tuning</h2>
-      <p>Inspect your positions in BeRanked on Day 3. Replace keywords ranked below #50 with sharper, low-competition niche alternatives.</p>
+      <h2 id="golden-hours">Prepare beyond the first two days</h2><p>Explain the work, your role and the decisions you made. Prepare a descriptive title, cover and relevant tags. Use the <a href="/guides/kak-oformit-kejs-chtoby-ego-zametili-klienty">case study checklist</a> before publishing.</p>
+      <p>The official materials consulted do not establish a mandatory 48-hour incubation period or a metric called Velocity Score. Plan to maintain your project beyond its first day.</p>
+      <h2 id="cover-impact">Check the project cover</h2><p>View it at card size. Can someone unfamiliar with the project recognise the work and read its title? Compare alternatives for clarity. This does not establish a cover's effect on search ranking.</p>
+      <h2 id="timing">Choose a publishing time</h2><p>Publish when you can check the page and answer questions. There is no universal best weekday or hour for every audience. Record timing and referral sources across comparable projects before drawing conclusions.</p>
+      <h2 id="external-traffic">Share without spam</h2><ol><li>Share one useful design decision with your professional audience and link to the full case study.</li><li>Check community rules before posting. Include context and ask a specific question when feedback posts are allowed.</li><li>Send the link to people who requested it or discussed the project with you.</li><li>Reply thoughtfully. Avoid purchased engagement and unsolicited requests for likes.</li></ol><p>Record project visits, useful discussions and client enquiries separately.</p>
+      <h2 id="tag-tuning">Evaluate changes</h2><p>Save your initial tags, query, sort and filters. For a banking application, compare the same banking app query under the same conditions.</p>
+      <ol><li>Add the published project to BeRanked and wait for a completed scan.</li><li>Collect several baseline measurements.</li><li>Replace irrelevant wording. A position of 84 alone does not make a tag useless.</li><li>Log the edit and compare later positions alongside views and enquiries.</li></ol><p>BeRanked's <code>&gt;100</code> means the project was absent from the first 100 checked results. Scan errors are shown separately. It does not measure query demand. For a missing project, use the <a href="/guides/5-oshibok-v-tegakh-iz-za-kotorykh-kejs-ne-vidyat">visibility checklist</a>.</p><h2 id="sources">Official sources</h2><ul><li><a href="https://help.behance.net/hc/en-us/articles/204483864-Guide-Search-Filter-Creative-Work" target="_blank" rel="noopener noreferrer">Behance: searching and filtering</a></li><li><a href="https://help.behance.net/hc/en-us/articles/204484044-Guide-Discover-Creative-Work-on-Behance" target="_blank" rel="noopener noreferrer">Behance: discovering projects</a></li></ul>
     `,
   },
   {
     slug: "5-oshibok-v-tegakh-iz-za-kotorykh-kejs-ne-vidyat",
     category: "mistakes",
-    readTime: "6 мин",
-    readTimeEn: "6 min",
+    readTime: "3 мин",
+    readTimeEn: "2 min",
     publishedAt: "2026-08-24",
-    updatedAt: "2026-08-30",
+    updatedAt: "2026-12-06",
     author: {
       name: "Влад Харин",
       nameEn: "Vlad Kharin",
@@ -266,64 +265,63 @@ export const GUIDES_ARTICLES: GuideArticle[] = [
       "behance seo errors",
     ],
     // RU
-    title: "5 фатальных ошибок в тегах на Behance, из-за которых кейс теряет 90% просмотров",
-    subtitle: "Проверьте свои проекты: типичные промахи, которые хоронят даже сильные дизайн-кейсы",
-    excerpt: "Разбор реальных ошибок дизайнеров: дублирование тегов, использование нерелевантных модных слов, опечатки и игнорирование языковых стандартов поисковика.",
+    title: "Проект не виден на Behance: пять ошибок в тегах и проверке поиска",
+    subtitle: "Проверьте доступность проекта, релевантность слов и условия поиска перед заменой тегов",
+    excerpt: "Почему проект Behance может не находиться: как проверить публичность, убрать нерелевантные теги и сравнивать результаты без выдуманных процентов потерь.",
     categoryLabel: "Ошибки и антипаттерны",
     tableOfContents: [
-      { id: "error-1", title: "Ошибка 1: Теги-призраки (одиночные общие слова)" },
-      { id: "error-2", title: "Ошибка 2: Русскоязычные теги" },
-      { id: "error-3", title: "Ошибка 3: Спам нерелевантными трендовыми словами" },
-      { id: "error-4", title: "Ошибка 4: Забытые и заброшенные проекты" },
-      { id: "error-5", title: "Ошибка 5: Отсутствие трекинга позиций" },
+      {"id": "visibility", "title": "Сначала проверьте доступность"},
+      {"id": "error-1", "title": "1. Только слишком общие слова"},
+      {"id": "error-2", "title": "2. Язык без учёта аудитории"},
+      {"id": "error-3", "title": "3. Нерелевантные теги"},
+      {"id": "error-4", "title": "4. Опечатки и устаревшие формулировки"},
+      {"id": "error-5", "title": "5. Несопоставимые проверки"},
+      {"id": "sources", "title": "Официальные источники"},
     ],
     contentHtml: `
-      <h2 id="error-1">Ошибка 1: Теги-призраки (слишком широкие одиночные слова)</h2>
-      <p>Слова вроде <code>art</code>, <code>design</code>, <code>creative</code> имеют миллионы конкурентов. Ваш кейс затеряется на 50 000-й странице за пару секунд. Конкретизируйте: <code>saas product design</code> или <code>b2b platform</code>.</p>
-
-      <h2 id="error-2">Ошибка 2: Русскоязычные теги</h2>
-      <p>Алгоритм оптимизирован под английский язык. 100% тегов должны быть на чистом английском без транслита.</p>
-
-      <h2 id="error-3">Ошибка 3: Спам нерелевантными словами</h2>
-      <p>Попытка поставить <code>crypto</code> в кейс про мебель приводит к высокому Bounce Rate и пессимизации алгоритмом.</p>
-
-      <h2 id="error-4">Ошибка 4: Забытые и заброшенные проекты</h2>
-      <p>Теги можно и нужно обновлять! Освежив 3–4 тега в старом кейсе, вы вернете ему поисковый трафик.</p>
+      <h2 id="visibility">Сначала проверьте доступность</h2><p>Откройте ссылку на опубликованный кейс без входа в Behance. Убедитесь, что это нужная работа, а не черновик или страница с ограниченным доступом. Если кейс недоступен другим людям, замена тегов не решит эту проблему: проверьте настройки видимости и сообщения платформы.</p>
+      <p>Затем найдите точное название, выберите Most Recent и уберите лишние фильтры. Такой порядок проверки описан в справке Behance. Для недавно опубликованного или изменённого проекта повторите поиск позднее.</p>
+      <h2 id="error-1">1. Только слишком общие слова</h2><p>Набор <code>design, art, creative</code> мало объясняет содержание банковского приложения. Проверьте более конкретные варианты: <code>mobile app</code>, <code>banking app</code>, <code>interface design</code>. Широкое слово не запрещено; проблема в том, что весь набор может оказаться слишком неопределённым.</p>
+      <h2 id="error-2">2. Язык без учёта аудитории</h2><p>Русскоязычный тег сам по себе не является ошибкой. Выбирайте язык, на котором нужная аудитория описывает задачу, и проверяйте реальные результаты поиска. Не заполняйте набор случайным транслитом или дублями ради количества.</p>
+      <h2 id="error-3">3. Нерелевантные теги</h2><p>Не добавляйте <code>crypto</code> к проекту обычной мебели только из-за моды на слово. У каждого тега должна быть связь с показанной работой. Удаление нерелевантного слова делает описание точнее; конкретный рост просмотров после этого обещать нельзя.</p>
+      <h2 id="error-4">4. Опечатки и устаревшие формулировки</h2><p>Проверьте написание фраз, название продукта и использованные инструменты. После изменения содержания кейса обновите его описание и теги там, где они перестали соответствовать работе. Постоянная замена нескольких слов по расписанию не является гарантией возврата трафика.</p>
+      <h2 id="error-5">5. Несопоставимые проверки</h2><p>Разные запросы, сортировки и фильтры — разные условия измерения. Сохраните их и дату проверки. Отсутствие проекта в первых 100 результатах одного запроса не доказывает, что его нет в поиске вообще.</p>
+      <p>В BeRanked дождитесь завершения сканирования и отличайте ошибку проверки от <code>&gt;100</code>. Ведите журнал изменений, а просмотры и обращения оценивайте отдельно. Платный трекер не является обязательным условием обнаружения проекта: исходную проверку можно провести вручную.</p>
+      <p>Дальше используйте <a href="/guides/kak-pravilno-podbirat-tegi-na-behance">гайд по выбору тегов</a> и <a href="/guides/kak-vyvesti-kejs-v-top-poiska-behance">план продвижения</a>.</p><h2 id="sources">Официальные источники</h2><ul><li><a href="https://help.behance.net/hc/en-us/articles/204483624-FAQ-I-published-my-project-but-I-can-t-find-my-project-in-Search-Why-not" target="_blank" rel="noopener noreferrer">Behance: почему проект не находится</a></li><li><a href="https://help.behance.net/hc/en-us/articles/204483954-Guide-Project-Tags" target="_blank" rel="noopener noreferrer">Behance: добавление тегов</a></li></ul>
     `,
 
     // EN
-    titleEn: "5 Fatal Behance Tag Mistakes That Kill 90% of Your Organic Search Views",
-    subtitleEn: "Audit your projects: common traps that bury even world-class design case studies in search obscurity",
-    excerptEn: "Breakdown of common designer mistakes: ultra-broad ghost tags, non-English keywords, trend spamming, and neglecting continuous rank tracking.",
+    titleEn: "Project Missing on Behance: Five Tag and Search-Checking Mistakes",
+    subtitleEn: "Check public access, wording and search conditions before replacing your tags",
+    excerptEn: "Troubleshoot a missing Behance project, review tag relevance and compare searches without unsupported claims about lost views.",
     categoryLabelEn: "Common Mistakes",
     tableOfContentsEn: [
-      { id: "error-1", title: "Mistake 1: Ghost Tags (Ultra-Broad Single Words)" },
-      { id: "error-2", title: "Mistake 2: Non-English Keywords" },
-      { id: "error-3", title: "Mistake 3: Irrelevant Buzzword Spamming" },
-      { id: "error-4", title: "Mistake 4: Abandoning Past Published Projects" },
-      { id: "error-5", title: "Mistake 5: Flying Blind Without Rank Tracking" },
+      {"id": "visibility", "title": "Check access first"},
+      {"id": "error-1", "title": "1. Only broad words"},
+      {"id": "error-2", "title": "2. Ignoring audience language"},
+      {"id": "error-3", "title": "3. Irrelevant tags"},
+      {"id": "error-4", "title": "4. Typos and outdated wording"},
+      {"id": "error-5", "title": "5. Inconsistent measurements"},
+      {"id": "sources", "title": "Official sources"},
     ],
     contentHtmlEn: `
-      <h2 id="error-1">Mistake 1: Ghost Tags (Ultra-Broad Words)</h2>
-      <p>Words like <code>design</code>, <code>art</code>, and <code>creative</code> have over 15M competing items. Your case is buried on page 5,000 immediately. Use specific two-word terms like <code>saas product design</code>.</p>
-
-      <h2 id="error-2">Mistake 2: Non-English Keywords</h2>
-      <p>The global Behance search engine is powered by English morphology. Always write tags in proper English.</p>
-
-      <h2 id="error-3">Mistake 3: Irrelevant Buzzword Spamming</h2>
-      <p>Putting <code>ai</code> into a furniture catalog triggers high bounce rates and search penalties.</p>
-
-      <h2 id="error-4">Mistake 4: Abandoning Published Projects</h2>
-      <p>Tags can be edited anytime! Refreshing 3 tags in a 6-month-old project reignites inbound client discovery.</p>
+      <h2 id="visibility">Check access first</h2><p>Open the published URL while signed out. Confirm that it shows the intended work and is accessible to other people. Review visibility settings and platform messages before changing tags.</p>
+      <p>Behance's suggested check is an exact-title search with Most Recent selected and unnecessary filters removed. Retry later for a newly published or edited project.</p>
+      <h2 id="error-1">1. Only broad words</h2><p>The set design, art, creative says little about a banking application. Consider relevant phrases such as mobile app, banking app and interface design. Broad words are not forbidden; an entirely vague set provides little context.</p>
+      <h2 id="error-2">2. Ignoring audience language</h2><p>A non-English tag is not automatically wrong. Use language your audience uses and inspect actual search results. Avoid arbitrary transliteration and duplicates added only to fill slots.</p>
+      <h2 id="error-3">3. Irrelevant tags</h2><p>Do not add crypto to an unrelated furniture project because the word seems fashionable. Each phrase should describe the work. More accurate wording does not guarantee a particular increase in views.</p>
+      <h2 id="error-4">4. Typos and outdated wording</h2><p>Review spelling, product names and tools. Update wording when the work changes. Replacing a few tags on a schedule does not guarantee that traffic will return.</p>
+      <h2 id="error-5">5. Inconsistent measurements</h2><p>Save the query, sorting, filters and date. Being absent from one query's top 100 does not prove a project is absent from search entirely. In BeRanked, wait for a completed scan and distinguish failures from <code>&gt;100</code>. Track views and enquiries separately. A paid tracker is optional; the initial check can be manual.</p>
+      <p>Continue with the <a href="/guides/kak-pravilno-podbirat-tegi-na-behance">tag selection guide</a> and <a href="/guides/kak-vyvesti-kejs-v-top-poiska-behance">promotion workflow</a>.</p><h2 id="sources">Official sources</h2><ul><li><a href="https://help.behance.net/hc/en-us/articles/204483624-FAQ-I-published-my-project-but-I-can-t-find-my-project-in-Search-Why-not" target="_blank" rel="noopener noreferrer">Behance: missing projects</a></li><li><a href="https://help.behance.net/hc/en-us/articles/204483954-Guide-Project-Tags" target="_blank" rel="noopener noreferrer">Behance: editing project tags</a></li></ul>
     `,
   },
   {
     slug: "algoritmy-poiska-i-rekomendatsij-behance",
     category: "algorithms",
-    readTime: "9 мин",
-    readTimeEn: "9 min",
+    readTime: "3 мин",
+    readTimeEn: "2 min",
     publishedAt: "2026-08-25",
-    updatedAt: "2026-08-30",
+    updatedAt: "2026-12-06",
     author: {
       name: "Влад Харин",
       nameEn: "Vlad Kharin",
@@ -344,47 +342,50 @@ export const GUIDES_ARTICLES: GuideArticle[] = [
       "get featured on behance",
     ],
     // RU
-    title: "Как на самом деле работают алгоритмы поиска Behance: разбор выдачи, кураторских лент и трендов",
-    subtitle: "Технический взгляд под капот платформы: факторы ранжирования, влияние кураторов и механика поиска",
-    excerpt: "Из чего складывается позиция проекта в поисковой выдаче. Роль текстовых совпадений, вовлеченности аудитории и кураторских наград (Curated Ribbons).",
+    title: "Поиск и рекомендации Behance: что известно о ранжировании и кураторах",
+    subtitle: "Подтверждённые механики, различия выдачи и ленты, подготовка проекта к кураторскому просмотру",
+    excerpt: "Чем поиск Behance отличается от персональной ленты и кураторских галерей. Что описано в официальной справке и как проверять видимость проекта.",
     categoryLabel: "Алгоритмы платформы",
     tableOfContents: [
-      { id: "search-vs-feed", title: "Поиск против Ленты: два разных мира" },
-      { id: "ranking-factors", title: "Главные факторы ранжирования поисковой выдачи" },
-      { id: "curated-galleries", title: "Кураторские галереи (Ribbons) и их влияние на SEO" },
+      {"id": "search-vs-feed", "title": "Поиск, лента и галереи"},
+      {"id": "ranking-factors", "title": "Что подтверждено о ранжировании"},
+      {"id": "curated-galleries", "title": "Как устроен кураторский отбор"},
+      {"id": "measurement", "title": "Как проверять гипотезы"},
+      {"id": "sources", "title": "Официальные источники"},
     ],
     contentHtml: `
-      <h2 id="search-vs-feed">Поиск против Ленты: два разных мира</h2>
-      <p>Лента (Discover Feed) дает короткий всплеск и гаснет. Поиск (Search) обеспечивает непрерывный поток заказчиков годами.</p>
-
-      <h2 id="ranking-factors">Главные факторы ранжирования поисковой выдачи</h2>
-      <ul>
-        <li><strong>Text Relevance:</strong> точное совпадение тега и названия.</li>
-        <li><strong>Engagement Rate:</strong> соотношение лайков к просмотрам (8–15%).</li>
-        <li><strong>Moodboard Saves:</strong> добавление в коллекции кураторами и арт-директорами.</li>
-      </ul>
+      <h2 id="search-vs-feed">Поиск, лента и галереи</h2><p>Поиск отвечает на запрос и выбранные фильтры. Персональная лента For You предлагает работы с учётом подписок и рекомендаций. Кураторские галереи показывают отобранные командой Behance проекты. Место в одном из этих разделов не является позицией в другом.</p>
+      <p>Разделяйте цели: найти похожие работы, увеличить видимость проекта или получить обращение клиента. Просмотр кейса и заказ — разные события; постоянный поток клиентов из любого раздела обещать нельзя.</p>
+      <h2 id="ranking-factors">Что подтверждено о ранжировании</h2><p>В справке Behance для Recommended с поисковым запросом названы релевантность названия и тегов, недавние реакции сообщества и свежесть. Текст внутри проекта не используется для поиска. Полная формула и веса сигналов не раскрываются.</p>
+      <p>Это не подтверждает универсальный норматив «8–15% лайков», обязательный Velocity Score или автоматическое повышение позиции за сохранение в Moodboard. Не используйте такие утверждения как инструкцию по гарантированному росту.</p>
+      <h2 id="curated-galleries">Как устроен кураторский отбор и можно ли получить ленточку</h2><p>По справке Behance проекты выбирают кураторы; отдельной подачи заявки на отбор нет. Значок featured отмечает такой выбор, а не определённую позицию по каждому тегу.</p>
+      <p>Подготовьте работу так, чтобы её было удобно оценить:</p>
+      <ol><li>Покажите собственную идею, процесс и качество исполнения, укажите роль соавторов.</li><li>Выберите название и творческое направление, соответствующие содержанию.</li><li>Проверьте публичный доступ, читаемость изображений и рабочие ссылки.</li><li>Изучите несколько отобранных проектов своего направления как примеры подачи, сохраняя собственную структуру и решения.</li></ol><p>Этот список помогает подготовить презентацию; решение остаётся за кураторами. Покупка реакций или использование сервиса мониторинга не даёт обещания ленточки. Подробнее об оформлении — в <a href="/guides/kak-oformit-kejs-chtoby-ego-zametili-klienty">гайде по кейсам</a>.</p>
+      <h2 id="measurement">Как проверять гипотезы</h2><p>Перед сравнением запишите запрос, сортировку, фильтры и время. Измените один понятный элемент и соберите несколько последующих измерений. Отмечайте публикации и внешние переходы: одновременные изменения затрудняют объяснение результата.</p>
+      <p>BeRanked показывает позицию в пределах проверяемых первых 100 результатов, а не внутреннюю оценку алгоритма. Колебание позиции не доказывает наличие скрытого штрафа. При отсутствии проекта начните с <a href="/guides/5-oshibok-v-tegakh-iz-za-kotorykh-kejs-ne-vidyat">диагностики поиска</a>.</p><h2 id="sources">Официальные источники</h2><ul><li><a href="https://help.behance.net/hc/en-us/articles/204483624-FAQ-I-published-my-project-but-I-can-t-find-my-project-in-Search-Why-not" target="_blank" rel="noopener noreferrer">Behance: устройство поиска</a></li><li><a href="https://help.behance.net/hc/en-us/articles/204483974-Guide-Featured-Projects" target="_blank" rel="noopener noreferrer">Behance: кураторский отбор</a></li><li><a href="https://help.behance.net/hc/en-us/articles/204484044-Guide-Discover-Creative-Work-on-Behance" target="_blank" rel="noopener noreferrer">Behance: лента и галереи</a></li></ul>
     `,
 
     // EN
-    titleEn: "How the Behance Algorithm Actually Works: Search Engine, Curated Ribbons & Trends",
-    subtitleEn: "Engineering perspective under the hood: ranking signals, curation criteria, and search mechanics",
-    excerptEn: "Breakdown of factors determining your project's search placement. Textual relevance, velocity signals, moodboard saves, and curated Adobe ribbons.",
+    titleEn: "Behance Search and Recommendations: Ranking and Curation Explained",
+    subtitleEn: "Documented mechanisms, different discovery surfaces and preparation for curator review",
+    excerptEn: "Understand Behance search, the personalised feed and curated galleries, with official sources and a practical way to check visibility.",
     categoryLabelEn: "Platform Algorithms",
     tableOfContentsEn: [
-      { id: "search-vs-feed", title: "Search Results vs. Discover Feed" },
-      { id: "ranking-factors", title: "Core Search Ranking Signals" },
-      { id: "curated-galleries", title: "Curated Ribbons & Their SEO Weight" },
+      {"id": "search-vs-feed", "title": "Search, feed and galleries"},
+      {"id": "ranking-factors", "title": "Documented ranking information"},
+      {"id": "curated-galleries", "title": "How curation works"},
+      {"id": "measurement", "title": "Test hypotheses consistently"},
+      {"id": "sources", "title": "Official sources"},
     ],
     contentHtmlEn: `
-      <h2 id="search-vs-feed">Search Results vs. Discover Feed</h2>
-      <p>The Discover Feed generates a brief viral spike, while Search delivers continuous inbound business inquiries for months.</p>
-
-      <h2 id="ranking-factors">Core Search Ranking Signals</h2>
-      <ul>
-        <li><strong>Exact Text Relevance:</strong> matching custom tags and project titles.</li>
-        <li><strong>Engagement Ratio:</strong> ratio of appreciations to views (8–15%).</li>
-        <li><strong>Moodboard Saves:</strong> key signal indicating bookmarking by art directors.</li>
-      </ul>
+      <h2 id="search-vs-feed">Search, feed and galleries</h2><p>Search uses a query and filters. For You combines followed creators with recommendations. Curated galleries present work selected by Behance's team. Placement in one surface is not a ranking in another.</p>
+      <p>Separate discovering similar work, increasing visibility and receiving a client enquiry. Project views do not guarantee commissions.</p>
+      <h2 id="ranking-factors">Documented ranking information</h2><p>Behance describes relevance of titles and tags, recent community engagement and freshness for Recommended searches. Body text is not searched. The complete formula and signal weights are not public.</p>
+      <p>That does not establish a required 8–15% appreciation ratio, a mandatory Velocity Score or an automatic ranking increase from Moodboard saves. Avoid treating those claims as a reliable growth formula.</p>
+      <h2 id="curated-galleries">How curation works and how to prepare for a badge</h2><p>Behance curators select featured work; there is no separate submission process. A featured badge records that selection, not a particular position for every query.</p>
+      <ol><li>Show original work, your process and execution; credit collaborators accurately.</li><li>Choose an appropriate title and creative field.</li><li>Check public access, image readability and links.</li><li>Study featured work in your discipline for presentation ideas without copying it.</li></ol><p>These are preparation steps, not a promise of selection. Purchased engagement or a monitoring service cannot guarantee a badge. See the <a href="/guides/kak-oformit-kejs-chtoby-ego-zametili-klienty">presentation guide</a>.</p>
+      <h2 id="measurement">Test hypotheses consistently</h2><p>Save your query, sort, filters and time. Change one identifiable element and collect several later measurements. Record other promotion activity that may affect the outcome.</p>
+      <p>BeRanked measures positions within the first 100 checked results, not an internal algorithm score. Ranking movement alone does not prove a hidden penalty. For missing work, use the <a href="/guides/5-oshibok-v-tegakh-iz-za-kotorykh-kejs-ne-vidyat">search checklist</a>.</p><h2 id="sources">Official sources</h2><ul><li><a href="https://help.behance.net/hc/en-us/articles/204483624-FAQ-I-published-my-project-but-I-can-t-find-my-project-in-Search-Why-not" target="_blank" rel="noopener noreferrer">Behance: search behaviour</a></li><li><a href="https://help.behance.net/hc/en-us/articles/204483974-Guide-Featured-Projects" target="_blank" rel="noopener noreferrer">Behance: featured projects</a></li><li><a href="https://help.behance.net/hc/en-us/articles/204484044-Guide-Discover-Creative-Work-on-Behance" target="_blank" rel="noopener noreferrer">Behance: discovery surfaces</a></li></ul>
     `,
   },
   {
@@ -575,10 +576,10 @@ export const GUIDES_ARTICLES: GuideArticle[] = [
   {
     slug: "analiz-konkurentov-na-behance-cherez-tegi",
     category: "tags",
-    readTime: "6 мин",
-    readTimeEn: "6 min",
+    readTime: "3 мин",
+    readTimeEn: "2 min",
     publishedAt: "2026-08-28",
-    updatedAt: "2026-08-30",
+    updatedAt: "2026-12-06",
     author: {
       name: "Влад Харин",
       nameEn: "Vlad Kharin",
@@ -597,35 +598,48 @@ export const GUIDES_ARTICLES: GuideArticle[] = [
       "behance trends 2026",
     ],
     // RU
-    title: "Как подсматривать теги у конкурентов на Behance и находить свободные ниши с высоким спросом",
-    subtitle: "Практическая разведка: как анализировать ТОП-10 проектов вашей категории и занимать свободные слоты",
-    excerpt: "Методика конкурентного анализа на Behance. Как находить растущие низкоконкурентные теги (Rising Tags) и быстро занимать первые строчки в поиске.",
+    title: "Анализ проектов на Behance: как собрать и проверить идеи для тегов",
+    subtitle: "Сравнивайте похожие работы, проверяйте релевантность фраз и фиксируйте собственные результаты",
+    excerpt: "Как изучать теги похожих проектов на Behance: таблица наблюдений, примеры отбора и проверка гипотез без выдуманного спроса и обещаний первого места.",
     categoryLabel: "Анализ рынка и трендов",
     tableOfContents: [
-      { id: "find-gaps", title: "Как находить «дыры» в семантике конкурентов" },
-      { id: "rising-tags", title: "Охота за растущими тегами (Rising Tags)" },
+      {"id": "find-gaps", "title": "Выберите сопоставимые проекты"},
+      {"id": "comparison", "title": "Соберите таблицу наблюдений"},
+      {"id": "rising-tags", "title": "Проверьте идеи, а не моду"},
+      {"id": "measurement", "title": "Измерьте результат на своём проекте"},
+      {"id": "sources", "title": "Официальные источники"},
     ],
     contentHtml: `
-      <h2 id="find-gaps">Как находить «дыры» в семантике конкурентов</h2>
-      <p>Смотрите, какие нишевые теги упускают лидеры ниши, и забирайте целевых заказчиков себе.</p>
-      <h2 id="rising-tags">Охота за растущими тегами (Rising Tags)</h2>
-      <p>Внедряйте свежие термины (например, <code>spatial ui</code>, <code>bento grid</code>) раньше других.</p>
+      <h2 id="find-gaps">Выберите сопоставимые проекты</h2><p>Начните с задачи своего кейса: например, айдентика кофейни с упаковкой. Сравнивайте её с похожими работами, а не с любыми популярными проектами в разделе Design. Запишите запрос и выбранные фильтры, чтобы позднее повторить поиск.</p>
+      <p>Возьмите небольшую выборку, например пять проектов. Это удобный объём для ручного разбора, а не статистически представительная выборка и не обязательное число.</p>
+      <h2 id="comparison">Соберите таблицу наблюдений</h2><p>Для каждого проекта запишите ссылку, тип работы, видимые теги и причину, по которой фраза подходит вашему кейсу. Отдельно помечайте догадки: неизвестное число запросов нельзя заменять предположением о высоком спросе.</p>
+      <table><thead><tr><th>Фраза</th><th>Что есть в нашем кейсе</th><th>Решение</th></tr></thead><tbody><tr><td>coffee branding</td><td>Айдентика кофейни</td><td>Проверить выдачу и оставить как кандидата</td></tr><tr><td>packaging design</td><td>Стаканы и пачки кофе</td><td>Подходит показанной части работы</td></tr><tr><td>3d animation</td><td>Только статичные фотографии</td><td>Не использовать</td></tr></tbody></table>
+      <p>Это учебный пример, а не результаты измерения популярности. Совпадение тегов у лидеров не доказывает, что именно эти слова привели их наверх.</p>
+      <h2 id="rising-tags">Проверьте идеи, а не моду</h2><p>Для каждого кандидата откройте поиск и оцените, соответствуют ли найденные работы нужной задаче. В каталоге <a href="/tags">подборок по направлениям</a> можно найти дополнительные формулировки.</p>
+      <p>Термины <code>spatial ui</code> или <code>bento grid</code> подходят только проектам, где действительно есть такая работа. Их новизна сама по себе не подтверждает ни рост спроса, ни низкую конкуренцию. BeRanked не измеряет частотность поисковых запросов и не присваивает тегам оценку Rising Tags.</p>
+      <h2 id="measurement">Измерьте результат на своём проекте</h2><ol><li>Выберите небольшой релевантный набор по <a href="/guides/kak-pravilno-podbirat-tegi-na-behance">гайду о тегах</a>.</li><li>Сохраните исходный набор и завершённые проверки позиций.</li><li>Внесите понятное изменение и запишите дату.</li><li>Сравните несколько последующих измерений при тех же условиях; просмотры и обращения учитывайте отдельно.</li></ol><p>Не копируйте чужие тексты и не используйте название чужого бренда, если оно не относится к работе. Высокое место по одной фразе не означает свободную коммерческую нишу.</p><h2 id="sources">Официальные источники</h2><ul><li><a href="https://help.behance.net/hc/en-us/articles/204483864-Guide-Search-Filter-Creative-Work" target="_blank" rel="noopener noreferrer">Behance: поиск похожих работ</a></li><li><a href="https://help.behance.net/hc/en-us/articles/204483954-Guide-Project-Tags" target="_blank" rel="noopener noreferrer">Behance: назначение Project Tags</a></li></ul>
     `,
 
     // EN
-    titleEn: "How to Spy on Competitor Tags on Behance & Unlock High-Demand Niche Keywords",
-    subtitleEn: "Competitive keyword intelligence: analyzing TOP-10 category leaders to claim open ranking slots",
-    excerptEn: "Learn how to spot semantic gaps in competitor projects, target high-intent long-tail keywords, and leverage rising micro-trends.",
+    titleEn: "Analysing Behance Projects: Finding and Testing Tag Ideas",
+    subtitleEn: "Compare similar work, check relevance and record your own results",
+    excerptEn: "Build a small competitor research table, evaluate tag ideas and test changes without invented demand data or promises of first place.",
     categoryLabelEn: "Market & Trends",
     tableOfContentsEn: [
-      { id: "find-gaps", title: "Spotting Gaps in Competitor Semantics" },
-      { id: "rising-tags", title: "Hunting for Rising Trend Tags" },
+      {"id": "find-gaps", "title": "Choose comparable projects"},
+      {"id": "comparison", "title": "Build an observation table"},
+      {"id": "rising-tags", "title": "Check relevance before trends"},
+      {"id": "measurement", "title": "Measure your own results"},
+      {"id": "sources", "title": "Official sources"},
     ],
     contentHtmlEn: `
-      <h2 id="find-gaps">Spotting Gaps in Competitor Semantics</h2>
-      <p>Identify narrow keywords that category leaders overlook, and claim #1 rank positions for specific commercial buyers.</p>
-      <h2 id="rising-tags">Hunting for Rising Trend Tags</h2>
-      <p>Adopt emerging design terms (such as <code>spatial ui</code>, <code>bento grid</code>) before everyone else does.</p>
+      <h2 id="find-gaps">Choose comparable projects</h2><p>Define your deliverable first: for example, a coffee shop identity with packaging. Compare similar projects, not every popular design project. Save the query and filters. A small sample such as five projects is manageable for manual review; it is not statistically representative.</p>
+      <h2 id="comparison">Build an observation table</h2><p>Record the URL, deliverable, visible tags and why each phrase fits your work. Keep assumptions separate from observations.</p>
+      <table><thead><tr><th>Phrase</th><th>Our work</th><th>Decision</th></tr></thead><tbody><tr><td>coffee branding</td><td>Coffee shop identity</td><td>Inspect results; keep as a candidate</td></tr><tr><td>packaging design</td><td>Cups and coffee bags</td><td>Relevant to the work shown</td></tr><tr><td>3d animation</td><td>Only still photographs</td><td>Exclude</td></tr></tbody></table>
+      <p>This is an illustrative example, not measured popularity data. Shared tags among leading projects do not prove that the tags caused their positions.</p>
+      <h2 id="rising-tags">Check relevance before trends</h2><p>Search each candidate and inspect whether the results match your intended work. Explore the <a href="/tags">tag catalogue</a> for more wording ideas.</p>
+      <p>Spatial ui or bento grid only fits work that actually uses those ideas. A new term does not establish growing demand or low competition. BeRanked does not measure query volume or provide a Rising Tags score.</p>
+      <h2 id="measurement">Measure your own results</h2><ol><li>Choose relevant phrases using the <a href="/guides/kak-pravilno-podbirat-tegi-na-behance">tag guide</a>.</li><li>Save the initial set and completed rank checks.</li><li>Make an identifiable change and record its date.</li><li>Compare several later measurements under the same conditions, recording views and enquiries separately.</li></ol><p>Do not copy project descriptions or add unrelated brands. A high position for one phrase does not establish an untapped commercial niche.</p><h2 id="sources">Official sources</h2><ul><li><a href="https://help.behance.net/hc/en-us/articles/204483864-Guide-Search-Filter-Creative-Work" target="_blank" rel="noopener noreferrer">Behance: searching similar work</a></li><li><a href="https://help.behance.net/hc/en-us/articles/204483954-Guide-Project-Tags" target="_blank" rel="noopener noreferrer">Behance: project tags</a></li></ul>
     `,
   },
 ];
