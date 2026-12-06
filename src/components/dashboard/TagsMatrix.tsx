@@ -547,7 +547,7 @@ export const TagsMatrix: React.FC<TagsMatrixProps> = ({
             return (
               <div
                 key={item.tag}
-                className={`p-3.5 rounded-xl border flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 transition-all ${
+                className={`p-3.5 rounded-xl border grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 transition-all ${
                   isTop
                     ? "bg-green-500/5 border-green-500/30 hover:border-green-500/50"
                     : isPotential
@@ -563,7 +563,7 @@ export const TagsMatrix: React.FC<TagsMatrixProps> = ({
                     aria-label={t("dashboard.matrix.chartForTag", { tag: item.tag })} />
                 </label>
                 {/* TAG NAME & STATUS TEXT */}
-                <div className="flex items-center gap-3">
+                <div className="flex min-w-0 items-center gap-3 text-left">
                   <span
                     className={`w-3 h-3 rounded-full shrink-0 ${
                       isTop
@@ -573,15 +573,15 @@ export const TagsMatrix: React.FC<TagsMatrixProps> = ({
                           : "bg-zinc-400 opacity-40"
                     }`}
                   />
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <span className="font-mono text-xs font-black text-behance-black dark:text-white">
+                  <div className="min-w-0">
+                    <div className="flex min-w-0 items-start gap-2">
+                      <span className="min-w-0 [overflow-wrap:anywhere] font-mono text-xs font-black text-behance-black dark:text-white">
                         #{item.tag}
                       </span>
                       <button
                         onClick={() => handleCopyTag(item.tag)}
                         type="button"
-                        className="text-[10px] opacity-40 hover:opacity-100 transition-opacity cursor-pointer"
+                        className="shrink-0 text-[10px] opacity-40 hover:opacity-100 transition-opacity cursor-pointer"
                         title="Copy tag"
                       >
                         {copiedTag === item.tag ? "✓" : "📋"}
@@ -598,7 +598,7 @@ export const TagsMatrix: React.FC<TagsMatrixProps> = ({
                 </div>
 
                 {/* RANK BADGE & ACTIONS */}
-                <div className="flex items-center gap-3 self-end sm:self-center">
+                <div className="flex flex-col-reverse items-end gap-1 sm:flex-row sm:items-center sm:gap-3">
                   {/* TREND BADGE */}
                   {trend !== 0 && (
                     <span
