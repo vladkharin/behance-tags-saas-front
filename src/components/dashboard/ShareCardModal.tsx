@@ -290,14 +290,16 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({
 
   const handleCopyImage = async () => {
     try {
+      if (!navigator.clipboard?.write || typeof ClipboardItem === "undefined") {
+        throw new Error("Image clipboard is unavailable");
+      }
       const canvas = drawCard(format);
-      canvas.toBlob(async (blob) => {
-        if (!blob) return;
-        await navigator.clipboard.write([
-          new ClipboardItem({ "image/png": blob }),
-        ]);
-        showToast(isEn ? "Copied card to clipboard! 📋" : "Карточка скопирована в буфер обмена! 📋", "success");
+      const png = new Promise<Blob>((resolve, reject) => {
+        canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error("PNG generation failed")), "image/png");
       });
+      // Pass the pending PNG directly to preserve the click's user activation.
+      await navigator.clipboard.write([new ClipboardItem({ "image/png": png })]);
+      showToast(isEn ? "Copied card to clipboard! 📋" : "Карточка скопирована в буфер обмена! 📋", "success");
     } catch {
       showToast(isEn ? "Failed to copy image" : "Не удалось скопировать картинку", "error");
     }

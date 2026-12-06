@@ -1,3 +1,4 @@
+import { isBehanceProjectUrl } from "../../utils/behanceUrl";
 import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "../../context/ThemeContextInstance";
@@ -20,7 +21,7 @@ export const EmptyProjectsView: React.FC<EmptyProjectsViewProps> = ({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!urlInput.trim() || isAdding) return;
+    if (!isBehanceProjectUrl(urlInput) || isAdding) return;
     onAddProject(urlInput.trim());
   };
 
@@ -49,12 +50,14 @@ export const EmptyProjectsView: React.FC<EmptyProjectsViewProps> = ({
         }`}
       >
         <form onSubmit={handleSubmit} className="space-y-4">
-          <label className="block text-xs font-bold uppercase tracking-wider text-zinc-400">
+          <label htmlFor="first-project-url" className="block text-xs font-bold uppercase tracking-wider text-zinc-400">
             {t("dashboard.emptyView.inputLabel")}
           </label>
           <div className="flex flex-col sm:flex-row gap-3">
             <input
+              id="first-project-url"
               type="url"
+              aria-describedby="first-project-url-hint"
               placeholder={t("dashboard.emptyView.inputPlaceholder")}
               value={urlInput}
               onChange={(e) => setUrlInput(e.target.value)}
@@ -68,12 +71,13 @@ export const EmptyProjectsView: React.FC<EmptyProjectsViewProps> = ({
             />
             <button
               type="submit"
-              disabled={isAdding || !urlInput.trim()}
+              disabled={isAdding || !isBehanceProjectUrl(urlInput)}
               className="px-6 py-3.5 bg-behance-blue hover:bg-behance-darkBlue text-white font-bold text-xs uppercase tracking-wider rounded-2xl transition-all shadow-lg shadow-blue-500/20 disabled:opacity-50 cursor-pointer shrink-0"
             >
               {isAdding ? t("dashboard.emptyView.submittingBtn") : t("dashboard.emptyView.submitBtn")}
             </button>
           </div>
+          <p id="first-project-url-hint" className="text-xs opacity-60">{t("modals.addProject.urlHint")}</p>
         </form>
 
         {/* OR DEMO BUTTON */}

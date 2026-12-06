@@ -129,3 +129,16 @@ describe("Plans Page Component", () => {
     expect(analyticsService.createPayment).not.toHaveBeenCalled();
   });
 });
+
+it('lets a new visitor start with the free plan without creating a payment', async () => {
+  vi.clearAllMocks();
+  mockUseAuth.mockReturnValue({isAuthenticated:false});
+  const {Routes, Route} = await import('react-router-dom');
+  render(<MemoryRouter initialEntries={['/plans']}><Routes>
+    <Route path='/plans' element={<Plans onBack={vi.fn()} onNavigateLegal={vi.fn()} />} />
+    <Route path='/auth' element={<span>Registration page</span>} />
+  </Routes></MemoryRouter>);
+  fireEvent.click(screen.getByText('plans.buttons.freeAccess'));
+  expect(screen.getByText('Registration page')).toBeInTheDocument();
+  expect(analyticsService.createPayment).not.toHaveBeenCalled();
+});

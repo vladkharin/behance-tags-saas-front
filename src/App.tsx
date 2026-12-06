@@ -99,7 +99,7 @@ export const MainApp: React.FC = () => {
             <Dashboard
               onNavigatePricing={() => navigate("/plans")}
               onNavigateLegal={(view) => navigate(`/${view}`)}
-              onNavigateAuth={() => navigate("/auth")}
+              onNavigateAuth={() => navigate("/auth?mode=register")}
               logout={() => navigate("/auth")}
               initialDemo={true}
             />
@@ -110,7 +110,7 @@ export const MainApp: React.FC = () => {
         <Route path="/guides" element={<GuidesListPage />} />
         <Route path="/guides/:slug" element={<GuideDetailPage />} />
 
-        {/* Каталог проверенных тегов по нишам (Programmatic SEO) */}
+        {/* Каталог примеров тегов по направлениям */}
         <Route path="/tags" element={<TagsCatalogPage />} />
         <Route path="/tags/:slug" element={<NicheTagDetailPage />} />
 

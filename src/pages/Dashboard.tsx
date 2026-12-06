@@ -1,5 +1,5 @@
 import { recordReportViewed } from "../services/productEvents";
-import React, { useState, useEffect, useCallback, useMemo, useRef, useEffectEvent } from "react";
+import React, { useState, useEffect, useCallback, useMemo, useRef, useEffectEvent, useLayoutEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { apiErrorMessage } from "../utils/apiErrorMessage";
 import { analyticsService } from "../services/analyticsService";
@@ -72,9 +72,32 @@ export const Dashboard: React.FC<DashboardProps> = ({
   initialDemo = false,
 }) => {
   const { t } = useTranslation();
-  const { showToast, confirm } = useToast();
+  const { showToast, confirm, closeConfirm } = useToast();
   const { user: accountId, profile: user, isAuthenticated, isAdmin } = useAuth();
   const refreshGeneration = useRef(0);
+  const actionGeneration = useRef(0);
+  const activeAccount = useRef(accountId);
+  const mountedSession = useRef(false);
+  const sessionToken = localStorage.getItem("token");
+
+  const invalidateActions = useCallback(() => { ++actionGeneration.current; }, []);
+
+  // Invalidate even deferred confirmation callbacks before a new account commits.
+  useLayoutEffect(() => {
+    activeAccount.current = accountId;
+    mountedSession.current = true;
+    invalidateActions();
+    return () => {
+      mountedSession.current = false;
+      invalidateActions();
+    };
+  }, [accountId, sessionToken, invalidateActions]);
+
+  const captureAction = useCallback(() => {
+    const generation = actionGeneration.current;
+    return () => mountedSession.current && activeAccount.current === accountId &&
+      generation === actionGeneration.current && sessionToken === localStorage.getItem("token");
+  }, [accountId, sessionToken]);
 
   // --- STATE ---
   const [showWelcome, setShowWelcome] = useState(() => !localStorage.getItem("onboarding_complete") && !initialDemo);
@@ -130,14 +153,15 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
   const stats = useMemo(() => {
     if (!projectData || !projectData.tagsMatrix) {
-      return { top10: 0, potential: 0, total: 0, visibility: 0 };
+      return { top10: 0, potential: 0, total: 0, lost: 0, visibility: 0 };
     }
     const matrix = projectData.tagsMatrix;
     const top10 = matrix.filter((t) => typeof t.currentRank === "number" && t.currentRank >= 1 && t.currentRank <= 10).length;
     const potential = matrix.filter((t) => typeof t.currentRank === "number" && t.currentRank > 10 && t.currentRank <= 30).length;
     const total = matrix.length;
+    const lost = matrix.filter(t => typeof t.currentRank === "number" && t.currentRank <= 0).length;
     const visibility = total > 0 ? Math.round((top10 / total) * 100) : 0;
-    return { top10, potential, total, visibility };
+    return { top10, potential, total, lost, visibility };
   }, [projectData]);
 
   // Color assignments for tags on charts
@@ -278,7 +302,9 @@ export const Dashboard: React.FC<DashboardProps> = ({
   );
 
   const handleTryDemo = useCallback(async () => {
+    ++actionGeneration.current;
     ++refreshGeneration.current;
+    setActionLoading(false);
     setDetailsLoading(true);
     try {
       setSelectedProjectId(MOCK_DEMO_PROJECT.id);
@@ -316,6 +342,14 @@ export const Dashboard: React.FC<DashboardProps> = ({
       setIsPolling(false);
       setIsAddingNew(false);
       setIsDemoMode(false);
+      setActionLoading(false);
+      setDetailsLoading(false);
+      setVisibleTags([]);
+      setFocusedTag(null);
+      setIsShareCardOpen(false);
+      setIsProfileModalOpen(false);
+      setIsMobileSidebarOpen(false);
+      closeConfirm();
       if (initialDemo) {
         await handleTryDemo();
         if (mounted) setLoading(false);
@@ -349,7 +383,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
       mounted = false;
       invalidateRefresh();
     };
-  }, [initialDemo, handleTryDemo, accountId, invalidateRefresh]);
+  }, [initialDemo, handleTryDemo, accountId, sessionToken, invalidateRefresh, closeConfirm]);
 
   // Polling loop
   useEffect(() => {
@@ -368,6 +402,10 @@ export const Dashboard: React.FC<DashboardProps> = ({
   const handleProjectSelect = async (id: string) => {
     if (id === selectedProjectId && !isAddingNew && !isDemoMode) return;
 
+    ++actionGeneration.current;
+    const isCurrent = captureAction();
+    if (!isCurrent()) return;
+    setActionLoading(false);
     setSelectedProjectId(id);
     setIsDemoMode(false);
     setDetailsLoading(true);
@@ -378,9 +416,9 @@ export const Dashboard: React.FC<DashboardProps> = ({
     try {
       await refreshData(id, true);
     } catch {
-      showToast(t("dashboard.toasts.loadError"), "error");
+      if (isCurrent()) showToast(t("dashboard.toasts.loadError"), "error");
     } finally {
-      setDetailsLoading(false);
+      if (isCurrent()) setDetailsLoading(false);
     }
   };
 
@@ -412,6 +450,9 @@ export const Dashboard: React.FC<DashboardProps> = ({
       });
       return;
     }
+    ++actionGeneration.current;
+    ++refreshGeneration.current;
+    setActionLoading(false);
     setIsAddingNew(true);
     setIsDemoMode(false);
     setSelectedProjectId(null);
@@ -419,9 +460,12 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
   // IMPORT CASE
   const handleImport = async (url: string, customTags?: string[]) => {
+    const isCurrent = captureAction();
+    if (!isCurrent()) return;
     setActionLoading(true);
     try {
       const newProj = await analyticsService.importCase(url, customTags);
+      if (!isCurrent()) return;
       setProjects((prev) => [newProj, ...prev.filter(project => project.id !== newProj.id)]);
       setSelectedProjectId(newProj.id);
       setIsAddingNew(false);
@@ -431,15 +475,18 @@ export const Dashboard: React.FC<DashboardProps> = ({
       showToast(t("dashboard.toasts.importSuccess"), "success");
       await refreshData(newProj.id, true);
     } catch (err) {
+      if (!isCurrent()) return;
       const msg = apiErrorMessage(err, t("dashboard.toasts.importError"));
       showToast(msg, "error");
     } finally {
-      setActionLoading(false);
+      if (isCurrent()) setActionLoading(false);
     }
   };
 
   // REFRESH RANKINGS (SINGLE SCAN)
   const handleRefreshRankings = async () => {
+    const isCurrent = captureAction();
+    if (!isCurrent()) return;
     if (!selectedProjectId) return;
 
     if (isDemoMode) {
@@ -468,21 +515,25 @@ export const Dashboard: React.FC<DashboardProps> = ({
       } else {
         await analyticsService.analyzeProject(selectedProjectId);
       }
+      if (!isCurrent()) return;
       setIsPolling(true);
       showToast(t("dashboard.toasts.refreshSent"), "info");
       if (projectData) {
-        setProjectData({ ...projectData, status: "PROCESSING" });
+        setProjectData(current => current?.activeProject.id === selectedProjectId ? { ...current, status: "PROCESSING" } : current);
       }
     } catch (err) {
+      if (!isCurrent()) return;
       const msg = apiErrorMessage(err, t("dashboard.toasts.importError"));
       showToast(msg, "error");
     } finally {
-      setActionLoading(false);
+      if (isCurrent()) setActionLoading(false);
     }
   };
 
   // TOGGLE AUTO-UPDATE SCHEDULE
   const toggleAutoUpdate = async (state: boolean) => {
+    const isCurrent = captureAction();
+    if (!isCurrent()) return;
     if (!selectedProjectId) return;
     if (isDemoMode) {
       showToast(t("dashboard.toasts.demoRobotNotice"), "info");
@@ -491,6 +542,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
     try {
       await analyticsService.toggleAutoUpdate(selectedProjectId, state);
+      if (!isCurrent()) return;
       setProjects((prev) =>
         prev.map((p) => (p.id === selectedProjectId ? { ...p, isScheduled: state } : p)),
       );
@@ -501,12 +553,15 @@ export const Dashboard: React.FC<DashboardProps> = ({
         "success",
       );
     } catch {
+      if (!isCurrent()) return;
       showToast(t("dashboard.toasts.scheduleError"), "error");
     }
   };
 
   // TOGGLE TAG ON CHART
   const handleToggleTag = async (tagName: string) => {
+    const isCurrent = captureAction();
+    if (!isCurrent()) return;
     const isCurrentlyVisible = visibleTags.includes(tagName);
     const newTags = isCurrentlyVisible
       ? visibleTags.filter((t) => t !== tagName)
@@ -526,7 +581,9 @@ export const Dashboard: React.FC<DashboardProps> = ({
     if (!isDemoMode && selectedProjectId) {
       try {
         await analyticsService.toggleTagOnChart(selectedProjectId, tagName, !isCurrentlyVisible);
+        if (!isCurrent()) return;
       } catch (e) {
+        if (!isCurrent()) return;
         console.error("Failed to sync tag chart visibility", e);
       }
     }
@@ -534,6 +591,8 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
   // TOGGLE ALL TAGS ON CHART
   const handleToggleAllTags = async (state: boolean) => {
+    const isCurrent = captureAction();
+    if (!isCurrent()) return;
     if (!projectData) return;
 
     if (state) {
@@ -554,7 +613,9 @@ export const Dashboard: React.FC<DashboardProps> = ({
     if (!isDemoMode && selectedProjectId) {
       try {
         await analyticsService.toggleAllTagsOnChart(selectedProjectId, state);
+        if (!isCurrent()) return;
       } catch (e) {
+        if (!isCurrent()) return;
         console.error("Failed to sync all tags on chart", e);
       }
     }
@@ -562,6 +623,8 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
   // ADD CUSTOM TAGS
   const handleAddCustomTags = async (tagsString: string) => {
+    const isCurrent = captureAction();
+    if (!isCurrent()) return;
     if (!selectedProjectId || !tagsString.trim()) return;
 
     if (isDemoMode) {
@@ -577,17 +640,21 @@ export const Dashboard: React.FC<DashboardProps> = ({
         .filter((t) => t.length > 0);
 
       await analyticsService.analyzeProject(selectedProjectId, tagsList);
+      if (!isCurrent()) return;
       setIsPolling(true);
       showToast(t("dashboard.toasts.customTagsAdded", { count: tagsList.length }), "success");
     } catch {
+      if (!isCurrent()) return;
       showToast(t("dashboard.toasts.customTagsError"), "error");
     } finally {
-      setActionLoading(false);
+      if (isCurrent()) setActionLoading(false);
     }
   };
 
   // ADD SUGGESTED TAG
   const handleAddSuggestedTag = async (tagName: string) => {
+    const isCurrent = captureAction();
+    if (!isCurrent()) return;
     if (!selectedProjectId) return;
 
     if (isDemoMode) {
@@ -598,25 +665,29 @@ export const Dashboard: React.FC<DashboardProps> = ({
     setActionLoading(true);
     try {
       await analyticsService.analyzeProject(selectedProjectId, [tagName]);
+      if (!isCurrent()) return;
       setIsPolling(true);
       showToast(t("dashboard.toasts.tagAdded", { tag: tagName }), "success");
     } catch {
+      if (!isCurrent()) return;
       showToast(t("dashboard.toasts.tagAddError"), "error");
     } finally {
-      setActionLoading(false);
+      if (isCurrent()) setActionLoading(false);
     }
   };
 
   // REMOVE TAG FROM PROJECT MONITORING
   const handleRemoveTag = async (tagName: string) => {
+    const isCurrent = captureAction();
+    if (!isCurrent()) return;
     if (!selectedProjectId) return;
 
     if (isDemoMode) {
       if (projectData) {
-        setProjectData({
-          ...projectData,
-          tagsMatrix: projectData.tagsMatrix.filter((t) => t.tag !== tagName),
-        });
+        setProjectData(current => current?.activeProject.id === selectedProjectId ? {
+          ...current,
+          tagsMatrix: current.tagsMatrix.filter((t) => t.tag !== tagName),
+        } : current);
       }
       setVisibleTags((prev) => prev.filter((t) => t !== tagName));
       showToast(t("dashboard.toasts.demoTagRemoved", { tag: tagName }), "info");
@@ -625,21 +696,25 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
     try {
       await analyticsService.removeTagFromProject(selectedProjectId, tagName);
+      if (!isCurrent()) return;
       showToast(t("dashboard.toasts.tagRemoved", { tag: tagName }), "info");
       if (projectData) {
-        setProjectData({
-          ...projectData,
-          tagsMatrix: projectData.tagsMatrix.filter((t) => t.tag !== tagName),
-        });
+        setProjectData(current => current?.activeProject.id === selectedProjectId ? {
+          ...current,
+          tagsMatrix: current.tagsMatrix.filter((t) => t.tag !== tagName),
+        } : current);
       }
       setVisibleTags((prev) => prev.filter((t) => t !== tagName));
     } catch {
+      if (!isCurrent()) return;
       showToast(t("dashboard.toasts.tagRemoveError"), "error");
     }
   };
 
   // DELETE PROJECT WITH 7-DAY POLICY
   const handleDeleteProject = () => {
+    const isCurrent = captureAction();
+    if (!isCurrent()) return;
     if (!selectedProjectId || !projectData) return;
 
     if (isDemoMode) {
@@ -662,9 +737,11 @@ export const Dashboard: React.FC<DashboardProps> = ({
       confirmText: t("dashboard.dialogs.deleteConfirm"),
       cancelText: t("dashboard.dialogs.deleteCancel"),
       onConfirm: async () => {
+        if (!isCurrent()) return;
         setActionLoading(true);
         try {
           await analyticsService.deleteProject(selectedProjectId);
+          if (!isCurrent()) return;
           showToast(t("dashboard.toasts.deleteSuccess"), "success");
           const updatedProjects = projects.filter((p) => p.id !== selectedProjectId);
           setProjects(updatedProjects);
@@ -677,10 +754,11 @@ export const Dashboard: React.FC<DashboardProps> = ({
             setProjectData(null);
           }
         } catch (e) {
+          if (!isCurrent()) return;
           const msg = apiErrorMessage(e, t("dashboard.toasts.deleteError"));
           showToast(msg, "error");
         } finally {
-          setActionLoading(false);
+          if (isCurrent()) setActionLoading(false);
         }
       },
     });
@@ -795,6 +873,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                   status={projectData.status}
                   userPlan={userPlan}
                   onRefreshRankings={handleRefreshRankings}
+                  onReimportTags={selectedProjectInSidebar?.url ? () => void handleImport(selectedProjectInSidebar.url) : undefined}
                   onToggleSchedule={() => void toggleAutoUpdate(!selectedProjectInSidebar?.isScheduled)}
                   onNavigatePricing={onNavigatePricing}
                   onOpenMobileMenu={() => setIsMobileSidebarOpen(true)}

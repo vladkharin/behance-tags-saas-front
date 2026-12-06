@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import {
   ResponsiveContainer,
   AreaChart,
@@ -10,6 +10,14 @@ import {
 } from "recharts";
 import { useTheme } from "../../context/ThemeContextInstance";
 import type { AdminSummaryResponse } from "../../types/admin.types";
+
+const TIMELINE_METRICS = {
+  users: { label: "Новые пользователи", symbol: "" },
+  revenueRub: { label: "Выручка RUB", symbol: "₽" },
+  revenueUsd: { label: "Выручка USD", symbol: "$" },
+  revenueEur: { label: "Выручка EUR", symbol: "€" },
+};
+type TimelineMetric = keyof typeof TIMELINE_METRICS;
 
 interface AdminOverviewTabProps {
   summary: AdminSummaryResponse | null;
@@ -24,6 +32,7 @@ export const AdminOverviewTab: React.FC<AdminOverviewTabProps> = ({
 }) => {
   const { theme } = useTheme();
   const isDark = theme === "dark";
+  const [timelineMetric, setTimelineMetric] = useState<TimelineMetric>("users");
 
   if (loading || !summary) {
     return (
@@ -34,6 +43,8 @@ export const AdminOverviewTab: React.FC<AdminOverviewTabProps> = ({
   }
 
   const { users, finance, scraper, chartTimeline } = summary;
+  const timeline = chartTimeline.map(point => ({ ...point, revenueEur: point.revenueEur ?? 0 }));
+  const metric = TIMELINE_METRICS[timelineMetric];
 
   const totalPayingUsers = users.plans.DAILY_FRESH + users.plans.PRO_STREAM;
   const conversionRate =
@@ -86,14 +97,17 @@ export const AdminOverviewTab: React.FC<AdminOverviewTabProps> = ({
             </span>
             <span className="text-base">💰</span>
           </div>
-          <div className="mt-3">
+          <div className="mt-3 flex flex-wrap items-baseline gap-x-2 gap-y-1">
             <span className="text-4xl font-black text-green-500">
               {finance.totalRevenueRub.toLocaleString()} ₽
             </span>
             {finance.totalRevenueUsd > 0 && (
-              <span className="text-xs font-bold opacity-60 ml-2">
-                (${finance.totalRevenueUsd.toFixed(2)})
+              <span className="text-xs font-bold opacity-60">
+                ${finance.totalRevenueUsd.toFixed(2)}
               </span>
+            )}
+            {(finance.totalRevenueEur ?? 0) > 0 && (
+              <span className="text-xs font-bold opacity-60">€{(finance.totalRevenueEur ?? 0).toFixed(2)}</span>
             )}
           </div>
           <div className="mt-3 flex items-center gap-2 text-[10px] font-bold">
@@ -127,7 +141,7 @@ export const AdminOverviewTab: React.FC<AdminOverviewTabProps> = ({
               {totalPayingUsers}
             </span>
             <span className="text-xs font-bold opacity-40">
-              ({conversionRate}% конверсия)
+              ({conversionRate}% пользователей)
             </span>
           </div>
           <div className="mt-3 flex items-center gap-2 text-[10px] font-bold opacity-70">
@@ -184,20 +198,22 @@ export const AdminOverviewTab: React.FC<AdminOverviewTabProps> = ({
           <div className="flex justify-between items-center mb-6">
             <div>
               <h3 className="text-sm font-black uppercase tracking-wider">
-                Динамика регистраций и активности
+                Регистрации и выручка
               </h3>
               <p className="text-[10px] font-bold uppercase tracking-widest opacity-40 mt-1">
                 Последние 14 дней
               </p>
             </div>
-            <span className="text-[10px] font-black uppercase px-3 py-1 rounded-full bg-behance-blue/10 text-behance-blue">
-              Новые пользователи
-            </span>
+            <select aria-label="Показатель графика" value={timelineMetric}
+              onChange={event => setTimelineMetric(event.target.value as TimelineMetric)}
+              className="text-[10px] font-black px-3 py-2 rounded-xl bg-behance-blue/10 text-behance-blue">
+              {Object.entries(TIMELINE_METRICS).map(([key, value]) => <option key={key} value={key}>{value.label}</option>)}
+            </select>
           </div>
 
           <div className="h-64 w-full">
             <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={chartTimeline}>
+              <AreaChart data={timeline}>
                 <defs>
                   <linearGradient id="userGradient" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="5%" stopColor="#0057ff" stopOpacity={0.4} />
@@ -219,7 +235,7 @@ export const AdminOverviewTab: React.FC<AdminOverviewTabProps> = ({
                   tick={{ fontSize: 10, fill: isDark ? "#666" : "#aaa" }}
                   tickLine={false}
                   axisLine={false}
-                  allowDecimals={false}
+                  allowDecimals={timelineMetric !== "users"}
                 />
                 <Tooltip
                   content={({ active, payload, label }) => {
@@ -236,7 +252,7 @@ export const AdminOverviewTab: React.FC<AdminOverviewTabProps> = ({
                             {label}
                           </p>
                           <p className="text-xs font-bold text-behance-blue">
-                            Пользователей: {payload[0]?.value}
+                            {metric.label}: {metric.symbol}{timelineMetric === "users" ? Number(payload[0]?.value ?? 0) : Number(payload[0]?.value ?? 0).toFixed(2)}
                           </p>
                         </div>
                       );
@@ -246,7 +262,7 @@ export const AdminOverviewTab: React.FC<AdminOverviewTabProps> = ({
                 />
                 <Area
                   type="monotone"
-                  dataKey="users"
+                  dataKey={timelineMetric}
                   stroke="#0057ff"
                   strokeWidth={3}
                   fillOpacity={1}

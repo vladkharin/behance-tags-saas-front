@@ -1,3 +1,4 @@
+import { copyText } from "../../utils/clipboard";
 import React, { useState, useMemo, useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "../../context/ThemeContextInstance";
@@ -91,7 +92,7 @@ export const TagsMatrix: React.FC<TagsMatrixProps> = ({
   );
 
   const lostCount = useMemo(
-    () => tags.filter((t) => t.currentRank === null || t.currentRank <= 0).length,
+    () => tags.filter((t) => typeof t.currentRank === "number" && t.currentRank <= 0).length,
     [tags]
   );
   const risingCount = useMemo(
@@ -108,7 +109,7 @@ export const TagsMatrix: React.FC<TagsMatrixProps> = ({
     } else if (activeFilter === "potential") {
       list = list.filter((t) => typeof t.currentRank === "number" && t.currentRank > 10 && t.currentRank <= 30);
     } else if (activeFilter === "lost") {
-      list = list.filter((t) => t.currentRank === null || t.currentRank <= 0);
+      list = list.filter((t) => typeof t.currentRank === "number" && t.currentRank <= 0);
     }
 
     if (onlyRising) {
@@ -131,7 +132,11 @@ export const TagsMatrix: React.FC<TagsMatrixProps> = ({
   }, [tags, activeFilter, searchQuery, onlyRising, getTagTrend]);
 
   const handleCopyTag = (tag: string) => {
-    navigator.clipboard.writeText(tag).then(() => {
+    copyText(tag).then((copied) => {
+      if (!copied) {
+        showToast(t("common.copyFailed"), "warning");
+        return;
+      }
       setCopiedTag(tag);
       showToast(t("dashboard.matrix.tagCopiedToast", { tag }), "success", undefined, 1500);
       setTimeout(() => setCopiedTag(null), 2000);
@@ -166,7 +171,11 @@ export const TagsMatrix: React.FC<TagsMatrixProps> = ({
       result = tagsToCopy.join(", ");
     }
 
-    navigator.clipboard.writeText(result).then(() => {
+    copyText(result).then((copied) => {
+      if (!copied) {
+        showToast(t("common.copyFailed"), "warning");
+        return;
+      }
       showToast(t("dashboard.matrix.copiedTagsToast", { count: tagsToCopy.length }), "success");
       setShowCopyMenu(false);
     });
@@ -541,7 +550,8 @@ export const TagsMatrix: React.FC<TagsMatrixProps> = ({
             const rank = item.currentRank;
             const isTop = rank !== null && rank >= 1 && rank <= 10;
             const isPotential = rank !== null && rank > 10 && rank <= 30;
-            const isChecking = isBusy && (rank === null || rank === undefined);
+            const isUnchecked = rank === null || rank === undefined;
+            const isChecking = isBusy && isUnchecked;
             const trend = getTagTrend(item);
 
             return (
@@ -592,7 +602,8 @@ export const TagsMatrix: React.FC<TagsMatrixProps> = ({
                       {isTop && `🔥 ${t("dashboard.matrix.statusTop")}`}
                       {isPotential && `🟡 ${t("dashboard.matrix.statusPotential")}`}
                       {!isTop && !isPotential && rank && rank > 0 && `#${rank}`}
-                      {(!rank || rank <= 0) && t("dashboard.matrix.statusLost")}
+                      {isUnchecked && t("dashboard.matrix.statusUnchecked")}
+                      {typeof rank === "number" && rank <= 0 && t("dashboard.matrix.statusLost")}
                     </div>
                   </div>
                 </div>
@@ -624,9 +635,9 @@ export const TagsMatrix: React.FC<TagsMatrixProps> = ({
                   >
                     {isChecking
                       ? `⏳ ${t("dashboard.matrix.statusChecking")}`
-                      : rank && rank > 0
-                        ? `#${rank}`
-                        : ">100"}
+                      : isUnchecked
+                        ? "—"
+                        : rank > 0 ? `#${rank}` : ">100"}
                   </div>
 
                   {/* REMOVE TAG */}
