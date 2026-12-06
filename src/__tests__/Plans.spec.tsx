@@ -1,13 +1,14 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, act } from "@testing-library/react";
 import React from "react";
 import { MemoryRouter } from "react-router-dom";
 import { Plans } from "../pages/Plans";
+import { authService } from "../api/auth.service";
 import { analyticsService } from "../services/analyticsService";
 
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({
-    t: (key: string, opts?: any) => (opts?.price !== undefined ? `${opts.price}` : key),
+    t: (key: string, opts: Record<string, string | number> = {}) => key === "plans.checkout.message" ? `${opts.email}: ${opts.product}, ${opts.price}` : (opts?.price !== undefined ? `${opts.price}` : key),
     i18n: { language: "ru", changeLanguage: vi.fn() },
   }),
   Trans: ({ children }: { children: React.ReactNode }) => <span>{children}</span>,
@@ -18,8 +19,9 @@ vi.mock("../context/ThemeContextInstance", () => ({
 }));
 
 const mockShowToast = vi.fn();
+const mockConfirm = vi.fn();
 vi.mock("../context/ToastContext", () => ({
-  useToast: () => ({ showToast: mockShowToast }),
+  useToast: () => ({ showToast: mockShowToast, confirm: mockConfirm }),
 }));
 
 const mockUseAuth = vi.fn();
@@ -33,10 +35,13 @@ vi.mock("../services/analyticsService", () => ({
   },
 }));
 
+vi.mock("../api/auth.service", () => ({ authService: { getProfile: vi.fn() } }));
+
 describe("Plans Page Component", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockUseAuth.mockReturnValue({ isAuthenticated: true });
+    vi.mocked(authService.getProfile).mockResolvedValue({ id: "confirmed-owner", email: "owner@example.com", isEmailVerified: true });
   });
 
   const renderPlans = () =>
@@ -70,20 +75,44 @@ describe("Plans Page Component", () => {
     expect(screen.getByText("$1.49")).toBeDefined();
   });
 
-  it("initiates payment when clicking select plan button", async () => {
-    (analyticsService.createPayment as any).mockResolvedValueOnce({
-      url: "https://auth.robokassa.ru/Merchant/Index.aspx?InvoiceID=123",
-    });
-
+  it("shows the actual account and creates no order before confirmation", async () => {
+    vi.mocked(analyticsService.createPayment).mockResolvedValueOnce({ url: "#payment-test" });
     renderPlans();
-    const selectProBtn = screen.getByText("plans.buttons.getPro");
-    fireEvent.click(selectProBtn);
+    fireEvent.click(screen.getByText("plans.buttons.getPro"));
+    await waitFor(() => expect(mockConfirm).toHaveBeenCalled());
+    expect(mockConfirm.mock.calls[0][0].message).toContain("owner@example.com");
+    expect(analyticsService.createPayment).not.toHaveBeenCalled();
+    await act(async () => mockConfirm.mock.calls[0][0].onConfirm());
+    await waitFor(() => expect(analyticsService.createPayment).toHaveBeenCalledWith({
+      expectedUserId: "confirmed-owner", target: "PRO_STREAM", type: "PLAN", currency: "RUB",
+    }));
+  });
 
-    expect(analyticsService.createPayment).toHaveBeenCalledWith({
-      target: "PRO_STREAM",
-      type: "PLAN",
-      currency: "RUB",
-    });
+  it("cancelling confirmation never creates a payment", async () => {
+    renderPlans();
+    fireEvent.click(screen.getByText("plans.buttons.getPro"));
+    await waitFor(() => expect(mockConfirm).toHaveBeenCalled());
+    act(() => mockConfirm.mock.calls[0][0].onCancel());
+    expect(analyticsService.createPayment).not.toHaveBeenCalled();
+    expect((screen.getByText("plans.buttons.getPro") as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it("shows an account-switch error rather than redirecting to another account's invoice", async () => {
+    vi.mocked(analyticsService.createPayment).mockRejectedValueOnce({ response: { status: 409 } });
+    renderPlans();
+    fireEvent.click(screen.getByText("plans.buttons.getPro"));
+    await waitFor(() => expect(mockConfirm).toHaveBeenCalled());
+    await act(async () => mockConfirm.mock.calls[0][0].onConfirm());
+    await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith("plans.checkout.accountChanged", "error"));
+  });
+
+  it("does not offer payment if the current account cannot be checked", async () => {
+    vi.mocked(authService.getProfile).mockRejectedValueOnce(new Error("Offline"));
+    renderPlans();
+    fireEvent.click(screen.getByText("plans.buttons.getPro"));
+    await waitFor(() => expect(mockShowToast).toHaveBeenCalled());
+    expect(mockConfirm).not.toHaveBeenCalled();
+    expect(analyticsService.createPayment).not.toHaveBeenCalled();
   });
 
   it("redirects unauthenticated users to auth modal if not logged in", () => {

@@ -17,7 +17,7 @@ interface TagsMatrixProps {
   isBusy: boolean;
   getTrend?: (tag: string, rank: number | null) => number;
   onFilterChange?: (filter: "all" | "top10" | "potential" | "lost") => void;
-  onToggleTag: (e: React.MouseEvent, tagName: string) => void;
+  onToggleTag: (tagName: string) => void;
   onToggleAllTags: () => void;
   onAddCustomTags: (tags: string) => Promise<void>;
   onAddSuggestedTag?: (tagName: string) => Promise<void>;
@@ -27,6 +27,9 @@ interface TagsMatrixProps {
 
 export const TagsMatrix: React.FC<TagsMatrixProps> = ({
   tags,
+  visibleTags,
+  onToggleTag,
+  onToggleAllTags,
   suggestedTags,
   activeFilter,
   hasCustomTags,
@@ -152,7 +155,7 @@ export const TagsMatrix: React.FC<TagsMatrixProps> = ({
       return;
     }
 
-    let result = "";
+    let result: string;
     if (format === "hashtags") {
       result = tagsToCopy.map((t) => `#${t.replace(/^#+/, "")}`).join(" ");
     } else if (format === "excel" || format === "top10_excel") {
@@ -352,11 +355,17 @@ export const TagsMatrix: React.FC<TagsMatrixProps> = ({
         </div>
       </div>
 
+      <div className="flex justify-end">
+        <button type="button" onClick={onToggleAllTags} disabled={isBusy}
+          className="text-xs font-bold text-behance-blue disabled:opacity-40">
+          {t(visibleTags.length ? "dashboard.matrix.hideAllCharts" : "dashboard.matrix.showAllCharts")}
+        </button>
+      </div>
       {/* 2. SMART FILTER CHIPS */}
       <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none">
         <button
           onClick={() => {
-            onFilterChange("all");
+            onFilterChange?.("all");
             setOnlyRising(false);
           }}
           type="button"
@@ -371,7 +380,7 @@ export const TagsMatrix: React.FC<TagsMatrixProps> = ({
 
         <button
           onClick={() => {
-            onFilterChange("top10");
+            onFilterChange?.("top10");
             setOnlyRising(false);
           }}
           type="button"
@@ -387,7 +396,7 @@ export const TagsMatrix: React.FC<TagsMatrixProps> = ({
 
         <button
           onClick={() => {
-            onFilterChange("potential");
+            onFilterChange?.("potential");
             setOnlyRising(false);
           }}
           type="button"
@@ -403,7 +412,7 @@ export const TagsMatrix: React.FC<TagsMatrixProps> = ({
 
         <button
           onClick={() => {
-            onFilterChange("lost");
+            onFilterChange?.("lost");
             setOnlyRising(false);
           }}
           type="button"
@@ -548,6 +557,11 @@ export const TagsMatrix: React.FC<TagsMatrixProps> = ({
                         : "bg-zinc-50 border-zinc-200 hover:border-zinc-300"
                 }`}
               >
+                <label className="flex items-center gap-2 text-xs shrink-0">
+                  <input type="checkbox" checked={visibleTags.includes(item.tag)}
+                    disabled={isBusy} onChange={() => onToggleTag(item.tag)}
+                    aria-label={t("dashboard.matrix.chartForTag", { tag: item.tag })} />
+                </label>
                 {/* TAG NAME & STATUS TEXT */}
                 <div className="flex items-center gap-3">
                   <span

@@ -61,7 +61,7 @@ export const MetricsGrid: React.FC<MetricsGridProps> = ({
       return;
     }
 
-    let result = "";
+    let result: string;
     if (format === "hashtags") {
       result = tagsToCopy.map((t) => `#${t.replace(/^#+/, "")}`).join(" ");
     } else if (format === "excel" || format === "top10_excel") {

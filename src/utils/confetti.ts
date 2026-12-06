@@ -50,7 +50,6 @@ export function fireConfetti() {
     });
   }
 
-  let animationFrameId: number;
   const startTime = Date.now();
 
   function render() {
@@ -82,8 +81,8 @@ export function fireConfetti() {
       ctx.restore();
     }
 
-    animationFrameId = requestAnimationFrame(render);
+    requestAnimationFrame(render);
   }
 
-  animationFrameId = requestAnimationFrame(render);
+  requestAnimationFrame(render);
 }

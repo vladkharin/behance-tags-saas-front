@@ -10,7 +10,7 @@ vi.mock('../context/ToastContext', () => ({
 
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
-    t: (key: string, opts?: any) => {
+    t: (key: string, opts?: { count?: number }) => {
       if (key === 'modals.addProject.hybridRecognized' && opts?.count) {
         return `Распознано: ${opts.count}`;
       }

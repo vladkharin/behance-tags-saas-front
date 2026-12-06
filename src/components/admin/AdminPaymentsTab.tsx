@@ -79,7 +79,7 @@ export const AdminPaymentsTab: React.FC<AdminPaymentsTabProps> = ({
             ].map((item) => (
               <button
                 key={item.label}
-                onClick={() => onStatusFilterChange(item.id as any)}
+                onClick={() => onStatusFilterChange(item.id as Parameters<typeof onStatusFilterChange>[0])}
                 type="button"
                 className={`px-3 py-1.5 rounded-lg text-[10px] font-black uppercase transition-all cursor-pointer ${
                   statusFilter === item.id
@@ -101,7 +101,7 @@ export const AdminPaymentsTab: React.FC<AdminPaymentsTabProps> = ({
             ].map((item) => (
               <button
                 key={item.label}
-                onClick={() => onProviderFilterChange(item.id as any)}
+                onClick={() => onProviderFilterChange(item.id as Parameters<typeof onProviderFilterChange>[0])}
                 type="button"
                 className={`px-3 py-1.5 rounded-lg text-[10px] font-black uppercase transition-all cursor-pointer ${
                   providerFilter === item.id
@@ -127,7 +127,8 @@ export const AdminPaymentsTab: React.FC<AdminPaymentsTabProps> = ({
             <thead>
               <tr className="border-b border-behance-border dark:border-white/5 text-[9px] font-black uppercase tracking-[0.2em] opacity-40 bg-gray-50/50 dark:bg-white/5">
                 <th className="px-8 py-4">Заказ</th>
-                <th className="px-6 py-4">Покупатель</th>
+                <th className="px-6 py-4">Аккаунт получателя</th>
+                <th className="px-6 py-4">Email плательщика</th>
                 <th className="px-6 py-4">Товар</th>
                 <th className="px-6 py-4 text-center">Провайдер</th>
                 <th className="px-6 py-4 text-center">Сумма</th>
@@ -138,13 +139,13 @@ export const AdminPaymentsTab: React.FC<AdminPaymentsTabProps> = ({
             <tbody className="divide-y divide-behance-border dark:divide-white/5">
               {loading ? (
                 <tr>
-                  <td colSpan={7} className="px-8 py-16 text-center text-xs font-bold uppercase opacity-40 animate-pulse">
+                  <td colSpan={8} className="px-8 py-16 text-center text-xs font-bold uppercase opacity-40 animate-pulse">
                     Загрузка журнала платежей...
                   </td>
                 </tr>
               ) : payments.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="px-8 py-16 text-center text-xs font-bold uppercase opacity-40">
+                  <td colSpan={8} className="px-8 py-16 text-center text-xs font-bold uppercase opacity-40">
                     Транзакции не найдены
                   </td>
                 </tr>
@@ -164,6 +165,9 @@ export const AdminPaymentsTab: React.FC<AdminPaymentsTabProps> = ({
                     {/* USER */}
                     <td className="px-6 py-4 text-xs font-bold truncate max-w-[200px]">
                       {p.user?.email || "Unknown"}
+                    </td>
+                    <td className="px-6 py-4 text-xs break-all">
+                      {p.payerEmail || "Не сохранён"}
                     </td>
 
                     {/* ITEM */}

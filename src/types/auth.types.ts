@@ -29,6 +29,7 @@ export interface UserProfile {
   email: string;
   name?: string | null;
   plan?: string;
+  planExpiresAt?: string | null;
   tagBalance?: number;
   isAdmin?: boolean;
   isEmailVerified?: boolean;

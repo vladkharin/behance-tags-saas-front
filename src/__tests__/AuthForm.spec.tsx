@@ -1,5 +1,4 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import React from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { AuthForm } from '../components/AuthForm';
 
@@ -43,7 +42,7 @@ vi.mock('react-i18next', () => ({
     t: (key: string) => key,
     i18n: { language: 'ru', changeLanguage: vi.fn() },
   }),
-  Trans: ({ children }: any) => children,
+  Trans: ({ children }: { children: import("react").ReactNode }) => children,
 }));
 
 describe('AuthForm', () => {

@@ -2,12 +2,12 @@ import { describe, it, expect } from 'vitest';
 import ru from '../locales/ru.json';
 import en from '../locales/en.json';
 
-function getAllKeys(obj: Record<string, any>, prefix = ''): string[] {
+function getAllKeys(obj: Record<string, unknown>, prefix = ''): string[] {
   let keys: string[] = [];
   for (const key of Object.keys(obj)) {
     const fullPath = prefix ? `${prefix}.${key}` : key;
     if (typeof obj[key] === 'object' && obj[key] !== null && !Array.isArray(obj[key])) {
-      keys = keys.concat(getAllKeys(obj[key], fullPath));
+      keys = keys.concat(getAllKeys(obj[key] as Record<string, unknown>, fullPath));
     } else {
       keys.push(fullPath);
     }
@@ -36,10 +36,10 @@ describe('Localization Integrity (i18n)', () => {
   });
 
   it('should contain matching keys between ru.json and en.json for modals and dashboard', () => {
-    expect((ru as any).modals?.share?.title).toBeDefined();
-    expect((en as any).modals?.share?.title).toBeDefined();
+    expect(ru.modals?.share?.title).toBeDefined();
+    expect(en.modals?.share?.title).toBeDefined();
 
-    expect((ru as any).modals?.addProject?.title).toBeDefined();
-    expect((en as any).modals?.addProject?.title).toBeDefined();
+    expect(ru.modals?.addProject?.title).toBeDefined();
+    expect(en.modals?.addProject?.title).toBeDefined();
   });
 });

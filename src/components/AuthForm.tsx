@@ -120,7 +120,7 @@ export const AuthForm: React.FC<AuthFormProps> = ({ onNavigatePrivacy, onNavigat
 
   const submitCode = async (codeToVerify: string) => {
     const cleanCode = codeToVerify.replace(/\D/g, "").trim();
-    if (cleanCode.length < 4) {
+    if (cleanCode.length !== 6) {
       setError(t("auth.codeIncomplete"));
       return;
     }
@@ -249,7 +249,7 @@ export const AuthForm: React.FC<AuthFormProps> = ({ onNavigatePrivacy, onNavigat
 
               <button
                 type="submit"
-                disabled={isLoading || otpCode.length < 4}
+                disabled={isLoading || otpCode.length !== 6}
                 className="w-full py-3.5 bg-behance-blue hover:bg-behance-darkBlue text-white font-bold text-sm rounded-full transition-all duration-200 flex items-center justify-center disabled:opacity-50 disabled:cursor-not-allowed shadow-lg shadow-blue-500/20 active:scale-[0.98] cursor-pointer"
               >
                 {isLoading ? (

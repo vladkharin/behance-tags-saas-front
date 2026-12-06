@@ -1,13 +1,12 @@
 import React, { useState, useMemo } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { NICHE_TAGS_DATA, type NicheCategory } from "../data/nicheTagsData";
+import { NICHE_TAGS_DATA } from "../data/nicheTagsData";
 import { useToast } from "../context/ToastContext";
 
 export const TagsCatalogPage: React.FC = () => {
-  const { t, i18n } = useTranslation();
+  const { i18n } = useTranslation();
   const { showToast } = useToast();
-  const navigate = useNavigate();
   const isEn = i18n.language.startsWith("en");
 
   const [searchQuery, setSearchQuery] = useState("");

@@ -24,7 +24,6 @@ interface DashboardHeaderProps {
 export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
   project,
   tagBalance,
-  hasEnoughBalance,
   isDemoMode,
   isBusy,
   actionLoading,

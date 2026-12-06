@@ -15,7 +15,6 @@ import type {
   AdminPaymentsResponse,
   AdminSummaryResponse,
   AdminUserDetails,
-  AdminUserItem,
   AdminUsersResponse,
 } from "../types/admin.types";
 import type { PlanType } from "../types/analytics.types";
@@ -112,7 +111,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToApp }) =
   // LOAD DATA BASED ON TAB
   useEffect(() => {
     if (activeTab === "overview") {
-      fetchSummary();
+      // Load server data when the selected tab or filter changes.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      void fetchSummary();
     } else if (activeTab === "users") {
       fetchUsers();
     } else if (activeTab === "payments") {
@@ -142,7 +143,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToApp }) =
     try {
       const res = await adminService.getUserDetails(userId);
       setSelectedUserDetails(res);
-    } catch (e) {
+    } catch {
       showToast("Не удалось загрузить карточку пользователя", "error");
     } finally {
       setDetailsLoading(false);
@@ -158,7 +159,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToApp }) =
       if (selectedUserDetails && selectedUserDetails.id === userId) {
         handleOpenUserDetails(userId);
       }
-    } catch (e) {
+    } catch {
       showToast("Ошибка при изменении баланса", "error");
     }
   };
@@ -172,7 +173,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToApp }) =
       if (selectedUserDetails && selectedUserDetails.id === userId) {
         handleOpenUserDetails(userId);
       }
-    } catch (e) {
+    } catch {
       showToast("Ошибка при смене тарифа", "error");
     }
   };

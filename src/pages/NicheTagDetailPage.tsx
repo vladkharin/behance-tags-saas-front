@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { useParams, Link, useNavigate } from "react-router-dom";
+import { useParams, Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { NICHE_TAGS_DATA } from "../data/nicheTagsData";
 import { useToast } from "../context/ToastContext";
@@ -8,7 +8,6 @@ export const NicheTagDetailPage: React.FC = () => {
   const { slug } = useParams<{ slug: string }>();
   const { i18n } = useTranslation();
   const { showToast } = useToast();
-  const navigate = useNavigate();
   const isEn = i18n.language.startsWith("en");
 
   const [copiedIndex, setCopiedIndex] = useState<number | null>(null);
@@ -40,7 +39,7 @@ export const NicheTagDetailPage: React.FC = () => {
   const guide = isEn ? niche.guideEn : niche.guideRu;
 
   const handleCopyCombo = (tags: string[], idx: number) => {
-    let formatted = "";
+    let formatted: string;
     if (copyFormat === "comma") {
       formatted = tags.join(", ");
     } else if (copyFormat === "excel") {
@@ -330,8 +329,8 @@ export const NicheTagDetailPage: React.FC = () => {
           </h3>
           <p className="text-xs sm:text-sm text-white/70 max-w-xl mx-auto">
             {isEn
-              ? "Use BeRanked to track your tags 24/7, discover which keywords bring traffic, and eliminate dead search terms."
-              : "Используйте BeRanked для отслеживания позиций 24/7, находите точки роста и заменяйте неэффективные теги."}
+              ? "Use BeRanked to check search positions on your plan schedule and review tags using recorded results."
+              : "Проверяйте позиции с периодичностью вашего тарифа и пересматривайте теги по сохранённым результатам."}
           </p>
           <div className="pt-2">
             <Link

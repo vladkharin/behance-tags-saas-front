@@ -1,6 +1,6 @@
 export type PlanType = "FREE" | "DAILY_FRESH" | "PRO_STREAM";
 
-export type AnalysisStatus = "IDLE" | "PENDING" | "PROCESSING";
+export type AnalysisStatus = "IDLE" | "PENDING" | "PROCESSING" | "FAILED";
 
 export interface TagAnalytics {
   tag: string;
@@ -13,6 +13,7 @@ export interface TagAnalytics {
 }
 
 export interface TagMatrixItem {
+  checkedAt?: string;
   tag: string;
   currentRank: number | null;
   bestRank?: number | null;
@@ -24,13 +25,15 @@ export interface TagMatrixItem {
 export interface BehanceProject {
   id: string;
   behanceId: string;
+  thumbnail?: string;
+  authorName?: string;
   title: string;
   url: string;
   views: number;
   appreciations: number;
   comments: number;
   userId: string;
-  lastAnalyzedAt: string;
+  lastAnalyzedAt: string | null;
   isScheduled: boolean;
   analysisStatus: AnalysisStatus;
   createdAt: string;
@@ -56,10 +59,11 @@ export interface ProjectDetailsResponse {
   activeProject: BehanceProject;
   plan: PlanType;
   tagBalance: number;
-  lastAnalyzedAt: string;
+  lastAnalyzedAt: string | null;
   tagsMatrix: TagMatrixItem[];
   suggestedTags?: string[];
   status: AnalysisStatus;
+  analysisError?: string | null;
 }
 
 export interface DashboardData {
@@ -109,7 +113,7 @@ export interface ProjectOverviewItem {
   appreciations: number;
   comments: number;
   isScheduled: boolean;
-  lastAnalyzedAt: string;
+  lastAnalyzedAt: string | null;
   analysisStatus: AnalysisStatus;
   createdAt: string;
   totalTags: number;
@@ -120,7 +124,7 @@ export interface ProjectOverviewItem {
 }
 
 export interface CreatePaymentDto {
-  userId?: string;
+  expectedUserId: string;
   target: string;
   type: "PLAN" | "FUEL";
   currency: "RUB" | "USD" | "EUR";

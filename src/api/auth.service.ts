@@ -4,9 +4,14 @@ import type {
   AuthResponse,
   RegisterResponse,
   VerifyCodeCredentials,
+  UserProfile,
 } from "../types/auth.types";
 
 export const authService = {
+  async getProfile(): Promise<UserProfile> {
+    const response = await api.get<UserProfile>("/auth/me");
+    return response.data;
+  },
   async register(data: AuthCredentials): Promise<RegisterResponse> {
     const response = await api.post<RegisterResponse>("/auth/register", data);
     return response.data;
@@ -31,5 +36,7 @@ export const authService = {
     localStorage.removeItem("token");
     localStorage.removeItem("userId");
     localStorage.removeItem("isAdmin");
+    localStorage.removeItem("userEmail");
+    localStorage.removeItem("userPlan");
   },
 };

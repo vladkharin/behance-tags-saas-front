@@ -1,5 +1,4 @@
 import { describe, it, expect, vi } from 'vitest';
-import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { ProjectsSidebar } from '../components/dashboard/ProjectsSidebar';
 import { ThemeContext } from '../context/ThemeContextInstance';
@@ -21,7 +20,7 @@ const mockProjects = [
     userId: 'u1',
     lastAnalyzedAt: new Date().toISOString(),
     isScheduled: true,
-    analysisStatus: 'IDLE',
+    analysisStatus: 'IDLE' as const,
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
   },
@@ -37,14 +36,16 @@ describe('ProjectsSidebar Component', () => {
     render(
       <ThemeContext.Provider value={mockThemeContext}>
         <ProjectsSidebar
+          isDemoMode={false} isAddingNew={false} isOpenMobile={false}
+          onNavigatePricing={vi.fn()} onNavigateLegal={vi.fn()} logout={vi.fn()}
           projects={mockProjects}
-          activeProjectId="proj-1"
+          selectedProjectId="proj-1"
           onSelectProject={onSelectProject}
-          onAddProject={onAddProject}
+          onAddNewProject={onAddProject}
           onTryDemo={onTryDemo}
           onCloseMobile={onCloseMobile}
           userPlan="PRO_STREAM"
-          tagBalance={500}
+          maxProjects={10}
         />
       </ThemeContext.Provider>
     );
@@ -62,14 +63,16 @@ describe('ProjectsSidebar Component', () => {
     render(
       <ThemeContext.Provider value={mockThemeContext}>
         <ProjectsSidebar
+          isDemoMode={false} isAddingNew={false} isOpenMobile={false}
+          onNavigatePricing={vi.fn()} onNavigateLegal={vi.fn()} logout={vi.fn()}
           projects={mockProjects}
-          activeProjectId="proj-1"
+          selectedProjectId="proj-1"
           onSelectProject={onSelectProject}
-          onAddProject={onAddProject}
+          onAddNewProject={onAddProject}
           onTryDemo={onTryDemo}
           onCloseMobile={onCloseMobile}
           userPlan="FREE"
-          tagBalance={90}
+          maxProjects={1}
         />
       </ThemeContext.Provider>
     );

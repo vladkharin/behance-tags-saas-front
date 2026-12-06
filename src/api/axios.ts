@@ -40,9 +40,15 @@ api.interceptors.request.use(
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response && error.response.status === 401) {
+    const failedToken = error.config?.headers?.Authorization;
+    const currentToken = localStorage.getItem("token");
+    if (error.response && error.response.status === 401 &&
+        (!failedToken || failedToken === `Bearer ${currentToken}`)) {
       localStorage.removeItem("token");
       localStorage.removeItem("userId");
+      localStorage.removeItem("userEmail");
+      localStorage.removeItem("userPlan");
+      localStorage.removeItem("isAdmin");
       window.dispatchEvent(new CustomEvent("auth:unauthorized"));
     }
     return Promise.reject(error);

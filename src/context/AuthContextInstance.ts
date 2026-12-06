@@ -1,10 +1,11 @@
 import { createContext } from "react";
-import type { AuthCredentials, RegisterResponse, VerifyCodeCredentials } from "../types/auth.types";
+import type { AuthCredentials, RegisterResponse, VerifyCodeCredentials, UserProfile } from "../types/auth.types";
 
 export interface AuthContextType {
   isAuthenticated: boolean;
   isLoading: boolean;
   user: string | null;
+  profile: UserProfile | null;
   isAdmin: boolean;
   login: (data: AuthCredentials) => Promise<void>;
   register: (data: AuthCredentials) => Promise<RegisterResponse>;
