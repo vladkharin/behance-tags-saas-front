@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# Root-owned fixed helper; only build commands run as the existing project user.
+set -euo pipefail
+export PATH=/usr/local/bin:/usr/bin:/bin
+project=/home/vladkharin/projects/behance-tags-saas-front
+cache=/home/vladkharin/.cache/beranked-frontend-deploy
+case "${1:-}" in
+  install)
+    [[ $# == 1 ]] || exit 64
+    directory="$project"
+    command=(/usr/bin/npm ci --no-audit --no-fund)
+    ;;
+  build)
+    [[ $# == 2 ]] || exit 64
+    directory=$(realpath -e -- "$2")
+    [[ "$directory" =~ ^/home/vladkharin/\.cache/beranked-frontend-deploy/build\.[A-Za-z0-9]+$ ]] || exit 64
+    [[ -f "$directory/package.json" ]] || exit 64
+    command=(/bin/bash -c 'npm run build && npm run check:seo')
+    ;;
+  *) exit 64 ;;
+esac
+systemctl is-active --quiet background.slice
+exec systemd-run --quiet --wait --pipe --collect \
+  --slice=background.slice --uid=vladkharin --gid=vladkharin \
+  --working-directory="$directory" \
+  --property=MemoryMax=640M --property=MemorySwapMax=256M \
+  --property=CPUQuota=75% --property=TasksMax=128 \
+  --property=OOMScoreAdjust=600 "${command[@]}"
