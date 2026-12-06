@@ -403,7 +403,7 @@ export const GUIDES_ARTICLES: GuideArticle[] = [
     readTime: "7 мин",
     readTimeEn: "7 min",
     publishedAt: "2026-08-26",
-    updatedAt: "2026-08-30",
+    updatedAt: "2026-12-06",
     author: {
       name: "Влад Харин",
       nameEn: "Vlad Kharin",
@@ -414,43 +414,172 @@ export const GUIDES_ARTICLES: GuideArticle[] = [
     keywords: [
       "оформление кейса behance",
       "структура кейса behance",
-      "как получать заказы с behance",
+      "обложка behance размеры",
+      "формат кейса behance",
     ],
     keywordsEn: [
       "behance case study design",
       "behance project structure",
-      "get clients on behance",
+      "behance cover dimensions",
+      "behance image format",
     ],
     // RU
-    title: "Как оформить кейс на Behance, чтобы он продавал: структура, обложка и конверсия в лиды",
-    subtitle: "Анатомия успешной дизайн-презентации: как превратить красивую картинку в стабильный источник клиентов",
-    excerpt: "Разбираем идеальную структуру проекта: от формулировки проблемы клиента до финального блока контактов. Секреты удержания внимания заказчика.",
+    title: "Как оформить кейс на Behance: структура, обложка и примеры",
+    subtitle: "Пошаговая подготовка проекта: что показать, как экспортировать изображения и что проверить перед публикацией",
+    excerpt: "Как оформить кейс на Behance: структура с примером, размеры обложки, экспорт из Figma, контакты и чек-лист перед публикацией.",
     categoryLabel: "Конверсия и продажи",
     tableOfContents: [
-      { id: "structure", title: "Идеальная структура продающего кейса" },
-      { id: "cta-footer", title: "Финальный экран: правильный Call-to-Action" },
+      { id: "structure", title: "Структура кейса: от задачи до результата" },
+      { id: "example", title: "Пример: что изменить в презентации" },
+      { id: "cover", title: "Обложка Behance: размер и композиция" },
+      { id: "export", title: "Размеры изображений и экспорт из Figma" },
+      { id: "cta-footer", title: "Как оформить контакты" },
+      { id: "checklist", title: "Чек-лист перед публикацией" },
+      { id: "after-publishing", title: "Как проверить проект после публикации" },
+      { id: "questions", title: "Частые вопросы" },
+      { id: "sources", title: "Официальные источники" },
     ],
     contentHtml: `
-      <h2 id="structure">Идеальная структура продающего кейса</h2>
-      <p>Клиент сканирует проект за 15 секунд. Обязательно выдерживайте 6 блоков: Hero, Context, Core UI Solution, Design System, Business Results, Contacts.</p>
-      <h2 id="cta-footer">Финальный экран: правильный Call-to-Action</h2>
-      <p>Всегда оставляйте прямые контакты для быстрого старта диалога.</p>
+      <p>Чтобы оформить кейс на Behance, соберите понятную историю: задача, ваша роль, ключевые решения, итог и контакты. Подготовьте отдельную обложку, проверьте читаемость изображений на телефоне и добавьте теги по содержанию проекта. Красивое оформление помогает объяснить работу, но само по себе не гарантирует клиентов или место в поиске.</p>
+      <h2 id="structure">Структура кейса: от задачи до результата</h2>
+      <p>Используйте эту последовательность как основу, а не обязательный шаблон. Для айдентики важны носители и правила системы, для интерфейса — сценарии и состояния, для иллюстрации — идея и детали исполнения.</p>
+      <ol>
+        <li><strong>Обложка и первый экран.</strong> Покажите главный результат и назовите тип работы: например, «Айдентика кофейни» или «Сайт студии интерьеров». Не заставляйте зрителя угадывать, что вы сделали.</li>
+        <li><strong>Задача и контекст.</strong> Кому нужен проект, какую проблему решали, какие были ограничения? Достаточно короткого абзаца.</li>
+        <li><strong>Ваша роль.</strong> Укажите свой вклад, состав команды и авторов совместной работы. Учебный проект или концепт так и обозначьте.</li>
+        <li><strong>Решения и детали.</strong> Выберите несколько ключевых решений и объясните связь с задачей. Чередуйте общий вид с читаемыми фрагментами; не повторяйте один макет на множестве похожих мокапов.</li>
+        <li><strong>Результат.</strong> Покажите, что получилось. Если есть подтверждённые результаты запуска, укажите период и способ измерения. Если данных нет, расскажите о созданных материалах и ограничениях — не придумывайте конверсию или рост продаж.</li>
+        <li><strong>Контакты.</strong> Скажите, с какими задачами к вам можно обратиться, и оставьте рабочий способ связи.</li>
+      </ol>
+      <figure>
+        <img src="/images/guides/case-structure.svg" alt="Схема кейса из шести блоков: первый экран, задача, роль, решения, результат и контакты" width="960" height="420" loading="lazy" />
+        <figcaption>Схема последовательности, а не требование к числу экранов. Один блок может состоять из нескольких изображений и текста.</figcaption>
+      </figure>
+      <h2 id="example">Пример: что изменить в презентации</h2>
+      <p>Представим учебный проект сайта кофейни. Это условный пример, а не история клиента и не измеренный эксперимент.</p>
+      <div class="guide-comparison">
+        <section><h3>До: набор макетов</h3><p>«Coffee website» и длинная картинка с несколькими экранами. Неясно, для кого сайт, кто его сделал и почему выбран такой дизайн. Текст в мобильной версии слишком мелкий.</p></section>
+        <section><h3>После: понятный кейс</h3><p>«Сайт кофейни: меню и заказ навынос». В начале — задача и ваша роль, затем путь от выбора напитка к заказу, крупные детали меню и мобильные состояния. В конце — статус концепта и контакт.</p></section>
+      </div>
+      <p>Попробуйте сформулировать подпись к каждому экрану: «Что здесь показано и почему это важно для задачи?». Если ответ повторяется, часть изображений можно убрать.</p>
+      <h2 id="cover">Обложка Behance: размер и композиция</h2>
+      <p>По <a href="https://help.behance.net/hc/en-us/articles/360033998134-Guide-Cover-Images" target="_blank" rel="noopener noreferrer">официальной справке Behance об обложках</a>, исходник должен быть не меньше <strong>808 × 632 px</strong>. Это минимальный размер загрузки, а не обязательный размер всех изображений кейса. Кадрирование настраивается в редакторе Behance.</p>
+      <ul>
+        <li>Выберите один понятный объект или сильный фрагмент работы вместо коллажа из мелких деталей.</li>
+        <li>Проверьте, читается ли композиция в маленьком превью. Если нужен текст, оставьте короткую подпись.</li>
+        <li>Не располагайте важные детали вплотную к краям; проверьте фактический кроп перед сохранением.</li>
+        <li>Обложка должна соответствовать содержанию проекта. Красивый, но посторонний кадр создаёт неверное ожидание.</li>
+      </ul>
+      <h2 id="export">Размеры изображений и экспорт из Figma</h2>
+      <p>Размер обложки и ширина контента — разные параметры. В <a href="https://help.behance.net/hc/en-us/articles/204484614-Guide-Formatting-Images-For-Display-On-Behance" target="_blank" rel="noopener noreferrer">справке по форматам изображений</a> Behance указывает отображение контента шириной 1400 px и до 2800 px при раскрытии. Рекомендация сервиса — JPEG/PNG шириной до 2800 px и размером до 10 МБ на изображение; цветовое пространство RGB. PDF напрямую в проект не загружается.</p>
+      <ol>
+        <li>Разделите макет в Figma на смысловые фреймы: первый экран, контекст, решения, детали, итог. Так проще менять порядок и исправлять отдельные части.</li>
+        <li>Например, для фрейма шириной 1400 px экспорт 1× даст 1400 px, а 2× — 2800 px. Более крупный файл не исправит исходно размытый мокап.</li>
+        <li>Для фотографий попробуйте JPEG; для схем и мелких элементов сравните с PNG. Откройте экспортированный файл и проверьте детали и вес.</li>
+        <li>Добавляйте заголовки и пояснения текстовыми блоками редактора, когда это уместно. Не прячьте всю историю в одну картинку.</li>
+        <li>Проверьте опубликованный предпросмотр на телефоне: мелкие подписи, огромные пустые интервалы и слишком тяжёлые изображения мешают чтению.</li>
+      </ol>
+      <p>Справка платформы может меняться. Технические параметры по указанным источникам проверены 6 декабря 2026 года; перед большим обновлением портфолио сверьтесь с ними ещё раз.</p>
+      <h2 id="cta-footer">Как оформить контакты</h2>
+      <p>Завершите проект конкретной фразой: «Проектирую сайты для небольших брендов. В запросе расскажите о задаче, сроках и объёме работы». Добавьте свой рабочий email или ссылку на портфолио и проверьте, что ими можно воспользоваться. Не публикуйте личные данные заказчика без согласия.</p>
+      <h2 id="checklist">Чек-лист перед публикацией</h2>
+      <ul>
+        <li>Из названия и первого экрана понятны тип проекта и его результат.</li>
+        <li>Указаны ваша роль, соавторы и статус работы: запущенный проект, концепт или учебная задача.</li>
+        <li>Обложка читается в превью, а кадрирование не обрезает важные детали.</li>
+        <li>Текст и изображения читаемы на телефоне; ссылки и контакты работают.</li>
+        <li>Результаты подтверждены данными либо честно описаны без вымышленных цифр.</li>
+        <li>Теги соответствуют работе. Для старта посмотрите <a href="/tags">подборки тегов по направлениям</a> и <a href="/guides/kak-pravilno-podbirat-tegi-na-behance">гайд по их выбору</a>.</li>
+      </ul>
+      <h2 id="after-publishing">Как проверить проект после публикации</h2>
+      <p>Сначала откройте ссылку без входа в Behance и убедитесь, что проект доступен. Затем запишите дату публикации, выбранные теги и исходные показатели. Меняйте оформление осмысленно и отмечайте даты изменений: иначе трудно понять, что совпало с изменением просмотров.</p>
+      <p>В BeRanked можно проверить позиции проекта по тегам в пределах отслеживаемого ТОП-100. Это измерение видимости в поиске, а не числа клиентов или всей аудитории Behance. Начните с <a href="/demo">демонстрации отчёта</a>; условия доступа указаны на <a href="/plans">странице тарифов</a>, порядок добавления проекта — в <a href="/help">инструкции</a>. Если просмотров мало, дополнительно прочитайте <a href="/guides/5-oshibok-v-tegakh-iz-za-kotorykh-kejs-ne-vidyat">разбор ошибок в тегах</a>.</p>
+      <h2 id="questions">Частые вопросы</h2>
+      <h3>Делать одну длинную картинку или несколько блоков?</h3>
+      <p>Для истории с разными разделами удобнее несколько изображений и текстовых блоков: их легче обновлять и переставлять. Единого обязательного числа экранов нет. Выбирайте формат по содержанию и проверяйте чтение на телефоне.</p>
+      <h3>Можно ли выложить кейс из Figma в PDF?</h3>
+      <p>Behance не принимает прямую загрузку PDF в проект. Экспортируйте нужные фреймы в поддерживаемые изображения и соберите историю в редакторе.</p>
+      <h3>Почему после обновления оформления не выросли просмотры?</h3>
+      <p>Оформление — только часть работы. Проверьте публичность проекта, соответствие тегов и спрос на тему. Изменение позиций, сезонность и источники переходов тоже могут влиять на просмотры; обновление обложки не гарантирует роста.</p>
+      <h2 id="sources">Официальные источники</h2>
+      <ul>
+        <li><a href="https://help.behance.net/hc/en-us/articles/360033998134-Guide-Cover-Images" target="_blank" rel="noopener noreferrer">Behance Help Center: обложки проектов</a>.</li>
+        <li><a href="https://help.behance.net/hc/en-us/articles/204484614-Guide-Formatting-Images-For-Display-On-Behance" target="_blank" rel="noopener noreferrer">Behance Help Center: форматы и отображение изображений</a>.</li>
+      </ul>
     `,
 
     // EN
-    titleEn: "How to Structure a Behance Case Study That Converts Views into High-Ticket Clients",
-    subtitleEn: "Anatomy of a high-converting portfolio presentation: turning visual craft into commercial client inquiries",
-    excerptEn: "Explore the 6-block presentation formula: problem framing, user experience flows, design systems, business impact metrics, and direct hire CTAs.",
+    titleEn: "How to Create a Behance Case Study: Structure, Cover and Examples",
+    subtitleEn: "Prepare your project step by step: what to show, how to export images and what to check before publishing",
+    excerptEn: "A practical Behance case study guide: project structure, a before-and-after example, cover dimensions, Figma export and a publishing checklist.",
     categoryLabelEn: "Conversion & Sales",
     tableOfContentsEn: [
-      { id: "structure", title: "The 6-Block Commercial Case Structure" },
-      { id: "cta-footer", title: "Final Screen: The High-Converting CTA" },
+      { id: "structure", title: "Structure: from the brief to the outcome" },
+      { id: "example", title: "Example: improve the presentation" },
+      { id: "cover", title: "Behance cover size and composition" },
+      { id: "export", title: "Image dimensions and Figma export" },
+      { id: "cta-footer", title: "Contact details" },
+      { id: "checklist", title: "Publishing checklist" },
+      { id: "after-publishing", title: "Check the published project" },
+      { id: "questions", title: "Common questions" },
+      { id: "sources", title: "Official sources" },
     ],
     contentHtmlEn: `
-      <h2 id="structure">The 6-Block Commercial Case Structure</h2>
-      <p>Clients decide in 15 seconds. Include Hero, Context & Goal, Core UI Solution, Design System, Business Results, and Direct Contact CTA.</p>
-      <h2 id="cta-footer">Final Screen: The High-Converting CTA</h2>
-      <p>Always end with explicit contact channels (Email, Telegram, Calendly link).</p>
+      <p>A useful Behance case study explains the brief, your role, the key decisions and the outcome. Add a dedicated cover, check image readability on a phone and choose tags that describe the work. Presentation alone does not guarantee clients or a search ranking.</p>
+      <h2 id="structure">Structure: from the brief to the outcome</h2>
+      <p>Use this sequence as a starting point. Brand projects may need applications and system rules; interface work needs flows and states; illustration needs an idea and execution details.</p>
+      <ol>
+        <li><strong>Opening.</strong> Show the main result and name the work: for example, a café identity or an interior studio website.</li>
+        <li><strong>Context.</strong> Explain the audience, problem and constraints in a short paragraph.</li>
+        <li><strong>Your role.</strong> Credit collaborators and identify your contribution. Label a concept or student project clearly.</li>
+        <li><strong>Decisions.</strong> Explain a few important choices. Alternate overall views with readable details instead of repeating similar mockups.</li>
+        <li><strong>Outcome.</strong> Show the delivered work. Include business results only when you have evidence, dates and a measurement method. Otherwise describe deliverables and limitations.</li>
+        <li><strong>Contact.</strong> State what you can help with and provide a working way to get in touch.</li>
+      </ol>
+      <figure>
+        <img src="/images/guides/case-structure.svg" alt="Six-part case study outline: opening, context, role, decisions, outcome and contact" width="960" height="420" loading="lazy" />
+        <figcaption>A sequence, not a required screen count. Each section can combine several images and text blocks.</figcaption>
+      </figure>
+      <h2 id="example">Example: improve the presentation</h2>
+      <p>Imagine a student café website. This is a fictional example, not a client result or a measured experiment.</p>
+      <div class="guide-comparison">
+        <section><h3>Before: a set of screens</h3><p>“Coffee website” followed by a long image. There is no brief, author contribution or explanation. Small captions are unreadable on a phone.</p></section>
+        <section><h3>After: a clear story</h3><p>“Café website: menu and takeaway orders”. Start with the problem and your role, explain the ordering journey, show menu details and mobile states, then label the concept and add a contact.</p></section>
+      </div>
+      <p>For each screen, answer: “What does this show, and why does it matter to the brief?” Repeated answers can reveal images you do not need.</p>
+      <h2 id="cover">Behance cover size and composition</h2>
+      <p>The <a href="https://help.behance.net/hc/en-us/articles/360033998134-Guide-Cover-Images" target="_blank" rel="noopener noreferrer">official cover guide</a> specifies a minimum upload of <strong>808 × 632 px</strong>. This is a cover minimum, not the size for every project image. Check the crop in the Behance editor.</p>
+      <ul><li>Use one clear subject rather than many tiny details.</li><li>Review the cover at thumbnail size; keep any text short.</li><li>Keep important details away from crop boundaries.</li><li>Make the cover representative of the actual work.</li></ul>
+      <h2 id="export">Image dimensions and Figma export</h2>
+      <p>Cover dimensions differ from content width. The <a href="https://help.behance.net/hc/en-us/articles/204484614-Guide-Formatting-Images-For-Display-On-Behance" target="_blank" rel="noopener noreferrer">official image guide</a> describes 1400 px project display and up to 2800 px in lightbox view. It suggests JPEG/PNG images up to 2800 px wide and 10 MB, using RGB. Direct PDF uploads are unsupported.</p>
+      <ol>
+        <li>Split your Figma layout into meaningful frames so you can reorder or update sections separately.</li>
+        <li>A 1400 px frame exported at 1× produces 1400 px; at 2× it produces 2800 px. Enlarging a blurry source does not restore detail.</li>
+        <li>Compare JPEG for photography with PNG for diagrams and fine detail. Inspect the exported image and file size.</li>
+        <li>Use editor text blocks for explanations where appropriate, rather than baking the entire story into one image.</li>
+        <li>Review the preview on a phone for tiny captions, excessive empty space and heavy images.</li>
+      </ol>
+      <p>These published specifications were checked on December 6, 2026. Recheck the linked sources before a major portfolio update.</p>
+      <h2 id="cta-footer">Contact details</h2>
+      <p>Be specific: “I design websites for small brands. Tell me about your brief, scope and deadline.” Include your working email or portfolio link and test it. Do not publish a client's private contact details without permission.</p>
+      <h2 id="checklist">Publishing checklist</h2>
+      <ul>
+        <li>The title and opening communicate the type of work and result.</li>
+        <li>Your role, collaborators and project status are clear.</li>
+        <li>The cover remains readable after cropping.</li>
+        <li>Images and text work on a phone; links and contacts work.</li>
+        <li>Claims are supported, without invented business metrics.</li>
+        <li>Tags describe the project. Explore <a href="/tags">tag collections by niche</a> and the <a href="/guides/kak-pravilno-podbirat-tegi-na-behance">tag selection guide</a>.</li>
+      </ul>
+      <h2 id="after-publishing">Check the published project</h2>
+      <p>Open the project while signed out of Behance to confirm public access. Record its publication date, tags and initial metrics. Note later changes so you can distinguish observations from assumptions.</p>
+      <p>BeRanked checks project positions by tag within the tracked top 100. This measures search visibility, not clients or the entire Behance audience. Start with the <a href="/demo">report demo</a>, review <a href="/plans">access and pricing</a>, and follow the <a href="/help">project setup instructions</a>. For low views, also read the <a href="/guides/5-oshibok-v-tegakh-iz-za-kotorykh-kejs-ne-vidyat">tag mistakes guide</a>.</p>
+      <h2 id="questions">Common questions</h2>
+      <h3>One long image or several sections?</h3><p>Several images and text blocks make a multi-part story easier to update. There is no universally required screen count. Choose based on the content and test phone readability.</p>
+      <h3>Can I upload a Figma PDF?</h3><p>Direct PDF uploads are unsupported. Export relevant frames as supported images and assemble the story in the editor.</p>
+      <h3>Why did a redesign not increase views?</h3><p>Check public access, tag relevance and demand. Rankings, seasonality and referral sources can affect views too; changing a cover does not guarantee growth.</p>
+      <h2 id="sources">Official sources</h2>
+      <ul><li><a href="https://help.behance.net/hc/en-us/articles/360033998134-Guide-Cover-Images" target="_blank" rel="noopener noreferrer">Behance Help Center: cover images</a>.</li><li><a href="https://help.behance.net/hc/en-us/articles/204484614-Guide-Formatting-Images-For-Display-On-Behance" target="_blank" rel="noopener noreferrer">Behance Help Center: image formatting</a>.</li></ul>
     `,
   },
   {

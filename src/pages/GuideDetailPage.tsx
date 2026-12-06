@@ -103,12 +103,12 @@ export const GuideDetailPage: React.FC = () => {
         isDark ? "bg-[#0a0a0c]/85 border-white/10" : "bg-white/85 border-zinc-200"
       }`}>
         <div className="max-w-4xl mx-auto px-4 h-16 flex items-center justify-between">
-          <div
-            onClick={() => navigate("/guides")}
+          <Link
+            to="/guides"
             className="flex items-center gap-2 cursor-pointer group text-xs font-bold opacity-75 hover:opacity-100"
           >
             <span>{t("guides.allGuides")}</span>
-          </div>
+          </Link>
 
           <div className="flex items-center gap-3">
             <button
@@ -153,9 +153,9 @@ export const GuideDetailPage: React.FC = () => {
       <div className="max-w-3xl mx-auto px-4 pt-10 pb-6 space-y-4">
         {/* BREADCRUMBS */}
         <nav className="flex items-center gap-2 text-[11px] opacity-50 font-bold uppercase tracking-wider">
-          <span onClick={() => navigate("/")} className="hover:underline cursor-pointer">{t("guides.breadcrumbsHome")}</span>
+          <Link to="/" className="hover:underline">{t("guides.breadcrumbsHome")}</Link>
           <span>/</span>
-          <span onClick={() => navigate("/guides")} className="hover:underline cursor-pointer">{t("guides.breadcrumbsGuides")}</span>
+          <Link to="/guides" className="hover:underline">{t("guides.breadcrumbsGuides")}</Link>
           <span>/</span>
           <span className="text-behance-blue truncate max-w-[200px]">{article.categoryLabel}</span>
         </nav>
@@ -182,8 +182,11 @@ export const GuideDetailPage: React.FC = () => {
             </div>
           </div>
 
-          <div className="flex items-center gap-4 opacity-60 font-mono text-[11px]">
-            <span>📅 {article.publishedAt}</span>
+          <div className="flex flex-wrap items-center gap-4 opacity-60 font-mono text-[11px]">
+            <span>📅 <time dateTime={article.publishedAt}>{article.publishedAt}</time></span>
+            {article.updatedAt !== article.publishedAt && (
+              <span>{i18n.language.startsWith("en") ? "Updated" : "Обновлено"}: <time dateTime={article.updatedAt}>{article.updatedAt}</time></span>
+            )}
             <span>⏱ {article.readTime}</span>
           </div>
         </div>
@@ -219,7 +222,7 @@ export const GuideDetailPage: React.FC = () => {
       <article className="max-w-3xl mx-auto px-4 pb-12 prose dark:prose-invert prose-headings:font-black prose-headings:tracking-tight prose-a:text-behance-blue prose-img:rounded-2xl text-sm sm:text-base leading-relaxed space-y-6">
         <div
           dangerouslySetInnerHTML={{ __html: article.contentHtml }}
-          className="space-y-5"
+          className="guide-content"
         />
 
         {/* IN-ARTICLE CTA INTERACTIVE BOX */}
@@ -240,6 +243,10 @@ export const GuideDetailPage: React.FC = () => {
           <p className="text-xs sm:text-sm opacity-75 max-w-md mx-auto leading-relaxed">
             {t("guides.checkCaseDesc")}
           </p>
+
+          <Link to="/plans" className="inline-block text-xs text-behance-blue underline underline-offset-4 dark:text-blue-300">
+            {t("plans.names.free")}: {t("plans.features.slot1")}, {t("plans.features.limit90")}
+          </Link>
 
           <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3">
             <button
