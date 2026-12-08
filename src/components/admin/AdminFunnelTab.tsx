@@ -1,4 +1,5 @@
 import { AcquisitionFunnel, type AcquisitionReport } from "./AcquisitionFunnel";
+import { CtaInteractions, type InteractionReport } from "./CtaInteractions";
 import {
   analyticsInternal,
   setAnalyticsInternal,
@@ -12,6 +13,7 @@ interface Funnel {
   stages: { name: string; users: number; conversion: number | null }[];
   paidUsers: number;
   acquisition?: AcquisitionReport;
+  interactions?: InteractionReport;
 }
 interface Operations {
   status: string;
@@ -161,6 +163,7 @@ export function AdminFunnelTab() {
         {preferenceMessage && <p role="status">{preferenceMessage}</p>}
       </div>
       {funnel && <AcquisitionFunnel report={funnel.acquisition} />}
+      {funnel && <CtaInteractions report={funnel.interactions} />}
       <details className="space-y-4">
         <summary className="cursor-pointer font-semibold">
           Отдельный срез регистраций и прежних событий

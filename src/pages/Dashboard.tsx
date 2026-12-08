@@ -1,4 +1,6 @@
 import { recordReportViewed } from "../services/productEvents";
+import { recordCtaClick } from "../services/acquisition";
+import { useLocation } from "react-router-dom";
 import React, { useState, useEffect, useCallback, useMemo, useRef, useEffectEvent, useLayoutEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { apiErrorMessage } from "../utils/apiErrorMessage";
@@ -72,6 +74,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
   initialDemo = false,
 }) => {
   const { t } = useTranslation();
+  const { pathname } = useLocation();
   const { showToast, confirm, closeConfirm } = useToast();
   const { user: accountId, profile: user, isAuthenticated, isAdmin } = useAuth();
   const refreshGeneration = useRef(0);
@@ -118,6 +121,13 @@ export const Dashboard: React.FC<DashboardProps> = ({
   const [activeFilter, setActiveFilter] = useState<"all" | "top10" | "potential" | "lost">("all");
   const [isShareCardOpen, setIsShareCardOpen] = useState(false);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
+
+  const handleNavigateAuth = () => {
+    if (isDemoMode && onNavigateAuth) {
+      void recordCtaClick(pathname, "demo_register").catch(() => undefined);
+    }
+    onNavigateAuth?.();
+  };
 
   const selectedProjectInSidebar = useMemo(() => {
     if (isDemoMode) return MOCK_DEMO_PROJECT;
@@ -431,7 +441,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
         cancelText: t("dashboard.dialogs.demoAddProjectCancel"),
         onConfirm: () => {
           if (onNavigateAuth) {
-            onNavigateAuth();
+            handleNavigateAuth();
           } else {
             onNavigatePricing();
           }
@@ -628,7 +638,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
     if (!selectedProjectId || !tagsString.trim()) return;
 
     if (isDemoMode) {
-      showToast(t("dashboard.toasts.demoCustomTagsAdded"), "success");
+      showToast(t("dashboard.demo.tagActionNotice"), "info");
       return;
     }
 
@@ -658,7 +668,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
     if (!selectedProjectId) return;
 
     if (isDemoMode) {
-      showToast(t("dashboard.toasts.demoTagAdded", { tag: tagName }), "success");
+      showToast(t("dashboard.demo.tagActionNotice"), "info");
       return;
     }
 
@@ -808,7 +818,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
         onAddNewProject={handleAddNewProjectClick}
         onTryDemo={handleTryDemo}
         onOpenProfile={() => setIsProfileModalOpen(true)}
-        onNavigateAuth={onNavigateAuth}
+        onNavigateAuth={onNavigateAuth ? handleNavigateAuth : undefined}
         onNavigatePricing={onNavigatePricing}
         onNavigateLegal={onNavigateLegal}
         onNavigateAdmin={onNavigateAdmin}
@@ -825,9 +835,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
               <span>{t("dashboard.demo.bannerText")}</span>
             </div>
             <button
-              onClick={() => {
-                if (onNavigateAuth) onNavigateAuth();
-              }}
+              onClick={handleNavigateAuth}
               type="button"
               className="px-4 py-1.5 rounded-xl bg-white text-behance-blue font-black uppercase text-[11px] shadow-sm hover:scale-105 transition-all cursor-pointer shrink-0"
             >
@@ -862,6 +870,20 @@ export const Dashboard: React.FC<DashboardProps> = ({
             selectedProjectId &&
             projectData && (
               <div className="max-w-7xl mx-auto space-y-6 md:space-y-8 animate-in fade-in duration-300">
+                {isDemoMode && (
+                  <section className="p-4 rounded-2xl border border-behance-blue/20 bg-behance-blue/5 text-xs leading-relaxed">
+                    <p>{t("dashboard.demo.sampleNotice")}</p>
+                    <details className="mt-2">
+                      <summary className="cursor-pointer font-bold">{t("common.rankMethod.title")}</summary>
+                      <p className="mt-3">{t("common.rankMethod.scope")}</p>
+                      <ul className="mt-2 space-y-1 list-disc pl-4">
+                        {["position", "outside", "unmeasured", "failed"].map((key) => (
+                          <li key={key}>{t(`common.rankMethod.${key}`)}</li>
+                        ))}
+                      </ul>
+                    </details>
+                  </section>
+                )}
                 {/* 1. PROJECT HEADER */}
                 <DashboardHeader
                   project={selectedProjectInSidebar ?? null}

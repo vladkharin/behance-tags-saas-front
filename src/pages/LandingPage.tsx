@@ -1,9 +1,10 @@
 import React, { useState } from "react";
 import "../styles/landing-polish.css";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "../context/ThemeContextInstance";
 import { GUIDES_ARTICLES } from "../data/guidesData";
+import { recordCtaClick } from "../services/acquisition";
 
 interface LandingPageProps {
   onNavigateAuth: (mode?: "login" | "register") => void;
@@ -19,11 +20,22 @@ export const LandingPage: React.FC<LandingPageProps> = ({
   onNavigateLegal,
 }) => {
   const { t, i18n } = useTranslation();
+  const { pathname } = useLocation();
   const { theme, toggleTheme } = useTheme();
   const isDark = theme === "dark";
 
   const [menuOpen, setMenuOpen] = useState(false);
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
+
+  const handleRegisterClick = () => {
+    void recordCtaClick(pathname, "landing_register").catch(() => undefined);
+    onNavigateAuth("register");
+  };
+
+  const handleDemoClick = () => {
+    void recordCtaClick(pathname, "landing_demo").catch(() => undefined);
+    onTryDemo();
+  };
 
   const toggleLanguage = () => {
     const nextLang = i18n.language === "ru" ? "en" : "ru";
@@ -150,7 +162,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
 
             {/* START FREE CTA */}
             <button
-              onClick={() => onNavigateAuth("register")}
+              onClick={handleRegisterClick}
               type="button"
               className="br-header-start px-4 py-2 rounded-xl bg-behance-blue hover:bg-behance-darkBlue text-white text-xs font-black uppercase tracking-wider transition-all shadow-sm shadow-blue-500/25 hover:scale-[1.02] active:scale-95 cursor-pointer"
             >
@@ -185,7 +197,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           {/* DUAL CTA BUTTONS */}
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3.5 pt-4">
             <button
-              onClick={() => onNavigateAuth("register")}
+              onClick={handleRegisterClick}
               type="button"
               className="w-full sm:w-auto px-8 py-4 rounded-2xl bg-behance-blue hover:bg-behance-darkBlue text-white text-sm font-black uppercase tracking-wider transition-all shadow-lg shadow-blue-500/30 hover:scale-[1.02] active:scale-95 cursor-pointer"
             >
@@ -193,7 +205,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             </button>
 
             <button
-              onClick={onTryDemo}
+              onClick={handleDemoClick}
               type="button"
               className="w-full sm:w-auto px-7 py-4 rounded-2xl bg-zinc-200/80 dark:bg-white/10 hover:bg-zinc-300 dark:hover:bg-white/20 text-xs sm:text-sm font-bold transition-all hover:scale-[1.02] active:scale-95 cursor-pointer flex items-center justify-center gap-2 border border-zinc-300 dark:border-white/10"
             >
@@ -267,7 +279,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
 
               <div className="text-center pt-2">
                 <button
-                  onClick={onTryDemo}
+                  onClick={handleDemoClick}
                   type="button"
                   className="text-xs font-bold text-behance-blue hover:underline cursor-pointer"
                 >
@@ -589,7 +601,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           </p>
           <div className="pt-2">
             <button
-              onClick={() => onNavigateAuth("register")}
+              onClick={handleRegisterClick}
               type="button"
               className="px-9 py-4 rounded-2xl bg-behance-blue hover:bg-behance-darkBlue text-white text-xs sm:text-sm font-black uppercase tracking-wider transition-all shadow-xl shadow-blue-500/30 hover:scale-[1.02] active:scale-95 cursor-pointer"
             >

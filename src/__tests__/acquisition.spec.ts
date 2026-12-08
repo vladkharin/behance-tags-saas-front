@@ -201,6 +201,64 @@ describe("First-touch 30-day browser attribution", () => {
   });
 });
 
+describe("CTA observations without replacing acquisition", () => {
+  it("keeps the first landing/source and records clicks separately from visits", async () => {
+    const service = await documentAt(
+      "/guides/test?utm_source=private-campaign",
+      "https://www.google.com/search?q=private-query",
+    );
+    const before = service.acquisition();
+    await service.recordCtaClick("/guides/test", "guide_demo");
+    await service.recordCtaClick("/guides/test", "guide_demo");
+    window.history.replaceState({}, "", "/demo");
+    await service.recordCtaClick("/demo", "demo_register");
+    expect(post).toHaveBeenCalledTimes(2);
+    expect(post).toHaveBeenLastCalledWith("/events/cta", {
+      visitorId: before.visitorId,
+      path: "/demo",
+      cta: "demo_register",
+      source: "campaign",
+      landingPath: "/guides/test",
+      internal: false,
+    });
+    expect(service.acquisition()).toEqual(before);
+    expect(post.mock.calls.every(([path]) => path === "/events/cta")).toBe(true);
+    expect(JSON.stringify(post.mock.calls)).not.toMatch(/private-campaign|private-query/);
+  });
+
+  it("ignores mismatched placements and private paths without transmitting them", async () => {
+    const service = await documentAt("/");
+    await service.recordCtaClick("/admin", "landing_register");
+    await service.recordCtaClick("/guides/test?email=private", "guide_register");
+    await service.recordCtaClick("/demo", "landing_register");
+    await service.recordCtaClick("/", "guide_demo");
+    expect(post).not.toHaveBeenCalled();
+    expect(localStorage.getItem("beranked:acquisition:v2")).toBeNull();
+  });
+
+  it("retries a failed observation and never rejects navigation callers", async () => {
+    const service = await documentAt("/");
+    post.mockRejectedValueOnce(new Error("blocked"));
+    await expect(service.recordCtaClick("/", "landing_register")).resolves.toBeUndefined();
+    await service.recordCtaClick("/", "landing_register");
+    await service.recordCtaClick("/", "landing_register");
+    expect(post).toHaveBeenCalledTimes(2);
+    storageWith({ getItem: () => { throw new Error("denied"); } });
+    await expect(service.recordCtaClick("/", "landing_demo")).resolves.toBeUndefined();
+  });
+
+  it("excludes authenticated visits but still marks explicit internal QA clicks", async () => {
+    localStorage.setItem("token", "private-token");
+    const service = await documentAt("/demo");
+    await service.recordCtaClick("/demo", "demo_register");
+    expect(post).not.toHaveBeenCalled();
+    const qa = await documentAt("/demo?beranked_qa=1");
+    await qa.recordCtaClick("/demo", "demo_register");
+    expect(post).toHaveBeenCalledWith("/events/cta", expect.objectContaining({ internal: true }));
+    expect(JSON.stringify(post.mock.calls)).not.toContain("private-token");
+  });
+});
+
 it("does not block registration when crypto and storage are unavailable", async () => {
   await documentAt("/auth");
   storageWith({
