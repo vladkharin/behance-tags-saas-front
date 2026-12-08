@@ -42,8 +42,11 @@ api.interceptors.response.use(
   (error) => {
     const failedToken = error.config?.headers?.Authorization;
     const currentToken = localStorage.getItem("token");
-    if (error.response && error.response.status === 401 &&
-        (!failedToken || failedToken === `Bearer ${currentToken}`)) {
+    // A late guest request must not log out a newer authenticated session.
+    const belongsToCurrentSession = failedToken
+      ? failedToken === `Bearer ${currentToken}`
+      : !currentToken;
+    if (error.response && error.response.status === 401 && belongsToCurrentSession) {
       localStorage.removeItem("token");
       localStorage.removeItem("userId");
       localStorage.removeItem("userEmail");

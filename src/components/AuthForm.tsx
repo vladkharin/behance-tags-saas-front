@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { useToast } from "../context/ToastContext";
 import { fireConfetti } from "../utils/confetti";
 import type { AuthCredentials } from "../types/auth.types";
+import { clearPendingProject, isPendingProjectPersisted, readPendingProject } from "../services/pendingProject";
 
 interface AuthFormProps {
   initialMode?: "login" | "register";
@@ -27,6 +28,9 @@ export const AuthForm: React.FC<AuthFormProps> = ({ onNavigatePrivacy, onNavigat
   const [isAgreed, setIsAgreed] = useState(false);
   const [countdown, setCountdown] = useState(60);
   const [isResending, setIsResending] = useState(false);
+  const [, refreshPendingSummary] = useState(0);
+  const pendingDraft = readPendingProject();
+  const guestDraft = pendingDraft?.accountId === null ? pendingDraft : null;
 
   const otpInputRef = useRef<HTMLInputElement>(null);
   const isDark = theme === "dark";
@@ -83,6 +87,10 @@ export const AuthForm: React.FC<AuthFormProps> = ({ onNavigatePrivacy, onNavigat
         }
       }
     } catch (err: unknown) {
+      if (err instanceof DOMException && err.name === "AbortError") {
+        setError(t("auth.sessionChanged"));
+        return;
+      }
       const axiosError = err as {
         response?: {
           status?: number;
@@ -129,6 +137,10 @@ export const AuthForm: React.FC<AuthFormProps> = ({ onNavigatePrivacy, onNavigat
       fireConfetti();
       showToast(t("auth.verifySuccess"), "success");
     } catch (err: unknown) {
+      if (err instanceof DOMException && err.name === "AbortError") {
+        setError(t("auth.sessionChanged"));
+        return;
+      }
       const axiosError = err as { response?: { data?: { message?: string | string[] } }; message?: string };
       const serverMessage = axiosError.response?.data?.message;
 
@@ -197,6 +209,18 @@ export const AuthForm: React.FC<AuthFormProps> = ({ onNavigatePrivacy, onNavigat
       </button>
 
       <div className="w-full max-w-[420px] bg-white dark:bg-behance-darkCard border border-behance-border dark:border-white/5 rounded-2xl p-8 shadow-[0_4px_24px_rgba(0,0,0,0.02)] dark:shadow-2xl transition-colors duration-500">
+        {guestDraft && (
+          <section className="mb-6 space-y-2 rounded-xl border border-behance-blue/20 bg-behance-blue/5 p-3 text-xs">
+            <h2 className="font-bold">{t("pendingProject.title")}</h2>
+            <p className="break-all font-mono">{guestDraft.url}</p>
+            <p className="opacity-70">{t("pendingProject.description")}</p>
+            {!isPendingProjectPersisted() && <p className="font-medium">{t("pendingProject.notPersisted")}</p>}
+            <button type="button" className="text-behance-blue underline underline-offset-4" onClick={() => {
+              clearPendingProject();
+              refreshPendingSummary((value) => value + 1);
+            }}>{t("pendingProject.clear")}</button>
+          </section>
+        )}
         {/* ========================================================= */}
         {/* 1. ЭКРАН ВВОДА КОДА ВЕРИФИКАЦИИ EMAIL (OTP)               */}
         {/* ========================================================= */}

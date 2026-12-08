@@ -1,5 +1,6 @@
 import { recordReportViewed } from "../services/productEvents";
 import { recordCtaClick } from "../services/acquisition";
+import { clearPendingProjectIfMatches, getPendingProjectForAccount, readPendingProject, type PendingProject } from "../services/pendingProject";
 import { useLocation } from "react-router-dom";
 import React, { useState, useEffect, useCallback, useMemo, useRef, useEffectEvent, useLayoutEffect } from "react";
 import { useTranslation } from "react-i18next";
@@ -54,6 +55,12 @@ const normalizePlan = (rawPlan: string | undefined | null): PlanType => {
   if (formatted.includes("DAILY") || formatted.includes("FRESH")) return "DAILY_FRESH";
   if (formatted.includes("PRO") || formatted.includes("STREAM")) return "PRO_STREAM";
   return "FREE";
+};
+
+const readAccountPendingProject = (accountId: string | null): PendingProject | null => {
+  if (!accountId || !getPendingProjectForAccount(accountId)) return null;
+  const draft = readPendingProject();
+  return draft?.accountId === accountId ? draft : null;
 };
 
 interface DashboardProps {
@@ -121,6 +128,24 @@ export const Dashboard: React.FC<DashboardProps> = ({
   const [activeFilter, setActiveFilter] = useState<"all" | "top10" | "potential" | "lost">("all");
   const [isShareCardOpen, setIsShareCardOpen] = useState(false);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
+  const [pendingProject, setPendingProject] = useState<PendingProject | null>(null);
+  const pendingProjectUrl = !initialDemo && !isDemoMode && isAuthenticated && pendingProject?.accountId === accountId
+    ? pendingProject.url
+    : null;
+
+  useEffect(() => {
+    if (initialDemo || isDemoMode || !pendingProject || pendingProject.accountId !== accountId) return;
+    const timer = setTimeout(() => {
+      setPendingProject((current) => current?.draftId === pendingProject.draftId ? null : current);
+    }, Math.max(0, pendingProject.expiresAt - Date.now()));
+    return () => clearTimeout(timer);
+  }, [initialDemo, isDemoMode, pendingProject, accountId]);
+
+  const handleClearPendingProject = () => {
+    if (initialDemo || isDemoMode || !accountId || !pendingProjectUrl || !pendingProject) return;
+    clearPendingProjectIfMatches(pendingProject.url, accountId, pendingProject.draftId);
+    setPendingProject(readAccountPendingProject(accountId));
+  };
 
   const handleNavigateAuth = () => {
     if (isDemoMode && onNavigateAuth) {
@@ -359,12 +384,15 @@ export const Dashboard: React.FC<DashboardProps> = ({
       setIsShareCardOpen(false);
       setIsProfileModalOpen(false);
       setIsMobileSidebarOpen(false);
+      setPendingProject(null);
       closeConfirm();
       if (initialDemo) {
         await handleTryDemo();
         if (mounted) setLoading(false);
         return;
       }
+
+      if (isAuthenticated) setPendingProject(readAccountPendingProject(accountId));
 
       try {
         const list = await analyticsService.getUserProjects();
@@ -393,7 +421,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
       mounted = false;
       invalidateRefresh();
     };
-  }, [initialDemo, handleTryDemo, accountId, sessionToken, invalidateRefresh, closeConfirm]);
+  }, [initialDemo, handleTryDemo, accountId, isAuthenticated, sessionToken, invalidateRefresh, closeConfirm]);
 
   // Polling loop
   useEffect(() => {
@@ -471,11 +499,16 @@ export const Dashboard: React.FC<DashboardProps> = ({
   // IMPORT CASE
   const handleImport = async (url: string, customTags?: string[]) => {
     const isCurrent = captureAction();
-    if (!isCurrent()) return;
+    if (!isCurrent() || isDemoMode) return;
+    const pendingAtStart = !initialDemo && isAuthenticated ? readAccountPendingProject(accountId) : null;
     setActionLoading(true);
     try {
       const newProj = await analyticsService.importCase(url, customTags);
       if (!isCurrent()) return;
+      if (!initialDemo && accountId) {
+        if (pendingAtStart) clearPendingProjectIfMatches(url, accountId, pendingAtStart.draftId);
+        setPendingProject(readAccountPendingProject(accountId));
+      }
       setProjects((prev) => [newProj, ...prev.filter(project => project.id !== newProj.id)]);
       setSelectedProjectId(newProj.id);
       setIsAddingNew(false);
@@ -851,20 +884,37 @@ export const Dashboard: React.FC<DashboardProps> = ({
         )}
 
         <div className="flex-1 p-4 md:p-8 lg:p-10 text-zinc-900 dark:text-zinc-100">
+          {pendingProjectUrl && !loading && !isAddingNew && projects.length > 0 && (
+            <section aria-label={t("pendingProject.offerTitle")} className="mb-6 max-w-7xl mx-auto space-y-3 rounded-2xl border border-behance-blue/20 bg-behance-blue/5 p-4 text-xs">
+              <h2 className="font-bold">{t("pendingProject.offerTitle")}</h2>
+              <p className="break-all font-mono">{pendingProjectUrl}</p>
+              <p className="opacity-70">{t("pendingProject.offerDescription")}</p>
+              <div className="flex flex-wrap gap-4">
+                <button type="button" disabled={actionLoading} onClick={handleAddNewProjectClick} className="font-bold text-behance-blue underline underline-offset-4 disabled:opacity-50">{t("pendingProject.add")}</button>
+                <button type="button" disabled={actionLoading} onClick={handleClearPendingProject} className="text-behance-blue underline underline-offset-4 disabled:opacity-50">{t("pendingProject.clear")}</button>
+              </div>
+            </section>
+          )}
           {isAddingNew && !isDemoMode ? (
             <AddProjectView
+              key={accountId || "guest"}
               hasCustomTags={planLimits.hasCustomTags}
               actionLoading={actionLoading}
               onImport={handleImport}
               onTryDemo={handleTryDemo}
               onOpenMobileMenu={() => setIsMobileSidebarOpen(true)}
               onOpenVideoTutorial={() => setIsVideoTutorialOpen(true)}
+              initialUrl={pendingProjectUrl || undefined}
+              onClearPendingProject={pendingProjectUrl ? handleClearPendingProject : undefined}
             />
           ) : !loading && !isDemoMode && projects.length === 0 ? (
             <EmptyProjectsView
+              key={accountId || "guest"}
               onAddProject={handleImport}
               onLoadDemo={handleTryDemo}
               isAdding={actionLoading}
+              initialUrl={pendingProjectUrl || undefined}
+              onClearPendingProject={pendingProjectUrl ? handleClearPendingProject : undefined}
             />
           ) : (
             selectedProjectId &&

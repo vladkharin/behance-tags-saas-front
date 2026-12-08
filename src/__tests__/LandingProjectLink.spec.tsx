@@ -1,0 +1,142 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
+import { LandingPage } from "../pages/LandingPage";
+import { ThemeProvider } from "../context/ThemeContext";
+import { ToastProvider, useToast } from "../context/ToastContext";
+import { recordCtaClick } from "../services/acquisition";
+import { clearPendingProject, readPendingProject, savePendingProject } from "../services/pendingProject";
+import { GUIDES_ARTICLES } from "../data/guidesData";
+import { i18n } from "../test/setup";
+
+vi.mock("../services/acquisition", () => ({ recordCtaClick: vi.fn() }));
+vi.mock("../services/pendingProject", async (original) => ({
+  ...await original<typeof import("../services/pendingProject")>(),
+  savePendingProject: vi.fn(),
+}));
+
+function Feedback() {
+  const { toasts } = useToast();
+  return <output aria-label="Feedback">{toasts.map(toast => toast.message).join(" ")}</output>;
+}
+
+function view() {
+  const onNavigateAuth = vi.fn();
+  const onTryDemo = vi.fn();
+  render(
+    <MemoryRouter initialEntries={["/"]}>
+      <ThemeProvider>
+        <ToastProvider>
+          <LandingPage
+            onNavigateAuth={onNavigateAuth}
+            onTryDemo={onTryDemo}
+            onNavigatePlans={vi.fn()}
+            onNavigateLegal={vi.fn()}
+          />
+          <Feedback />
+        </ToastProvider>
+      </ThemeProvider>
+    </MemoryRouter>,
+  );
+  return { onNavigateAuth, onTryDemo };
+}
+
+beforeEach(async () => {
+  vi.clearAllMocks();
+  clearPendingProject();
+  vi.mocked(recordCtaClick).mockResolvedValue(undefined);
+  vi.mocked(savePendingProject).mockReturnValue({ saved: true, persisted: true });
+  await i18n.changeLanguage("ru");
+});
+
+afterEach(async () => {
+  cleanup();
+  vi.restoreAllMocks();
+  await i18n.changeLanguage("ru");
+});
+
+describe("Landing project link handoff", () => {
+  it.each(["ru", "en"])("saves a cleaned project link before registration without waiting for analytics (%s)", async (language) => {
+    await i18n.changeLanguage(language);
+    vi.mocked(recordCtaClick).mockImplementationOnce(() => new Promise(() => undefined));
+    const { onNavigateAuth } = view();
+    const input = screen.getByLabelText(i18n.t("landing.projectLink.label"));
+    expect(input).toHaveAttribute("type", "url");
+    expect(input).toHaveAttribute("inputmode", "url");
+    // A native submit without JavaScript must not place this link in a GET query.
+    expect(input).not.toHaveAttribute("name");
+    fireEvent.change(input, { target: { value: "https://behance.net/gallery/123456789/Project?utm_source=private#section" } });
+    fireEvent.submit(input.closest("form")!);
+    expect(savePendingProject).toHaveBeenCalledWith("https://www.behance.net/gallery/123456789/Project");
+    expect(onNavigateAuth).toHaveBeenCalledWith("register");
+    expect(recordCtaClick).toHaveBeenCalledWith("/", "landing_register");
+    expect(JSON.stringify(vi.mocked(recordCtaClick).mock.calls)).not.toContain("123456789");
+  });
+
+  it.each(["", "https://behance.net/profile", "https://behance.net.evil.example/gallery/123/Project", "https://secret:password@www.behance.net/gallery/123/Project"])("blocks invalid input without saving or navigating: %s", (url) => {
+    const { onNavigateAuth } = view();
+    const input = screen.getByLabelText(i18n.t("landing.projectLink.label"));
+    fireEvent.change(input, { target: { value: url } });
+    fireEvent.submit(input.closest("form")!);
+    expect(screen.getByRole("alert")).toHaveTextContent(i18n.t("landing.projectLink.invalid"));
+    expect(input).toHaveAttribute("aria-invalid", "true");
+    expect(onNavigateAuth).not.toHaveBeenCalled();
+    expect(savePendingProject).not.toHaveBeenCalled();
+    expect(recordCtaClick).not.toHaveBeenCalled();
+  });
+
+  it.each(["landing.nav.startFree", "landing.cta.startBtn", "landing.projectLink.withoutLink"])("allows registration without a project using %s", (key) => {
+    const { onNavigateAuth } = view();
+    // Header and footer retain their existing free registration path; the
+    // explicit alternative beside the form also ignores unsubmitted input.
+    const name = key === "landing.cta.startBtn" ? /Начать бесплатно прямо сейчас/ : i18n.t(key);
+    fireEvent.click(screen.getByRole("button", { name }));
+    expect(onNavigateAuth).toHaveBeenCalledWith("register");
+    expect(savePendingProject).not.toHaveBeenCalled();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("continues with the in-memory draft and a plain notice when persistence is unavailable", () => {
+    vi.mocked(savePendingProject).mockReturnValue({ saved: true, persisted: false });
+    const { onNavigateAuth } = view();
+    const input = screen.getByLabelText(i18n.t("landing.projectLink.label"));
+    fireEvent.change(input, { target: { value: "https://www.behance.net/gallery/123456789/Project" } });
+    fireEvent.submit(input.closest("form")!);
+    expect(onNavigateAuth).toHaveBeenCalledWith("register");
+    expect(screen.getByLabelText("Feedback")).toHaveTextContent(i18n.t("pendingProject.notPersisted"));
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("clears a previously saved draft only when explicitly continuing without a link", async () => {
+    const pending = await vi.importActual<typeof import("../services/pendingProject")>("../services/pendingProject");
+    pending.savePendingProject("https://www.behance.net/gallery/123456789/Project");
+    expect(readPendingProject()?.url).toBe("https://www.behance.net/gallery/123456789/Project");
+    const { onNavigateAuth } = view();
+    fireEvent.click(screen.getByRole("button", { name: i18n.t("landing.nav.startFree") }));
+    expect(readPendingProject()?.url).toBe("https://www.behance.net/gallery/123456789/Project");
+    fireEvent.click(screen.getByRole("button", { name: i18n.t("landing.projectLink.withoutLink") }));
+    expect(onNavigateAuth).toHaveBeenCalledWith("register");
+    expect(readPendingProject()).toBeNull();
+  });
+
+  it("keeps demo navigation available without a project link", () => {
+    const { onTryDemo } = view();
+    fireEvent.click(screen.getAllByRole("button", { name: i18n.t("landing.hero.viewDemoBtn") })[0]);
+    expect(onTryDemo).toHaveBeenCalledOnce();
+    expect(savePendingProject).not.toHaveBeenCalled();
+  });
+});
+
+describe("Latest homepage guides", () => {
+  it("shows the newest article first, retains three cards and never reorders the source array", () => {
+    const before = GUIDES_ARTICLES.map(article => article.slug);
+    view();
+    const section = screen.getByRole("heading", { name: i18n.t("landing.guides.title") }).closest("section")!;
+    const links = within(section).getAllByRole("link").filter(link => link.getAttribute("href")?.startsWith("/guides/"));
+    expect(links).toHaveLength(3);
+    expect(links[0]).toHaveAttribute("href", "/guides/statistika-behance-i-pozicii-po-tegam");
+    const expected = [...GUIDES_ARTICLES].sort((a, b) => b.publishedAt.localeCompare(a.publishedAt)).slice(0, 3);
+    expect(links.map(link => link.getAttribute("href"))).toEqual(expected.map(article => `/guides/${article.slug}`));
+    expect(GUIDES_ARTICLES.map(article => article.slug)).toEqual(before);
+  });
+});

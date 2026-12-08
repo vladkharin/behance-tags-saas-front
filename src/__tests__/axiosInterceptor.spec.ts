@@ -45,6 +45,7 @@ describe("Axios API Client & Interceptors", () => {
     const interceptor = (api.interceptors.response as unknown as { handlers: { fulfilled: (config: { headers: Record<string, string> }) => Promise<{ headers: Record<string, string> }>; rejected: (error: unknown) => Promise<never> }[] }).handlers[0];
     const error = {
       response: { status: 401 },
+      config: { headers: { Authorization: "Bearer expired-token" } },
     };
 
     await expect(interceptor.rejected(error)).rejects.toEqual(error);

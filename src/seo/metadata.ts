@@ -101,6 +101,7 @@ export function getSitemapEntries(): SitemapEntry[] {
   return [
     ...Object.keys(STATIC_PAGES).map(path => ({
       path,
+      ...(path === "/" ? { lastmod: "2026-12-08" } : {}),
       ...(path === "/guides" ? { lastmod: GUIDES_ARTICLES.reduce((latest, article) => article.updatedAt > latest ? article.updatedAt : latest, "") } : {}),
     })),
     ...NICHE_TAGS_DATA.map(niche => ({ path: `/tags/${niche.slug}` })),
