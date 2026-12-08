@@ -1,4 +1,9 @@
-import { useCallback, useEffect, useState } from "react";
+import { AcquisitionFunnel, type AcquisitionReport } from "./AcquisitionFunnel";
+import {
+  analyticsInternal,
+  setAnalyticsInternal,
+} from "../../services/acquisition";
+import { useCallback, useEffect, useRef, useState } from "react";
 import api from "../../api/axios";
 interface Funnel {
   traffic: { source: string; sessions: number }[];
@@ -6,6 +11,7 @@ interface Funnel {
   trackingSince: string | null;
   stages: { name: string; users: number; conversion: number | null }[];
   paidUsers: number;
+  acquisition?: AcquisitionReport;
 }
 interface Operations {
   status: string;
@@ -29,18 +35,35 @@ const labels: Record<string, string> = {
   SCAN_COMPLETED: "Получили результат сканирования",
   REPORT_VIEWED: "Открыли готовый отчёт",
 };
+function currentToken(): string | null {
+  try {
+    return localStorage.getItem("token");
+  } catch {
+    return null;
+  }
+}
 export function AdminFunnelTab() {
   const [funnel, setFunnel] = useState<Funnel | null>(null);
   const [operations, setOperations] = useState<Operations | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const generation = useRef(0);
+  const [excluded, setExcluded] = useState(analyticsInternal);
+  const [preferenceBusy, setPreferenceBusy] = useState(false);
+  const [preferenceMessage, setPreferenceMessage] = useState("");
+  const [failedPreference, setFailedPreference] = useState<boolean | null>(
+    null,
+  );
   const load = useCallback(async () => {
+    const request = ++generation.current;
+    const token = currentToken();
     setLoading(true);
     setError("");
     const results = await Promise.allSettled([
       api.get<Funnel>("/admin/funnel"),
       api.get<Operations>("/admin/operations"),
     ]);
+    if (request !== generation.current || token !== currentToken()) return;
     if (results[0].status === "fulfilled") setFunnel(results[0].value.data);
     if (results[1].status === "fulfilled") setOperations(results[1].value.data);
     if (results.some((r) => r.status === "rejected"))
@@ -49,11 +72,43 @@ export function AdminFunnelTab() {
       );
     setLoading(false);
   }, []);
+  const invalidate = useCallback(() => {
+    ++generation.current;
+  }, []);
+  const changePreference = async (value: boolean) => {
+    setPreferenceBusy(true);
+    setFailedPreference(null);
+    setExcluded(value);
+    try {
+      await setAnalyticsInternal(value);
+      setPreferenceMessage(
+        value
+          ? "Этот браузер исключён. Его текущий идентификатор помечен внутренним на сервере."
+          : "Для будущих посещений будет создан новый идентификатор. Старые внутренние посещения останутся исключёнными.",
+      );
+      await load();
+    } catch {
+      setFailedPreference(value);
+      setPreferenceMessage(
+        value
+          ? "Локальное исключение включено, но настройка сохранена не полностью. Повторите отправку, чтобы подтвердить исключение на сервере и сохранить его в браузере."
+          : "Измерение включено только в текущей вкладке: настройку не удалось сохранить в браузере. Остальные вкладки могут оставаться исключёнными.",
+      );
+    } finally {
+      setPreferenceBusy(false);
+    }
+  };
+  useEffect(() => {
+    const syncPreference = () => setExcluded(analyticsInternal());
+    window.addEventListener("storage", syncPreference);
+    return () => window.removeEventListener("storage", syncPreference);
+  }, []);
   useEffect(() => {
     // Fetch on tab entry; the same callback also supports explicit refresh.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     void load();
-  }, [load]);
+    return invalidate;
+  }, [load, invalidate]);
   return (
     <section className="space-y-6 text-zinc-900 dark:text-white">
       <div className="flex flex-wrap justify-between gap-4">
@@ -72,80 +127,126 @@ export function AdminFunnelTab() {
           {error}
         </p>
       )}
-      <p className="text-sm text-zinc-500">
-        Новые аккаунты за последние 30 дней. Каждый следующий этап требует
-        предыдущего. Администраторы и технические проверки исключены. Оплаты
-        считаются отдельно: оплатить можно до первого отчёта.
-      </p>
-      {funnel && (
-        <>
-          <div className="rounded-2xl border border-zinc-300 dark:border-zinc-700 p-5">
-            <h2 className="font-bold">
-              Входы на публичные страницы за 30 дней
-            </h2>
-            <p className="text-sm text-zinc-500">
-              Сессии браузера, без авторизованных посетителей. Это отдельная
-              метрика, а не процент от регистраций; блокировщики и боты могут
-              влиять на данные.
+      <div className="rounded-2xl border border-zinc-300 dark:border-zinc-700 p-4 text-sm space-y-2">
+        <h2 className="font-semibold">Внутренние проверки этого браузера</h2>
+        <p>
+          {excluded
+            ? "Локальное исключение этого браузера включено."
+            : "Посещения этого браузера могут учитываться. Исключите его перед внутренней проверкой сайта."}
+        </p>
+        <button
+          type="button"
+          disabled={preferenceBusy}
+          onClick={() => void changePreference(!excluded)}
+          className="rounded-xl bg-zinc-200 dark:bg-zinc-800 px-3 py-2 disabled:opacity-50"
+        >
+          {preferenceBusy
+            ? "Сохранение…"
+            : excluded
+              ? "Включить для будущих посещений"
+              : "Исключить этот браузер"}
+        </button>
+        {failedPreference !== null && (
+          <button
+            type="button"
+            disabled={preferenceBusy}
+            onClick={() => void changePreference(failedPreference)}
+            className="ml-2 underline"
+          >
+            {failedPreference
+              ? "Повторить отправку исключения"
+              : "Повторить сохранение настройки"}
+          </button>
+        )}
+        {preferenceMessage && <p role="status">{preferenceMessage}</p>}
+      </div>
+      {funnel && <AcquisitionFunnel report={funnel.acquisition} />}
+      <details className="space-y-4">
+        <summary className="cursor-pointer font-semibold">
+          Отдельный срез регистраций и прежних событий
+        </summary>
+        <p className="text-sm text-zinc-500">
+          Новые аккаунты за последние 30 дней. Каждый следующий этап требует
+          предыдущего. Известные администраторы и отмеченные внутренние проверки
+          исключены. Оплаты считаются отдельно: оплатить можно до первого
+          отчёта.
+        </p>
+        {funnel && (
+          <>
+            <div className="rounded-2xl border border-zinc-300 dark:border-zinc-700 p-5">
+              <h2 className="font-bold">
+                Отдельный срез идентификаторов посещений
+              </h2>
+              <p className="text-sm text-zinc-500">
+                Прежние события и идентификаторы разной длительности. Это не
+                число людей или единая метрика сессий; этот срез нельзя
+                сопоставлять со сквозной воронкой выше. Исторические категории
+                источников не пересчитаны.
+              </p>
+              <ul>
+                {funnel.traffic.length ? (
+                  funnel.traffic.map((item) => (
+                    <li key={item.source}>
+                      {(
+                        {
+                          direct: "Прямой / источник не передан",
+                          google: "Google",
+                          yandex: "Яндекс",
+                          referral: "Другие сайты",
+                          campaign: "Кампании",
+                        } as Record<string, string>
+                      )[item.source] || item.source}
+                      : {item.sessions}
+                    </li>
+                  ))
+                ) : (
+                  <li>Пока нет данных</li>
+                )}
+              </ul>
+            </div>
+            <p className="text-sm">
+              Сбор событий:{" "}
+              {funnel.trackingSince
+                ? new Date(funnel.trackingSince).toLocaleString("ru-RU")
+                : "ещё нет событий"}
+              . Исторические просмотры не восстановлены.
             </p>
-            <ul>
-              {funnel.traffic.length ? (
-                funnel.traffic.map((item) => (
-                  <li key={item.source}>
-                    {(
-                      {
-                        direct: "Прямой / источник не передан",
-                        google: "Google",
-                        yandex: "Яндекс",
-                        referral: "Другие сайты",
-                      } as Record<string, string>
-                    )[item.source] || item.source}
-                    : {item.sessions}
-                  </li>
-                ))
-              ) : (
-                <li>Пока нет данных</li>
-              )}
-            </ul>
-          </div>
-          <p className="text-sm">
-            Сбор событий:{" "}
-            {funnel.trackingSince
-              ? new Date(funnel.trackingSince).toLocaleString("ru-RU")
-              : "ещё нет событий"}
-            . Исторические просмотры не восстановлены.
-          </p>
-          <div className="overflow-x-auto rounded-2xl border border-zinc-300 dark:border-zinc-700">
-            <table className="w-full text-left text-sm">
-              <thead>
-                <tr>
-                  <th className="p-4">Этап</th>
-                  <th className="p-4">Пользователи</th>
-                  <th className="p-4">От регистраций</th>
-                </tr>
-              </thead>
-              <tbody>
-                {funnel.stages.map((stage) => (
-                  <tr
-                    key={stage.name}
-                    className="border-t border-zinc-200 dark:border-zinc-800"
-                  >
-                    <td className="p-4">{labels[stage.name] || stage.name}</td>
-                    <td className="p-4">{stage.users}</td>
-                    <td className="p-4">
-                      {stage.conversion === null ? "—" : `${stage.conversion}%`}
-                    </td>
+            <div className="overflow-x-auto rounded-2xl border border-zinc-300 dark:border-zinc-700">
+              <table className="w-full text-left text-sm">
+                <thead>
+                  <tr>
+                    <th className="p-4">Этап</th>
+                    <th className="p-4">Пользователи</th>
+                    <th className="p-4">От регистраций</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <p>
-            Пользователи этой группы с успешной оплатой:{" "}
-            <strong>{funnel.paidUsers}</strong>.
-          </p>
-        </>
-      )}
+                </thead>
+                <tbody>
+                  {funnel.stages.map((stage) => (
+                    <tr
+                      key={stage.name}
+                      className="border-t border-zinc-200 dark:border-zinc-800"
+                    >
+                      <td className="p-4">
+                        {labels[stage.name] || stage.name}
+                      </td>
+                      <td className="p-4">{stage.users}</td>
+                      <td className="p-4">
+                        {stage.conversion === null
+                          ? "—"
+                          : `${stage.conversion}%`}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <p>
+              Пользователи этой группы с успешной оплатой:{" "}
+              <strong>{funnel.paidUsers}</strong>.
+            </p>
+          </>
+        )}
+      </details>
       {operations && (
         <div className="grid gap-4 md:grid-cols-3">
           <article className="rounded-2xl border border-zinc-300 dark:border-zinc-700 p-5">

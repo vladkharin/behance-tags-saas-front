@@ -1,55 +1,216 @@
 import api from "../api/axios";
-export function acquisition(): {
-  visitorId?: string;
-  acquisitionSource?: string;
-} {
+import {
+  classifyAcquisition,
+  publicAcquisitionPath,
+  type AcquisitionSource,
+} from "./sourceAttribution";
+
+const STORAGE_KEY = "beranked:acquisition:v2";
+const INTERNAL_KEY = "beranked:analytics-excluded";
+const TTL = 30 * 86400000;
+interface FirstTouch {
+  version: 2;
+  visitorId: string;
+  source: AcquisitionSource;
+  landingPath: string;
+  createdAt: number;
+  expiresAt: number;
+}
+let documentTouch: FirstTouch | undefined;
+let capturedDocument = false;
+let memoryInternal = false;
+let memoryPreferenceOnly = false;
+let memoryTouchOnly = false;
+let ignoreSharedTouch = false;
+let qaApplied = false;
+const sent = new Set<string>();
+const sources = ["direct", "google", "yandex", "referral", "campaign"];
+
+function validTouch(value: unknown): value is FirstTouch {
+  if (!value || typeof value !== "object") return false;
+  const item = value as Partial<FirstTouch>;
+  return (
+    item.version === 2 &&
+    typeof item.visitorId === "string" &&
+    /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+      item.visitorId,
+    ) &&
+    typeof item.source === "string" &&
+    sources.includes(item.source) &&
+    typeof item.landingPath === "string" &&
+    !!publicAcquisitionPath(item.landingPath) &&
+    typeof item.createdAt === "number" &&
+    typeof item.expiresAt === "number" &&
+    item.expiresAt === item.createdAt + TTL &&
+    item.expiresAt > Date.now() &&
+    item.expiresAt <= Date.now() + TTL
+  );
+}
+
+export function analyticsInternal(): boolean {
   try {
-    let visitorId = sessionStorage.getItem("beranked:visitor");
-    if (!visitorId) {
-      visitorId = crypto.randomUUID();
-      sessionStorage.setItem("beranked:visitor", visitorId);
+    if (!qaApplied) {
+      qaApplied = true;
+      if (
+        new URL(window.location.href).searchParams.get("beranked_qa") === "1"
+      ) {
+        memoryInternal = true;
+        try {
+          localStorage.setItem(INTERNAL_KEY, "1");
+        } catch {
+          memoryPreferenceOnly = true;
+        }
+      }
     }
-    let source = sessionStorage.getItem("beranked:source");
-    if (!source) {
-      const host = document.referrer ? new URL(document.referrer).hostname : "";
-      source = /(^|\.)google\.[a-z.]+$/.test(host)
-        ? "google"
-        : /(^|\.)yandex\.(ru|com|by|kz|uz)$/.test(host) || host === "ya.ru"
-          ? "yandex"
-          : host && host !== location.hostname
-            ? "referral"
-            : "direct";
-      sessionStorage.setItem("beranked:source", source);
-    }
-    return { visitorId, acquisitionSource: source };
+    if (memoryPreferenceOnly) return memoryInternal;
+    // Another tab can change this browser preference; the module cache is not authoritative.
+    memoryInternal = localStorage.getItem(INTERNAL_KEY) === "1";
+    return memoryInternal;
   } catch {
-    return {};
+    return memoryInternal;
   }
 }
-const sent = new Set<string>();
-export async function recordVisit(path: string) {
+
+function firstTouch(): FirstTouch | undefined {
+  if (typeof window === "undefined") return undefined;
+  if (!ignoreSharedTouch) {
+    try {
+      const stored: unknown = JSON.parse(
+        localStorage.getItem(STORAGE_KEY) || "null",
+      );
+      if (validTouch(stored)) {
+        documentTouch = stored;
+        capturedDocument = true;
+        memoryTouchOnly = false;
+        return stored;
+      }
+      if (memoryTouchOnly && documentTouch && validTouch(documentTouch))
+        return documentTouch;
+    } catch {
+      if (documentTouch && validTouch(documentTouch)) return documentTouch;
+    }
+  } else if (documentTouch && validTouch(documentTouch)) return documentTouch;
+  const landingPath = publicAcquisitionPath(window.location.pathname);
+  if (!landingPath && !analyticsInternal()) return undefined;
   try {
-    if (
-      !/^\/(?:tags(?:\/[a-z0-9-]+)?|guides(?:\/[a-z0-9-]+)?|plans|help|demo|auth)?$/.test(
-        path,
-      ) ||
-      localStorage.getItem("token") ||
-      document.visibilityState !== "visible"
-    )
-      return;
-    const data = acquisition();
-    if (!data.visitorId || sent.has(path)) return;
-    sent.add(path);
+    const now = Date.now();
+    const touch: FirstTouch = {
+      version: 2,
+      visitorId: crypto.randomUUID(),
+      // An expired, long-open SPA must not reuse its old document referrer.
+      source: capturedDocument
+        ? "direct"
+        : classifyAcquisition(window.location.href, document.referrer),
+      landingPath: landingPath || "/",
+      createdAt: now,
+      expiresAt: now + TTL,
+    };
+    capturedDocument = true;
+    documentTouch = touch;
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(touch));
+      memoryTouchOnly = false;
+      ignoreSharedTouch = false;
+    } catch {
+      memoryTouchOnly = true;
+    }
+    return touch;
+  } catch {
+    return undefined;
+  }
+}
+
+/** Registration fallback: server distinguishes this from an observed visit. */
+export function acquisition(): {
+  visitorId?: string;
+  acquisitionSource?: AcquisitionSource;
+  acquisitionLandingPath?: string;
+  analyticsInternal?: boolean;
+} {
+  const internal = analyticsInternal();
+  const touch = firstTouch();
+  return touch
+    ? {
+        visitorId: touch.visitorId,
+        acquisitionSource: touch.source,
+        acquisitionLandingPath: touch.landingPath,
+        analyticsInternal: internal,
+      }
+    : internal
+      ? { analyticsInternal: true }
+      : {};
+}
+
+export async function recordVisit(path: string): Promise<void> {
+  try {
+    if (!publicAcquisitionPath(path)) return;
+    const internal = analyticsInternal();
+    if (!internal && localStorage.getItem("token")) return;
+    // Capture an anonymous document entry even if reporting waits for visibility.
+    const touch = firstTouch();
+    if (!touch || document.visibilityState !== "visible") return;
+    const key = `${touch.visitorId}:${path}:${internal}`;
+    if (sent.has(key)) return;
+    sent.add(key);
     try {
       await api.post("/events/visit", {
-        visitorId: data.visitorId,
+        visitorId: touch.visitorId,
         path,
-        source: data.acquisitionSource,
+        source: touch.source,
+        landingPath: touch.landingPath,
+        internal,
       });
     } catch {
-      sent.delete(path);
+      sent.delete(key);
     }
   } catch {
-    /* Storage restrictions must not affect navigation. */
+    /* Navigation must never depend on analytics. */
   }
+}
+
+export async function setAnalyticsInternal(internal: boolean): Promise<void> {
+  memoryInternal = internal;
+  qaApplied = true;
+  let storageFailed = false;
+  try {
+    if (internal) localStorage.setItem(INTERNAL_KEY, "1");
+    else {
+      localStorage.removeItem(INTERNAL_KEY);
+      // Server exclusions are sticky for an old visitor. Opt-in starts a new ID.
+      localStorage.removeItem(STORAGE_KEY);
+    }
+    memoryPreferenceOnly = false;
+  } catch {
+    memoryPreferenceOnly = true;
+    storageFailed = true;
+  }
+  if (!internal) {
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.delete("beranked_qa");
+      window.history.replaceState(window.history.state, "", url);
+    } catch {
+      /* The preference still applies inside this document. */
+    }
+  }
+  if (internal) {
+    const touch = firstTouch();
+    if (!touch) throw new Error("Browser analytics identifier is unavailable");
+    // Explicit exclusion must also reach the server for an authenticated admin.
+    await api.post("/events/visit", {
+      visitorId: touch.visitorId,
+      path: touch.landingPath,
+      source: touch.source,
+      landingPath: touch.landingPath,
+      internal: true,
+    });
+  } else {
+    documentTouch = undefined;
+    capturedDocument = true;
+    memoryTouchOnly = false;
+    ignoreSharedTouch = storageFailed;
+    sent.clear();
+  }
+  if (storageFailed)
+    throw new Error("Browser preference could not be persisted");
 }

@@ -1,0 +1,84 @@
+export type AcquisitionSource =
+  | "direct"
+  | "google"
+  | "yandex"
+  | "referral"
+  | "campaign";
+export const PUBLIC_ACQUISITION_PATH =
+  /^\/(?:tags(?:\/[a-z0-9-]+)?|guides(?:\/[a-z0-9-]+)?|plans|help|demo|auth)?$/;
+
+export function publicAcquisitionPath(path: string): string | undefined {
+  return path.length <= 200 && PUBLIC_ACQUISITION_PATH.test(path)
+    ? path
+    : undefined;
+}
+
+// Only search hosts qualify. Service subdomains (mail, Search Console,
+// Webmaster, accounts, Metrika, etc.) deliberately remain referrals.
+const GOOGLE_DOMAINS = new Set([
+  "google.com",
+  "google.ru",
+  "google.co.uk",
+  "google.com.ua",
+  "google.de",
+  "google.fr",
+  "google.es",
+  "google.it",
+  "google.nl",
+  "google.pl",
+  "google.ca",
+  "google.com.au",
+  "google.co.jp",
+  "google.com.br",
+  "google.com.tr",
+  "google.co.in",
+  "google.kz",
+]);
+const YANDEX_DOMAINS = new Set([
+  "yandex.ru",
+  "yandex.com",
+  "yandex.by",
+  "yandex.kz",
+  "yandex.uz",
+  "ya.ru",
+]);
+
+export function classifyAcquisition(
+  entryUrl: string,
+  referrer: string,
+): AcquisitionSource {
+  try {
+    const entry = new URL(entryUrl);
+    // Use only presence of campaign hints; never retain their values.
+    if (
+      [...entry.searchParams.keys()].some(
+        (key) =>
+          /^utm_/i.test(key) ||
+          ["gclid", "dclid", "yclid", "msclkid"].includes(key.toLowerCase()),
+      )
+    )
+      return "campaign";
+    if (!referrer) return "direct";
+    const from = new URL(referrer);
+    if (!["http:", "https:"].includes(from.protocol)) return "direct";
+    if (from.hostname.toLowerCase() === entry.hostname.toLowerCase())
+      return "direct";
+    const host = from.hostname.toLowerCase().replace(/^www\./, "");
+    const path = from.pathname;
+    // A cross-origin referrer commonly contains the origin only.
+    if (
+      GOOGLE_DOMAINS.has(host) &&
+      (path === "/" || /^\/(?:search|webhp|url|imgres)(?:\/|$)/.test(path))
+    )
+      return "google";
+    if (
+      YANDEX_DOMAINS.has(host) &&
+      (path === "/" ||
+        /^\/(?:search|images\/search|video\/search)(?:\/|$)/.test(path))
+    )
+      return "yandex";
+    return "referral";
+  } catch {
+    return "direct";
+  }
+}
