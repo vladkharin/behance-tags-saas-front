@@ -1,8 +1,9 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import type { AuthCredentials, AuthResponse, UserProfile, RegisterResponse, VerifyCodeCredentials } from "../types/auth.types";
 import { authService } from "../api/auth.service";
 import api from "../api/axios";
 import { AuthContext } from "./AuthContextInstance";
+import { bindPendingProject, clearPendingProject, clearPendingProjectOnAccountChange } from "../services/pendingProject";
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [profile, setProfile] = useState<UserProfile | null>(null);
@@ -19,8 +20,28 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   });
 
   const [isLoading, setIsLoading] = useState<boolean>(false);
+  const activeSession = useRef({ user, authenticated: isAuthenticated });
+  const authGeneration = useRef(0);
+  const mounted = useRef(false);
+  const invalidateAuth = useCallback(() => { ++authGeneration.current; }, []);
+
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; invalidateAuth(); };
+  }, [invalidateAuth]);
+
+  const assertActiveAuth = (generation: number) => {
+    if (!mounted.current || generation !== authGeneration.current) throw new DOMException("Authentication attempt was superseded", "AbortError");
+  };
 
   const logout = useCallback(() => {
+    if (!mounted.current) return;
+    ++authGeneration.current;
+    // The 401 interceptor removes persisted credentials before it notifies us.
+    // Preserve a guest's link after a failed login, but clear an active account's.
+    if (activeSession.current.authenticated || activeSession.current.user) clearPendingProject();
+    else clearPendingProjectOnAccountChange(null);
+    activeSession.current = { user: null, authenticated: false };
     authService.logout();
     localStorage.removeItem("userId");
     localStorage.removeItem("token");
@@ -31,18 +52,22 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setProfile(null);
     setIsAdmin(false);
     setIsAuthenticated(false);
+    setIsLoading(false);
   }, []);
 
   // Проверка профиля и прав администратора на бэкенде
   const verifyProfile = useCallback(async () => {
+    const generation = authGeneration.current;
     const token = localStorage.getItem("token");
-    if (!token) return;
+    if (!mounted.current || !token) return;
 
     try {
       const res = await api.get<UserProfile>("/auth/me");
-      if (localStorage.getItem("token") !== token) return;
+      if (!mounted.current || generation !== authGeneration.current || localStorage.getItem("token") !== token) return;
       setProfile(res.data);
       if (res.data.id) {
+        clearPendingProjectOnAccountChange(res.data.id);
+        activeSession.current = { user: res.data.id, authenticated: true };
         setUser(res.data.id);
         localStorage.setItem("userId", res.data.id);
       }
@@ -62,6 +87,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   useEffect(() => {
     if (isAuthenticated) {
+      clearPendingProjectOnAccountChange(activeSession.current.user);
       // Refresh the persisted session on mount.
       // eslint-disable-next-line react-hooks/set-state-in-effect
       void verifyProfile();
@@ -84,10 +110,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const syncAccount = (event: StorageEvent) => {
       if (event.key !== null && event.key !== "token" && event.key !== "userId") return;
       const token = localStorage.getItem("token");
+      const nextUser = token ? localStorage.getItem("userId") : null;
+      ++authGeneration.current;
+      clearPendingProjectOnAccountChange(nextUser);
+      activeSession.current = { user: nextUser, authenticated: !!token };
       setIsAuthenticated(!!token);
-      setUser(token ? localStorage.getItem("userId") : null);
+      setUser(nextUser);
       setIsAdmin(false);
       setProfile(null);
+      setIsLoading(false);
       if (token) void verifyProfile();
     };
     window.addEventListener("storage", syncAccount);
@@ -100,6 +131,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const adminStatus = !!res.isAdmin;
 
     if (!fetchedUserId || !token) throw new Error("Некорректный ответ авторизации");
+    // Only this successful authentication response can claim an unbound draft.
+    // Existing tokens, profile refreshes and cross-tab account changes cannot.
+    bindPendingProject(fetchedUserId);
+    activeSession.current = { user: fetchedUserId, authenticated: true };
     localStorage.removeItem("userEmail");
     localStorage.removeItem("userPlan");
     setProfile(null);
@@ -119,38 +154,50 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const login = async (data: AuthCredentials) => {
+    const generation = ++authGeneration.current;
+    assertActiveAuth(generation);
     setIsLoading(true);
     try {
       const res = await authService.login(data);
+      assertActiveAuth(generation);
       handleAuthResponse(res);
       await verifyProfile();
+      assertActiveAuth(generation);
     } finally {
-      setIsLoading(false);
+      if (mounted.current && generation === authGeneration.current) setIsLoading(false);
     }
   };
 
   const register = async (data: AuthCredentials): Promise<RegisterResponse> => {
+    const generation = ++authGeneration.current;
+    assertActiveAuth(generation);
     setIsLoading(true);
     try {
       const res = await authService.register(data);
+      assertActiveAuth(generation);
       if (res.access_token) {
         handleAuthResponse(res as AuthResponse);
         await verifyProfile();
+        assertActiveAuth(generation);
       }
       return res;
     } finally {
-      setIsLoading(false);
+      if (mounted.current && generation === authGeneration.current) setIsLoading(false);
     }
   };
 
   const verifyCode = async (data: VerifyCodeCredentials) => {
+    const generation = ++authGeneration.current;
+    assertActiveAuth(generation);
     setIsLoading(true);
     try {
       const res = await authService.verifyCode(data);
+      assertActiveAuth(generation);
       handleAuthResponse(res);
       await verifyProfile();
+      assertActiveAuth(generation);
     } finally {
-      setIsLoading(false);
+      if (mounted.current && generation === authGeneration.current) setIsLoading(false);
     }
   };
 

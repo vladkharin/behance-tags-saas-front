@@ -13,6 +13,8 @@ interface AddProjectViewProps {
   onTryDemo: () => Promise<void>;
   onOpenMobileMenu: () => void;
   onOpenVideoTutorial?: () => void;
+  initialUrl?: string;
+  onClearPendingProject?: () => void;
 }
 
 export const AddProjectView: React.FC<AddProjectViewProps> = ({
@@ -22,13 +24,15 @@ export const AddProjectView: React.FC<AddProjectViewProps> = ({
   onTryDemo,
   onOpenMobileMenu,
   onOpenVideoTutorial,
+  initialUrl = "",
+  onClearPendingProject,
 }) => {
   const { t } = useTranslation();
   const { theme } = useTheme();
   const { showToast } = useToast();
   const isDark = theme === "dark";
 
-  const [urlInput, setUrlInput] = useState("");
+  const [urlInput, setUrlInput] = useState(() => initialUrl);
   const [tagsInput, setTagsInput] = useState("");
   const [showTagsInput, setShowTagsInput] = useState(false);
 
@@ -112,6 +116,7 @@ export const AddProjectView: React.FC<AddProjectViewProps> = ({
               <button
                 type="button"
                 onClick={handlePasteFromClipboard}
+                disabled={actionLoading}
                 className="text-[10px] uppercase font-bold text-behance-blue hover:underline cursor-pointer flex items-center gap-1"
               >
                 <span>📋</span>
@@ -127,6 +132,7 @@ export const AddProjectView: React.FC<AddProjectViewProps> = ({
                 placeholder="https://www.behance.net/gallery/19824219/My-Case"
                 value={urlInput}
                 onChange={(e) => setUrlInput(e.target.value)}
+                disabled={actionLoading}
                 className={`w-full rounded-xl px-4 py-3 text-xs font-medium outline-none border transition-all ${
                   isDark
                     ? "bg-black/50 border-white/10 text-white focus:border-behance-blue"
@@ -142,6 +148,18 @@ export const AddProjectView: React.FC<AddProjectViewProps> = ({
           </div>
 
           <p id="new-project-url-hint" className="text-xs opacity-60">{t("modals.addProject.urlHint")}</p>
+
+          {initialUrl && onClearPendingProject && (
+            <div className="space-y-2 text-xs">
+              <p className="opacity-70">{t("pendingProject.prefilled")}</p>
+              <button type="button" disabled={actionLoading} onClick={() => {
+                onClearPendingProject();
+                if (urlInput === initialUrl) setUrlInput("");
+              }} className="text-behance-blue underline underline-offset-4 disabled:opacity-50">
+                {t("pendingProject.clear")}
+              </button>
+            </div>
+          )}
 
           {/* CUSTOM TAGS ACCORDION */}
           {hasCustomTags && (

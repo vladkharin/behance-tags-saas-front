@@ -7,17 +7,21 @@ interface EmptyProjectsViewProps {
   onAddProject: (url: string) => void;
   onLoadDemo: () => void;
   isAdding?: boolean;
+  initialUrl?: string;
+  onClearPendingProject?: () => void;
 }
 
 export const EmptyProjectsView: React.FC<EmptyProjectsViewProps> = ({
   onAddProject,
   onLoadDemo,
   isAdding = false,
+  initialUrl = "",
+  onClearPendingProject,
 }) => {
   const { t } = useTranslation();
   const { theme } = useTheme();
   const isDark = theme === "dark";
-  const [urlInput, setUrlInput] = useState("");
+  const [urlInput, setUrlInput] = useState(() => initialUrl);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -78,6 +82,17 @@ export const EmptyProjectsView: React.FC<EmptyProjectsViewProps> = ({
             </button>
           </div>
           <p id="first-project-url-hint" className="text-xs opacity-60">{t("modals.addProject.urlHint")}</p>
+          {initialUrl && onClearPendingProject && (
+            <div className="space-y-2 text-xs">
+              <p className="opacity-70">{t("pendingProject.prefilled")}</p>
+              <button type="button" disabled={isAdding} onClick={() => {
+                onClearPendingProject();
+                if (urlInput === initialUrl) setUrlInput("");
+              }} className="text-behance-blue underline underline-offset-4 disabled:opacity-50">
+                {t("pendingProject.clear")}
+              </button>
+            </div>
+          )}
         </form>
 
         {/* OR DEMO BUTTON */}

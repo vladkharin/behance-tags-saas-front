@@ -15,6 +15,18 @@
       "failed": "A check error means no new result was obtained; it does not confirm a position beyond 100."
     }
   },
+  "pendingProject": {
+    "title": "Your project link",
+    "description": "After you verify your email, the link will appear in your dashboard. A check starts only when you choose to add the project.",
+    "clear": "Remove the saved link",
+    "offerTitle": "Your link is ready to add",
+    "offerDescription": "Open the form to review the link and add your project. Your plan limits apply.",
+    "add": "Add this project",
+    "prefilled": "This link came from the homepage. Review it before adding the project.",
+    "notice": "Your link is saved for the next step.",
+    "notPersisted": "Your link is saved only until the page is refreshed. Do not refresh the page until you finish signing in.",
+    "cancel": "Cancel"
+  },
   "sidebar": {
     "monitoredCases": "MONITORED CASES ({{current}}/{{max}})",
     "newProject": "NEW PROJECT",
@@ -437,6 +449,7 @@
     }
   },
   "auth": {
+    "sessionChanged": "Your session changed. Please sign in again.",
     "loginTitle": "Login to BeRanked",
     "registerTitle": "Create Account",
     "subtitle": "Tag analytics for creators",
@@ -516,6 +529,10 @@
         "h": "4. Conditions and retention",
         "highlight": "User personal data is stored electronically on servers located in Russia.",
         "p": "Data is processed until the account is deleted or the user submits a written request."
+      },
+      {
+        "h": "Project link draft",
+        "p": "When you continue to registration with a project link from the homepage, a draft is kept in this tab for up to 24 hours to prefill it after registration. You can remove the draft before adding the project. Saving a draft does not send the link to the server: it is sent when you add the project in your dashboard. If the draft cannot be kept for the next page load, we show a warning."
       },
       {
         "h": "Service usage events",
@@ -666,6 +683,14 @@
       "trustNote": "All you need is a public project link",
       "activeUsers": "Tag-based rank tracking",
       "badgeTop10": "↑ TOP-10 (8 tags)"
+    },
+    "projectLink": {
+      "label": "Public Behance project link",
+      "placeholder": "https://www.behance.net/gallery/123456789/Project",
+      "hint": "After registration, the link will be prefilled in your dashboard. A check starts when you add the project.",
+      "invalid": "Enter the full link to a public project: https://www.behance.net/gallery/…",
+      "optional": "No link handy? You can register and add a project later.",
+      "withoutLink": "Register without a link"
     },
     "safety": {
       "tag": "How access works",

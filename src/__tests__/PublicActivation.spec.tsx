@@ -82,7 +82,6 @@ afterEach(async () => {
 describe("Public calls to action", () => {
   it.each([
     /^Начать бесплатно$/,
-    /^Попробовать бесплатно$/,
     /Начать бесплатно прямо сейчас/,
   ])("opens registration from landing CTA %s even when measurement fails", async (name) => {
     vi.mocked(recordCtaClick).mockRejectedValueOnce(new Error("analytics blocked"));

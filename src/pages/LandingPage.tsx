@@ -5,6 +5,8 @@ import { useTranslation } from "react-i18next";
 import { useTheme } from "../context/ThemeContextInstance";
 import { GUIDES_ARTICLES } from "../data/guidesData";
 import { recordCtaClick } from "../services/acquisition";
+import { clearPendingProject, normalizeBehanceProjectUrl, savePendingProject } from "../services/pendingProject";
+import { useToast } from "../context/ToastContext";
 
 interface LandingPageProps {
   onNavigateAuth: (mode?: "login" | "register") => void;
@@ -22,10 +24,16 @@ export const LandingPage: React.FC<LandingPageProps> = ({
   const { t, i18n } = useTranslation();
   const { pathname } = useLocation();
   const { theme, toggleTheme } = useTheme();
+  const { showToast } = useToast();
   const isDark = theme === "dark";
 
   const [menuOpen, setMenuOpen] = useState(false);
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
+  const [projectUrl, setProjectUrl] = useState("");
+  const [projectUrlError, setProjectUrlError] = useState(false);
+  const featuredGuides = [...GUIDES_ARTICLES]
+    .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt))
+    .slice(0, 3);
 
   const handleRegisterClick = () => {
     void recordCtaClick(pathname, "landing_register").catch(() => undefined);
@@ -35,6 +43,31 @@ export const LandingPage: React.FC<LandingPageProps> = ({
   const handleDemoClick = () => {
     void recordCtaClick(pathname, "landing_demo").catch(() => undefined);
     onTryDemo();
+  };
+
+  const handleRegisterWithoutProject = () => {
+    clearPendingProject();
+    handleRegisterClick();
+  };
+
+  const handleProjectContinue = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const canonical = normalizeBehanceProjectUrl(projectUrl);
+    if (!canonical) {
+      setProjectUrlError(true);
+      return;
+    }
+    const result = savePendingProject(canonical);
+    if (!result.saved) {
+      setProjectUrlError(true);
+      return;
+    }
+    setProjectUrl(canonical);
+    setProjectUrlError(false);
+    if (!result.persisted) {
+      showToast(t("pendingProject.notPersisted"), "info", undefined, 8000);
+    }
+    handleRegisterClick();
   };
 
   const toggleLanguage = () => {
@@ -194,23 +227,63 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             {t("landing.hero.subtitle")}
           </p>
 
-          {/* DUAL CTA BUTTONS */}
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-3.5 pt-4">
-            <button
-              onClick={handleRegisterClick}
-              type="button"
-              className="w-full sm:w-auto px-8 py-4 rounded-2xl bg-behance-blue hover:bg-behance-darkBlue text-white text-sm font-black uppercase tracking-wider transition-all shadow-lg shadow-blue-500/30 hover:scale-[1.02] active:scale-95 cursor-pointer"
-            >
-              {t("landing.hero.startFreeBtn")}
-            </button>
-
-            <button
-              onClick={handleDemoClick}
-              type="button"
-              className="w-full sm:w-auto px-7 py-4 rounded-2xl bg-zinc-200/80 dark:bg-white/10 hover:bg-zinc-300 dark:hover:bg-white/20 text-xs sm:text-sm font-bold transition-all hover:scale-[1.02] active:scale-95 cursor-pointer flex items-center justify-center gap-2 border border-zinc-300 dark:border-white/10"
-            >
-              {t("landing.hero.viewDemoBtn")}
-            </button>
+          {/* PROJECT LINK HANDOFF: no import or scan before authentication. */}
+          <div className="w-full max-w-xl mx-auto pt-4 text-left">
+            <form onSubmit={handleProjectContinue} noValidate className="space-y-3">
+              <label htmlFor="landing-project-url" className="block text-sm font-bold">
+                {t("landing.projectLink.label")}
+              </label>
+              <input
+                id="landing-project-url"
+                type="url"
+                inputMode="url"
+                autoComplete="url"
+                autoCapitalize="none"
+                spellCheck={false}
+                required
+                maxLength={2048}
+                value={projectUrl}
+                onChange={(event) => {
+                  setProjectUrl(event.target.value);
+                  setProjectUrlError(false);
+                }}
+                placeholder={t("landing.projectLink.placeholder")}
+                aria-invalid={projectUrlError}
+                aria-describedby={`landing-project-hint${projectUrlError ? " landing-project-error" : ""}`}
+                className={`block w-full min-w-0 rounded-2xl border px-4 py-3 text-base bg-white dark:bg-[#141418] text-zinc-900 dark:text-white ${
+                  projectUrlError ? "border-red-500" : "border-zinc-300 dark:border-zinc-700"
+                }`}
+              />
+              <p id="landing-project-hint" className="text-xs leading-relaxed opacity-70">
+                {t("landing.projectLink.hint")}
+              </p>
+              {projectUrlError && (
+                <p id="landing-project-error" role="alert" className="text-xs font-medium text-red-600 dark:text-red-400">
+                  {t("landing.projectLink.invalid")}
+                </p>
+              )}
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+                <button
+                  type="submit"
+                  className="w-full sm:w-auto px-8 py-4 rounded-2xl bg-behance-blue hover:bg-behance-darkBlue text-white text-sm font-black uppercase tracking-wider transition-all shadow-lg shadow-blue-500/30 hover:scale-[1.02] active:scale-95 cursor-pointer"
+                >
+                  {t("landing.hero.startFreeBtn")}
+                </button>
+                <button
+                  onClick={handleDemoClick}
+                  type="button"
+                  className="w-full sm:w-auto px-7 py-4 rounded-2xl bg-zinc-200/80 dark:bg-white/10 hover:bg-zinc-300 dark:hover:bg-white/20 text-xs sm:text-sm font-bold transition-all hover:scale-[1.02] active:scale-95 cursor-pointer flex items-center justify-center gap-2 border border-zinc-300 dark:border-white/10"
+                >
+                  {t("landing.hero.viewDemoBtn")}
+                </button>
+              </div>
+            </form>
+            <p className="mt-3 text-xs leading-relaxed opacity-70">
+              {t("landing.projectLink.optional")}{" "}
+              <button type="button" onClick={handleRegisterWithoutProject} className="underline underline-offset-4 text-behance-blue dark:text-blue-300 cursor-pointer">
+                {t("landing.projectLink.withoutLink")}
+              </button>
+            </p>
           </div>
 
           {/* TRUST PROOF NOTE */}
@@ -500,7 +573,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {GUIDES_ARTICLES.slice(0, 3).map((article) => {
+            {featuredGuides.map((article) => {
               const lang = i18n.language === "en" ? "en" : "ru";
               const title = lang === "en" && article.titleEn ? article.titleEn : article.title;
               const excerpt = lang === "en" && article.excerptEn ? article.excerptEn : article.excerpt;
@@ -522,7 +595,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                         {categoryLabel}
                       </span>
                       <span className="opacity-40 text-[10px] font-mono">
-                        ⏱ {article.readTime}
+                        ⏱ {lang === "en" ? article.readTimeEn : article.readTime}
                       </span>
                     </div>
 

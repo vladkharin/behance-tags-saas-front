@@ -43,6 +43,7 @@ jobs:
     name: 🚀 Deploy Frontend to VPS
     needs: build-and-test
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     if: github.ref == 'refs/heads/main'
 
     steps:
@@ -60,4 +61,5 @@ jobs:
           printf '%s\n' '185.46.11.122 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFfG9qStVh5cX5Zjrt5kpcJM+mzvke1UKOKvkNVzSGpo' > "$hosts"
           ssh -i "$key" -o IdentitiesOnly=yes -o BatchMode=yes \
             -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$hosts" \
-            -o ConnectTimeout=30 vladkharin@185.46.11.122 deploy-beranked-frontend
+            -o ConnectTimeout=30 -o ServerAliveInterval=20 -o ServerAliveCountMax=3 \
+            vladkharin@185.46.11.122 deploy-beranked-frontend
