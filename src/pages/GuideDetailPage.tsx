@@ -5,15 +5,38 @@ import { useTranslation } from "react-i18next";
 import { useTheme } from "../context/ThemeContextInstance";
 import { useToast } from "../context/ToastContext";
 import { GUIDES_ARTICLES, getLocalizedArticle } from "../data/guidesData";
+import { recordCtaClick } from "../services/acquisition";
 
 export const GuideDetailPage: React.FC = () => {
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
-  const { hash } = useLocation();
+  const { hash, pathname } = useLocation();
   const { theme, toggleTheme } = useTheme();
   const { t, i18n } = useTranslation();
   const { showToast } = useToast();
   const isDark = theme === "dark";
+
+  const trackGuideCta = (target: "/auth?mode=register" | "/demo") => {
+    void recordCtaClick(pathname, target === "/demo" ? "guide_demo" : "guide_register").catch(() => undefined);
+  };
+
+  const handleGuideCta = (target: "/auth?mode=register" | "/demo") => {
+    trackGuideCta(target);
+    navigate(target);
+  };
+
+  const handleArticleLink = (event: React.MouseEvent<HTMLElement>) => {
+    if (event.defaultPrevented || event.button !== 0 || !(event.target instanceof Element)) return;
+    const link = event.target.closest("a");
+    const target = link?.getAttribute("href");
+    if (!link || link.hasAttribute("download") || (target !== "/auth?mode=register" && target !== "/demo")) return;
+    trackGuideCta(target);
+    // Keep new-tab gestures native. Normal clicks stay in the app so reporting
+    // can finish without delaying navigation or a complete document unload.
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || (link.target && link.target !== "_self")) return;
+    event.preventDefault();
+    navigate(target);
+  };
 
   const toggleLanguage = () => {
     const nextLang = i18n.language === "ru" ? "en" : "ru";
@@ -230,6 +253,7 @@ export const GuideDetailPage: React.FC = () => {
         <div
           dangerouslySetInnerHTML={{ __html: article.contentHtml }}
           className="guide-content"
+          onClick={handleArticleLink}
         />
 
         {/* IN-ARTICLE CTA INTERACTIVE BOX */}
@@ -257,20 +281,31 @@ export const GuideDetailPage: React.FC = () => {
 
           <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3">
             <button
-              onClick={() => navigate("/auth")}
+              onClick={() => handleGuideCta("/auth?mode=register")}
               type="button"
               className="w-full sm:w-auto px-6 py-3 rounded-2xl bg-behance-blue hover:bg-behance-darkBlue text-white text-xs font-black uppercase tracking-wider transition-all shadow-md shadow-blue-500/25 cursor-pointer"
             >
               {t("guides.checkCaseBtn")}
             </button>
             <button
-              onClick={() => navigate("/demo")}
+              onClick={() => handleGuideCta("/demo")}
               type="button"
               className="w-full sm:w-auto px-5 py-3 rounded-2xl bg-zinc-200 dark:bg-white/10 hover:bg-zinc-300 dark:hover:bg-white/20 text-xs font-bold transition-all cursor-pointer"
             >
               {t("guides.tryDemoBtn")}
             </button>
           </div>
+
+          <details className="text-left text-xs leading-relaxed opacity-75">
+            <summary className="cursor-pointer font-bold">{t("common.rankMethod.title")}</summary>
+            <p className="mt-3">{t("common.rankMethod.scope")}</p>
+            <ul className="mt-2 space-y-1 list-disc pl-4">
+              {["position", "outside", "unmeasured", "failed"].map((key) => (
+                <li key={key}>{t(`common.rankMethod.${key}`)}</li>
+              ))}
+            </ul>
+            <p className="mt-2">{t("dashboard.demo.sampleNotice")}</p>
+          </details>
         </div>
 
         {/* TAGS KEYWORDS FOOTER */}

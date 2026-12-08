@@ -321,7 +321,7 @@ export const GUIDES_ARTICLES: GuideArticle[] = [
     readTime: "3 мин",
     readTimeEn: "2 min",
     publishedAt: "2026-08-25",
-    updatedAt: "2026-12-06",
+    updatedAt: "2026-12-08",
     author: {
       name: "Влад Харин",
       nameEn: "Vlad Kharin",
@@ -362,6 +362,7 @@ export const GUIDES_ARTICLES: GuideArticle[] = [
       <p>Подготовьте работу так, чтобы её было удобно оценить:</p>
       <ol><li>Покажите собственную идею, процесс и качество исполнения, укажите роль соавторов.</li><li>Выберите название и творческое направление, соответствующие содержанию.</li><li>Проверьте публичный доступ, читаемость изображений и рабочие ссылки.</li><li>Изучите несколько отобранных проектов своего направления как примеры подачи, сохраняя собственную структуру и решения.</li></ol><p>Этот список помогает подготовить презентацию; решение остаётся за кураторами. Покупка реакций или использование сервиса мониторинга не даёт обещания ленточки. Подробнее об оформлении — в <a href="/guides/kak-oformit-kejs-chtoby-ego-zametili-klienty">гайде по кейсам</a>.</p>
       <h2 id="measurement">Как проверять гипотезы</h2><p>Перед сравнением запишите запрос, сортировку, фильтры и время. Измените один понятный элемент и соберите несколько последующих измерений. Отмечайте публикации и внешние переходы: одновременные изменения затрудняют объяснение результата.</p>
+      <p>Позиция в поиске и переход из него — разные показатели. Чтобы выбрать подходящий источник данных, посмотрите <a href="/guides/statistika-behance-i-pozicii-po-tegam">сравнение статистики Behance Pro и мониторинга позиций по тегам</a>: в нём есть матрица задач и разбор демонстрационного отчёта.</p>
       <p>BeRanked показывает позицию в пределах проверяемых первых 100 результатов, а не внутреннюю оценку алгоритма. Колебание позиции не доказывает наличие скрытого штрафа. При отсутствии проекта начните с <a href="/guides/5-oshibok-v-tegakh-iz-za-kotorykh-kejs-ne-vidyat">диагностики поиска</a>.</p><h2 id="sources">Официальные источники</h2><ul><li><a href="https://help.behance.net/hc/en-us/articles/204483624-FAQ-I-published-my-project-but-I-can-t-find-my-project-in-Search-Why-not" target="_blank" rel="noopener noreferrer">Behance: устройство поиска</a></li><li><a href="https://help.behance.net/hc/en-us/articles/204483974-Guide-Featured-Projects" target="_blank" rel="noopener noreferrer">Behance: кураторский отбор</a></li><li><a href="https://help.behance.net/hc/en-us/articles/204484044-Guide-Discover-Creative-Work-on-Behance" target="_blank" rel="noopener noreferrer">Behance: лента и галереи</a></li></ul>
     `,
 
@@ -385,6 +386,7 @@ export const GUIDES_ARTICLES: GuideArticle[] = [
       <h2 id="curated-galleries">How curation works and how to prepare for a badge</h2><p>Behance curators select featured work; there is no separate submission process. A featured badge records that selection, not a particular position for every query.</p>
       <ol><li>Show original work, your process and execution; credit collaborators accurately.</li><li>Choose an appropriate title and creative field.</li><li>Check public access, image readability and links.</li><li>Study featured work in your discipline for presentation ideas without copying it.</li></ol><p>These are preparation steps, not a promise of selection. Purchased engagement or a monitoring service cannot guarantee a badge. See the <a href="/guides/kak-oformit-kejs-chtoby-ego-zametili-klienty">presentation guide</a>.</p>
       <h2 id="measurement">Test hypotheses consistently</h2><p>Save your query, sort, filters and time. Change one identifiable element and collect several later measurements. Record other promotion activity that may affect the outcome.</p>
+      <p>A search position and a click from search measure different things. Use the <a href="/guides/statistika-behance-i-pozicii-po-tegam">Behance Pro statistics and tag ranking comparison</a> to choose a data source, with a task matrix and an annotated demo report.</p>
       <p>BeRanked measures positions within the first 100 checked results, not an internal algorithm score. Ranking movement alone does not prove a hidden penalty. For missing work, use the <a href="/guides/5-oshibok-v-tegakh-iz-za-kotorykh-kejs-ne-vidyat">search checklist</a>.</p><h2 id="sources">Official sources</h2><ul><li><a href="https://help.behance.net/hc/en-us/articles/204483624-FAQ-I-published-my-project-but-I-can-t-find-my-project-in-Search-Why-not" target="_blank" rel="noopener noreferrer">Behance: search behaviour</a></li><li><a href="https://help.behance.net/hc/en-us/articles/204483974-Guide-Featured-Projects" target="_blank" rel="noopener noreferrer">Behance: featured projects</a></li><li><a href="https://help.behance.net/hc/en-us/articles/204484044-Guide-Discover-Creative-Work-on-Behance" target="_blank" rel="noopener noreferrer">Behance: discovery surfaces</a></li></ul>
     `,
   },
@@ -640,6 +642,149 @@ export const GUIDES_ARTICLES: GuideArticle[] = [
       <h2 id="rising-tags">Check relevance before trends</h2><p>Search each candidate and inspect whether the results match your intended work. Explore the <a href="/tags">tag catalogue</a> for more wording ideas.</p>
       <p>Spatial ui or bento grid only fits work that actually uses those ideas. A new term does not establish growing demand or low competition. BeRanked does not measure query volume or provide a Rising Tags score.</p>
       <h2 id="measurement">Measure your own results</h2><ol><li>Choose relevant phrases using the <a href="/guides/kak-pravilno-podbirat-tegi-na-behance">tag guide</a>.</li><li>Save the initial set and completed rank checks.</li><li>Make an identifiable change and record its date.</li><li>Compare several later measurements under the same conditions, recording views and enquiries separately.</li></ol><p>Do not copy project descriptions or add unrelated brands. A high position for one phrase does not establish an untapped commercial niche.</p><h2 id="sources">Official sources</h2><ul><li><a href="https://help.behance.net/hc/en-us/articles/204483864-Guide-Search-Filter-Creative-Work" target="_blank" rel="noopener noreferrer">Behance: searching similar work</a></li><li><a href="https://help.behance.net/hc/en-us/articles/204483954-Guide-Project-Tags" target="_blank" rel="noopener noreferrer">Behance: project tags</a></li></ul>
+    `,
+  },
+  {
+    slug: "statistika-behance-i-pozicii-po-tegam",
+    category: "algorithms",
+    readTime: "7 мин",
+    readTimeEn: "6 min",
+    publishedAt: "2026-12-08",
+    updatedAt: "2026-12-08",
+    author: {
+      name: "Влад Харин",
+      nameEn: "Vlad Kharin",
+      role: "Founder BeRanked & Lead Product Designer",
+      roleEn: "Founder BeRanked & Lead Product Designer",
+      avatar: "👨‍💻",
+    },
+    keywords: ["статистика behance", "аналитика behance pro", "позиции проекта behance", "мониторинг тегов behance"],
+    keywordsEn: ["behance statistics", "behance pro analytics", "behance project ranking", "behance tag rank tracking"],
+    title: "Статистика Behance Pro и позиции по тегам: что измерять и где смотреть",
+    subtitle: "Матрица задач, границы показателей и разбор отчёта BeRanked без смешения кликов и позиций",
+    excerpt: "Что показывают поисковые фразы и источники просмотров в Behance Pro, а что — проверка позиций BeRanked. Матрица метрик и подписанный разбор демо.",
+    categoryLabel: "Алгоритмы платформы",
+    tableOfContents: [
+      { id: "different-questions", title: "Просмотр, переход и позиция" },
+      { id: "pro-statistics", title: "Где смотреть статистику Behance Pro" },
+      { id: "measurement-matrix", title: "Матрица задач и источников" },
+      { id: "demo-example", title: "Как прочитать демонстрационный отчёт" },
+      { id: "measurement-method", title: "Как сравнивать свои проверки" },
+      { id: "plans-and-start", title: "Тарифы и первый собственный скан" },
+      { id: "sources", title: "Источники и дата проверки" },
+    ],
+    contentHtml: `
+      <h2 id="different-questions">Просмотр, переход и позиция отвечают на разные вопросы</h2>
+      <p>Проект может получать просмотры и при этом не находиться в первых 100 результатах по конкретной фразе. Это не противоречие: просмотр мог прийти из другого запроса или другого раздела. А высокая позиция по одной фразе сама по себе не показывает, сколько людей её вводят.</p>
+      <p>Начните с вопроса, который хотите решить: откуда уже пришли просмотры или где проект находится по выбранным словам? Статистика Behance Pro и мониторинг BeRanked помогают рассмотреть разные стороны этой задачи. BeRanked не заменяет Pro и не получает его закрытую статистику.</p>
+      <h2 id="pro-statistics">Где смотреть статистику Behance Pro</h2>
+      <p>По <a href="https://help.behance.net/hc/en-us/articles/23707509178011-Guide-Behance-Pro-Features" target="_blank" rel="noopener noreferrer">официальной справке Behance Pro</a>, раздел <strong>Pro Stats</strong> открывается из профиля. В нём доступны источники просмотров внутри и вне Behance и <strong>Search terms</strong> — поисковые фразы Behance, после которых люди кликали на проекты. Эти данные начинают собираться с подключением Pro; периода до подписки в них нет.</p>
+      <p>Здесь мы описываем документированные функции, а не результаты собственного теста Pro. Интерфейс Pro и его показатели в демонстрации BeRanked не воспроизводятся.</p>
+      <h2 id="measurement-matrix">Матрица: вопрос → показатель → источник → ограничение</h2>
+      <div class="overflow-x-auto" role="region" tabindex="0" aria-label="Сравнение задач и источников аналитики">
+        <p class="mb-3 text-xs sm:hidden">Таблицу можно прокрутить по горизонтали.</p>
+        <table class="min-w-[720px] w-full"><caption>Как выбрать источник данных для своего вопроса</caption><thead><tr><th scope="col">Вопрос</th><th scope="col">Показатель</th><th scope="col">Где смотреть</th><th scope="col">Граница вывода</th></tr></thead><tbody>
+          <tr><th scope="row">Откуда пришли просмотры?</th><td>Источники просмотров</td><td>Behance Pro Stats</td><td>Источник перехода не сообщает позицию по каждой интересующей фразе.</td></tr>
+          <tr><th scope="row">Какие запросы уже дали клики?</th><td>Search terms</td><td>Behance Pro Stats</td><td>Это запросы с переходами, а не список всех фраз, по которым вы хотите наблюдать проект.</td></tr>
+          <tr><th scope="row">Где мой проект по выбранной фразе?</th><td>Позиция в проверяемой выдаче</td><td>Завершённый скан BeRanked</td><td>Проверяются первые 100 результатов; частотность запроса и количество клиентов не измеряются.</td></tr>
+          <tr><th scope="row">Изменился ли наблюдаемый ранг?</th><td>Сохранённые позиции и история</td><td>Отчёт и графики BeRanked</td><td>Нужны несколько сопоставимых проверок. Разница рангов не доказывает причину изменения.</td></tr>
+          <tr><th scope="row">Проверка вообще завершилась?</th><td>Статус анализа, ошибка и время успешного скана</td><td>Карточка проекта BeRanked</td><td>Ошибка не является новым значением &gt;100; прежний успешный результат мог сохраниться.</td></tr>
+          <tr><th scope="row">Привела ли работа к заказу?</th><td>Реальное обращение и его источник</td><td>Собственный учёт обращений</td><td>Ни позиция, ни просмотр сами по себе не подтверждают заказ.</td></tr>
+        </tbody></table>
+      </div>
+      <h2 id="demo-example">Разбираем три строки существующего демо</h2>
+      <p><strong>Это демонстрационные данные, не измерения.</strong> В <a href="/demo">интерактивном демо BeRanked</a> задан фиксированный набор из <strong>14 тегов</strong>. Числа и графики иллюстрируют интерфейс: они не подтверждают текущие позиции реального проекта, рост просмотров или эффект смены тегов. Обновляющееся время открытия демо не является временем реального скана.</p>
+      <div class="overflow-x-auto" role="region" tabindex="0" aria-label="Пояснения к фиксированным данным демо">
+        <p class="mb-3 text-xs sm:hidden">Таблицу можно прокрутить по горизонтали.</p>
+        <table class="min-w-[720px] w-full"><caption>Учебное чтение фиксированных строк, а не результаты проверки</caption><thead><tr><th scope="col">Фраза в демо</th><th scope="col">Заданные значения</th><th scope="col">Как читать обозначение в своём отчёте</th></tr></thead><tbody>
+          <tr><th scope="row"><code>ui ux</code></th><td>Сейчас 2, прежде 5</td><td>В реальном завершённом скане это означало бы позицию №2; разница с предыдущим значением — улучшение на три места, без доказательства причины.</td></tr>
+          <tr><th scope="row"><code>animation</code></th><td>Сейчас &gt;100, прежде 45</td><td>Обозначение &gt;100 означает, что проект не найден в первых 100 результатах конкретной проверки. Оно не означает, что проекта нигде нет.</td></tr>
+          <tr><th scope="row"><code>typography</code></th><td>Нет измерения</td><td>Пустое значение не является нулевой позицией, результатом &gt;100 или доказанной ошибкой. Сначала проверьте состояние анализа.</td></tr>
+        </tbody></table>
+      </div>
+      <p>14 наблюдаемых фраз в демо — не инструкция вписать 14 Project Tags в Behance. У поля Behance свой <a href="https://help.behance.net/hc/en-us/articles/204483954-Guide-Project-Tags" target="_blank" rel="noopener noreferrer">лимит до 10 тегов</a>; набор фраз для мониторинга может включать выбранные дополнительные запросы.</p>
+      <h2 id="measurement-method">Как сравнивать свои проверки</h2>
+      <ol>
+        <li><strong>Выберите публичный проект и релевантные фразы.</strong> BeRanked наблюдает выбранные активные теги и явно добавленные запросы. Он не меняет теги на Behance.</li>
+        <li><strong>Дождитесь успешного скана.</strong> Зафиксируйте фразы и дату результата; при ручной сверке используйте тот же запрос и условия. В Behance различаются сортировки и фильтры — подробнее в <a href="/guides/algoritmy-poiska-i-rekomendatsij-behance">гайде об устройстве поиска</a>.</li>
+        <li><strong>Сохраните журнал изменений.</strong> Отдельно запишите редактирование названия, тегов, обложки и внешнее распространение. Если менялось всё сразу, нельзя уверенно приписать результат одному тегу.</li>
+        <li><strong>Сравните несколько завершённых проверок.</strong> Пропуск или технический сбой оставьте пропуском. Высокую позицию оцените вместе с доступными просмотрами, переходами и реальными обращениями, не подменяя один показатель другим.</li>
+      </ol>
+      <p>Не измеряются популярность запроса и конкуренция. Сервис не гарантирует ранг, ленточку, просмотры или клиентов. Порядок добавления проекта и чтения результата описан в <a href="/help">инструкции BeRanked</a>.</p>
+      <h2 id="plans-and-start">Тарифы и первый собственный скан</h2>
+      <p>На 8 декабря 2026 года лимиты проектов и интервалы планового обновления в BeRanked такие:</p>
+      <div class="overflow-x-auto" role="region" tabindex="0" aria-label="Лимиты проектов и интервалы проверки">
+        <p class="mb-3 text-xs sm:hidden">Таблицу можно прокрутить по горизонтали.</p>
+        <table class="min-w-[520px] w-full"><thead><tr><th scope="col">Тариф BeRanked</th><th scope="col">Проекты</th><th scope="col">Интервал планового обновления</th></tr></thead><tbody><tr><th scope="row">Free</th><td>1</td><td>168 часов — 7 дней</td></tr><tr><th scope="row">Daily Fresh</th><td>3</td><td>72 часа — 3 дня</td></tr><tr><th scope="row">Pro Stream</th><td>10</td><td>24 часа</td></tr></tbody></table>
+      </div>
+      <p>Графики истории позиций доступны только в Pro Stream. Плановая проверка требует включённого мониторинга, активных тегов и достаточного баланса. Интервал не является обещанием завершения ровно в заданную минуту. Бесплатный аккаунт начинает с 90 кредитов; успешная проверка одной уникальной фразы расходует один кредит. Это стартовый баланс, а не автоматическое ежемесячное пополнение. Актуальные условия и баланс проверяйте на <a href="/plans">странице тарифов</a> и в своём аккаунте.</p>
+      <p><strong>Следующий шаг:</strong> зарегистрируйтесь, подтвердите email, добавьте один свой публичный проект Behance и дождитесь первого успешного скана. До регистрации можно изучить подписанное демо выше; собственный результат появится после проверки вашего проекта.</p>
+      <h2 id="sources">Источники и дата проверки</h2>
+      <p>Справка проверена 8 декабря 2026 года. Описание BeRanked сверено с текущими лимитами и фиксированным демо; собственных измерений Behance Pro в статье нет.</p>
+      <ul><li><a href="https://help.behance.net/hc/en-us/articles/23707509178011-Guide-Behance-Pro-Features" target="_blank" rel="noopener noreferrer">Behance: Pro Features, раздел Advanced Analytics</a></li><li><a href="https://help.behance.net/hc/en-us/articles/204483864-Guide-Search-Filter-Creative-Work" target="_blank" rel="noopener noreferrer">Behance: поиск, сортировки и фильтры</a></li><li><a href="https://help.behance.net/hc/en-us/articles/204483954-Guide-Project-Tags" target="_blank" rel="noopener noreferrer">Behance: Project Tags</a></li></ul>
+    `,
+    titleEn: "Behance Pro Statistics and Tag Rankings: What to Measure and Where",
+    subtitleEn: "A task matrix, measurement limits and an annotated BeRanked report that separates clicks from positions",
+    excerptEn: "What Behance Pro search terms and traffic sources show, and what BeRanked rank checks measure. Includes a task matrix and a clearly labelled demo example.",
+    categoryLabelEn: "Platform Algorithms",
+    tableOfContentsEn: [
+      { id: "different-questions", title: "Views, clicks and positions" },
+      { id: "pro-statistics", title: "Where to find Behance Pro statistics" },
+      { id: "measurement-matrix", title: "Tasks, metrics and sources" },
+      { id: "demo-example", title: "Reading the demonstration report" },
+      { id: "measurement-method", title: "Comparing your own checks" },
+      { id: "plans-and-start", title: "Plans and your first scan" },
+      { id: "sources", title: "Sources and review date" },
+    ],
+    contentHtmlEn: `
+      <h2 id="different-questions">Views, clicks and positions answer different questions</h2>
+      <p>A project can receive views while being absent from the first 100 results for a particular phrase. A view may come from another query or another surface. A high position for one phrase alone does not tell you how many people search for it.</p>
+      <p>Choose your question first: where have views already come from, or where does the project appear for your chosen words? Behance Pro statistics and BeRanked monitoring address different parts of that task. BeRanked does not replace Pro or access its private analytics.</p>
+      <h2 id="pro-statistics">Where to find Behance Pro statistics</h2>
+      <p>According to the <a href="https://help.behance.net/hc/en-us/articles/23707509178011-Guide-Behance-Pro-Features" target="_blank" rel="noopener noreferrer">official Behance Pro guide</a>, open <strong>Pro Stats</strong> from your profile. It includes internal and external traffic sources and <strong>Search terms</strong>: Behance queries that led people to click on projects. Collection begins with the Pro subscription; earlier data is unavailable.</p>
+      <p>This describes documented features, not our own test of Pro. The BeRanked demonstration does not recreate Pro's interface or its analytics.</p>
+      <h2 id="measurement-matrix">Task → metric → source → limitation</h2>
+      <div class="overflow-x-auto" role="region" tabindex="0" aria-label="Analytics tasks and sources comparison">
+        <p class="mb-3 text-xs sm:hidden">You can scroll this table horizontally.</p>
+        <table class="min-w-[720px] w-full"><caption>Choose a data source for your question</caption><thead><tr><th scope="col">Question</th><th scope="col">Metric</th><th scope="col">Where</th><th scope="col">Limit of the conclusion</th></tr></thead><tbody>
+          <tr><th scope="row">Where did views come from?</th><td>Traffic sources</td><td>Behance Pro Stats</td><td>A referral source does not establish a position for every phrase you want to monitor.</td></tr>
+          <tr><th scope="row">Which queries brought clicks?</th><td>Search terms</td><td>Behance Pro Stats</td><td>Queries with clicks are not a list of all the phrases you want to observe.</td></tr>
+          <tr><th scope="row">Where is my project for a chosen phrase?</th><td>Position in the checked results</td><td>A completed BeRanked scan</td><td>Limited to the first 100 results; neither query volume nor client numbers are measured.</td></tr>
+          <tr><th scope="row">Has the observed position changed?</th><td>Saved positions and history</td><td>BeRanked report and charts</td><td>Several comparable checks are needed. A rank difference does not establish its cause.</td></tr>
+          <tr><th scope="row">Did the check finish?</th><td>Analysis status, error and last successful scan time</td><td>BeRanked project card</td><td>A failure is not a new &gt;100 result; an earlier successful position may remain.</td></tr>
+          <tr><th scope="row">Did the work lead to a commission?</th><td>An actual enquiry and its source</td><td>Your own enquiry records</td><td>A position or a view alone does not confirm a commission.</td></tr>
+        </tbody></table>
+      </div>
+      <h2 id="demo-example">Three annotated rows from the existing demo</h2>
+      <p><strong>These are demonstration data, not measurements.</strong> The <a href="/demo">interactive BeRanked demo</a> uses a fixed set of <strong>14 tags</strong>. Its numbers and charts explain the interface; they do not establish a real project's current ranks, view growth or the effect of changing tags. A refreshed demo opening timestamp is not a real scan timestamp.</p>
+      <div class="overflow-x-auto" role="region" tabindex="0" aria-label="Fixed demo data explained">
+        <p class="mb-3 text-xs sm:hidden">You can scroll this table horizontally.</p>
+        <table class="min-w-[720px] w-full"><caption>An illustration of fixed rows, not scan results</caption><thead><tr><th scope="col">Demo phrase</th><th scope="col">Fixed values</th><th scope="col">Reading this notation in your own report</th></tr></thead><tbody>
+          <tr><th scope="row"><code>ui ux</code></th><td>Current 2, previous 5</td><td>In a real completed scan this would mean position 2, three places above the previous value. It would not explain the cause.</td></tr>
+          <tr><th scope="row"><code>animation</code></th><td>Current &gt;100, previous 45</td><td>&gt;100 means the project was absent from the first 100 results of that particular check. It does not mean the project is absent everywhere.</td></tr>
+          <tr><th scope="row"><code>typography</code></th><td>No measurement</td><td>An empty value is not rank zero, a &gt;100 result or a confirmed failure. Check the analysis status first.</td></tr>
+        </tbody></table>
+      </div>
+      <p>Observing 14 phrases in the demo is not an instruction to enter 14 Project Tags on Behance. Behance has its own <a href="https://help.behance.net/hc/en-us/articles/204483954-Guide-Project-Tags" target="_blank" rel="noopener noreferrer">limit of up to 10 tags</a>; the monitored phrase set may include additional queries you select.</p>
+      <h2 id="measurement-method">Comparing your own checks</h2>
+      <ol>
+        <li><strong>Choose a public project and relevant phrases.</strong> BeRanked observes your selected active tags and explicitly added queries. It does not edit your Behance tags.</li>
+        <li><strong>Wait for a successful scan.</strong> Record the phrases and result date; use the same query and conditions for a manual comparison. Behance has different sorts and filters: see the <a href="/guides/algoritmy-poiska-i-rekomendatsij-behance">search guide</a>.</li>
+        <li><strong>Keep a change log.</strong> Separately note edits to the title, tags and cover, and external sharing. Simultaneous changes make attribution to a single tag unreliable.</li>
+        <li><strong>Compare several completed checks.</strong> Leave a missed or failed scan as missing. Consider a high position alongside available views, referrals and actual enquiries without treating them as interchangeable.</li>
+      </ol>
+      <p>Query popularity and competition are not measured. The service does not guarantee ranks, featured badges, views or clients. The <a href="/help">BeRanked instructions</a> explain adding a project and reading its report.</p>
+      <h2 id="plans-and-start">Plans and your first scan</h2>
+      <p>As of December 8, 2026, BeRanked project limits and scheduled update intervals are:</p>
+      <div class="overflow-x-auto" role="region" tabindex="0" aria-label="Project limits and scan intervals">
+        <p class="mb-3 text-xs sm:hidden">You can scroll this table horizontally.</p>
+        <table class="min-w-[520px] w-full"><thead><tr><th scope="col">BeRanked plan</th><th scope="col">Projects</th><th scope="col">Scheduled update interval</th></tr></thead><tbody><tr><th scope="row">Free</th><td>1</td><td>168 hours — 7 days</td></tr><tr><th scope="row">Daily Fresh</th><td>3</td><td>72 hours — 3 days</td></tr><tr><th scope="row">Pro Stream</th><td>10</td><td>24 hours</td></tr></tbody></table>
+      </div>
+      <p>Rank history charts are available only on Pro Stream. Scheduled checks require monitoring to be enabled, active tags and sufficient credit balance. The interval does not promise completion at an exact minute. A free account starts with 90 credits; one successful check of a unique phrase costs one credit. This is a starting balance, not an automatic monthly refill. See <a href="/plans">plans</a> and your account for current terms and balance.</p>
+      <p><strong>Next step:</strong> register, verify your email, add one of your own public Behance projects and wait for its first successful scan. You can explore the labelled demo beforehand; your own result requires a check of your project.</p>
+      <h2 id="sources">Sources and review date</h2>
+      <p>Documentation reviewed on December 8, 2026. BeRanked details were checked against its current limits and fixed demo. This article contains no first-hand measurements of Behance Pro.</p>
+      <ul><li><a href="https://help.behance.net/hc/en-us/articles/23707509178011-Guide-Behance-Pro-Features" target="_blank" rel="noopener noreferrer">Behance: Pro Features, Advanced Analytics</a></li><li><a href="https://help.behance.net/hc/en-us/articles/204483864-Guide-Search-Filter-Creative-Work" target="_blank" rel="noopener noreferrer">Behance: search, sorts and filters</a></li><li><a href="https://help.behance.net/hc/en-us/articles/204483954-Guide-Project-Tags" target="_blank" rel="noopener noreferrer">Behance: Project Tags</a></li></ul>
     `,
   },
 ];

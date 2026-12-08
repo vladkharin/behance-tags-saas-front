@@ -5,7 +5,15 @@
     "support": "Direct Support",
     "monthShort": "/30 days",
     "securePayments": "Secure Payments",
-    "copyFailed": "Could not copy. Check clipboard access permissions."
+    "copyFailed": "Could not copy. Check clipboard access permissions.",
+    "rankMethod": {
+      "title": "How to read rankings",
+      "scope": "Rankings refer to a particular phrase and check time. They are not view counts or a promise of growth.",
+      "position": "#1–#100 is the project's position within the first 100 results for a phrase.",
+      "outside": ">100 means a successful check did not find the project in the first 100; it may appear further down the results.",
+      "unmeasured": "\"Not checked yet\" means there is no successful measurement for this tag yet.",
+      "failed": "A check error means no new result was obtained; it does not confirm a position beyond 100."
+    }
   },
   "sidebar": {
     "monitoredCases": "MONITORED CASES ({{current}}/{{max}})",
@@ -25,7 +33,9 @@
     "demo": {
       "badge": "DEMO MODE",
       "restricted": "In demo mode, analysis features are restricted. Add your own project for full access.",
-      "bannerText": "You are exploring in interactive Demo Mode (Smart Watch UI/UX Case)."
+      "bannerText": "You are exploring in interactive Demo Mode (Smart Watch UI/UX Case).",
+      "sampleNotice": "The demo uses preset examples, not the project's current rankings. Try the filters, chart and tag copying.",
+      "tagActionNotice": "The demo uses preset tags. Add your own project to check its rankings; custom phrases are available on paid plans."
     },
     "stats": {
       "views": "Views",
@@ -178,13 +188,11 @@
       "refreshSent": "Rank scan request sent!",
       "scheduleEnabled": "Auto-update enabled",
       "scheduleDisabled": "Auto-update disabled",
-      "demoChartNotice": "Interactive demo shows sample ranking timeline data",
-      "demoRobotNotice": "Auto-update robot is active by default in demo mode",
+      "demoChartNotice": "The demo shows preset rankings; it cannot start a new check.",
+      "demoRobotNotice": "The demo schedule is an example; it does not run real automatic checks.",
       "scheduleError": "Failed to update robot schedule",
-      "demoCustomTagsAdded": "Custom tags added to demo matrix!",
       "customTagsAdded": "Added {{count}} tags to analysis! 🚀",
       "customTagsError": "Failed to add custom tags",
-      "demoTagAdded": "Tag #{{tag}} added to demo!",
       "tagAdded": "Recommended tag #{{tag}} added to tracking! 🚀",
       "tagAddError": "Failed to add recommended tag",
       "demoTagRemoved": "Tag #{{tag}} removed from demo",
@@ -511,7 +519,7 @@
       },
       {
         "h": "Service usage events",
-        "p": "To improve onboarding, we record account-linked timestamps for registration, email verification, adding a project, successful scans, viewing a completed report and payment. Events do not contain verification codes or passwords and are accessible to the service owner. Public-page visits use a random browser identifier stored in localStorage for up to 30 days, the first landing-page path without parameters and the first source category. Registration links that identifier to account activity. These events do not store full referrer URLs, search terms, URL parameters or UTM values. Internal checks are excluded from the measured funnel."
+        "p": "To improve onboarding, we record account-linked timestamps for registration, email verification, adding a project, successful scans, viewing a completed report and payment. Events do not contain verification codes or passwords and are accessible to the service owner. Public-page visits use a random browser identifier stored in localStorage for up to 30 days, the first landing-page path without parameters and the first source category. Registration links that identifier to account activity. These events do not store full referrer URLs, search terms, URL parameters or UTM values. Internal checks are excluded from the measured funnel. We also record clicks on buttons leading to the demo and registration: the page, button type and random browser identifier; repeated clicks are grouped together."
       }
     ]
   },
@@ -780,7 +788,7 @@
     "checkCaseTitle": "Can people find your project by its tags?",
     "checkCaseDesc": "Register, add your Behance project URL and check its tag rankings within the top 100. Preview the report in the demo.",
     "checkCaseBtn": "🚀 Check Case for Free",
-    "tryDemoBtn": "👁️ View Live Demo",
+    "tryDemoBtn": "👁️ Open Interactive Demo",
     "keywordsTitle": "Key Topics:",
     "readAlso": "Related Guides:",
     "bottomCtaTitle": "Ready to Check Your Behance Tag Rankings?",

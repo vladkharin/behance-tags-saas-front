@@ -25,6 +25,21 @@ let ignoreSharedTouch = false;
 let qaApplied = false;
 const sent = new Set<string>();
 const sources = ["direct", "google", "yandex", "referral", "campaign"];
+export const CTA_IDS = [
+  "landing_register",
+  "landing_demo",
+  "guide_register",
+  "guide_demo",
+  "demo_register",
+] as const;
+export type CtaId = (typeof CTA_IDS)[number];
+
+function validCtaPath(path: string, cta: CtaId): boolean {
+  if (!publicAcquisitionPath(path) || !CTA_IDS.includes(cta)) return false;
+  if (cta.startsWith("landing_")) return path === "/";
+  if (cta.startsWith("guide_")) return /^\/guides\/[a-z0-9-]+$/.test(path);
+  return cta === "demo_register" && path === "/demo";
+}
 
 function validTouch(value: unknown): value is FirstTouch {
   if (!value || typeof value !== "object") return false;
@@ -165,6 +180,34 @@ export async function recordVisit(path: string): Promise<void> {
     }
   } catch {
     /* Navigation must never depend on analytics. */
+  }
+}
+
+/** Unique browser/placement observations, separate from visits and signup. */
+export async function recordCtaClick(path: string, cta: CtaId): Promise<void> {
+  try {
+    if (!validCtaPath(path, cta)) return;
+    const internal = analyticsInternal();
+    if (!internal && localStorage.getItem("token")) return;
+    const touch = firstTouch();
+    if (!touch || document.visibilityState !== "visible") return;
+    const key = `cta:${touch.visitorId}:${path}:${cta}:${internal}`;
+    if (sent.has(key)) return;
+    sent.add(key);
+    try {
+      await api.post("/events/cta", {
+        visitorId: touch.visitorId,
+        path,
+        cta,
+        source: touch.source,
+        landingPath: touch.landingPath,
+        internal,
+      });
+    } catch {
+      sent.delete(key);
+    }
+  } catch {
+    /* A blocked browser API or telemetry request must never block the CTA. */
   }
 }
 
