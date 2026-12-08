@@ -1,0 +1,280 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  classifyAcquisition,
+  publicAcquisitionPath,
+} from "../services/sourceAttribution";
+const { post } = vi.hoisted(() => ({ post: vi.fn() }));
+vi.mock("../api/axios", () => ({ default: { post } }));
+const base = "https://beranked.domcraft.digital";
+async function documentAt(path: string, referrer = "") {
+  vi.resetModules();
+  window.history.replaceState({}, "", path);
+  vi.spyOn(document, "referrer", "get").mockReturnValue(referrer);
+  vi.spyOn(document, "visibilityState", "get").mockReturnValue("visible");
+  return import("../services/acquisition");
+}
+function storageWith(overrides: Partial<Storage>) {
+  const actual = localStorage;
+  vi.stubGlobal("localStorage", {
+    get length() {
+      return actual.length;
+    },
+    clear: actual.clear.bind(actual),
+    getItem: actual.getItem.bind(actual),
+    setItem: actual.setItem.bind(actual),
+    removeItem: actual.removeItem.bind(actual),
+    key: actual.key.bind(actual),
+    ...overrides,
+  });
+}
+beforeEach(() => {
+  localStorage.clear();
+  sessionStorage.clear();
+  post.mockReset().mockResolvedValue({ data: { success: true } });
+});
+afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+  window.history.replaceState({}, "", "/");
+});
+
+describe("Source classification without service-subdomain inflation", () => {
+  it.each([
+    ["https://www.google.com/", "google"],
+    ["https://google.co.uk/search?q=design", "google"],
+    ["https://ya.ru/", "yandex"],
+    ["https://yandex.ru/search/?text=design", "yandex"],
+    ["https://search.google.com/search-console", "referral"],
+    ["https://mail.google.com/", "referral"],
+    ["https://accounts.google.com/", "referral"],
+    ["https://webmaster.yandex.ru/", "referral"],
+    ["https://metrika.yandex.ru/", "referral"],
+    ["https://mail.yandex.ru/", "referral"],
+    ["https://passport.yandex.ru/", "referral"],
+    ["https://www.google.com.evil.example/search", "referral"],
+    ["https://google.evil/search", "referral"],
+    [`${base}/guides/test`, "direct"],
+    ["", "direct"],
+  ])("classifies %s as %s", (from, expected) =>
+    expect(classifyAcquisition(`${base}/guides/test`, from)).toBe(expected),
+  );
+  it.each([
+    "?utm_source=google&utm_medium=organic",
+    "?utm_medium=email&utm_source=google",
+    "?gclid=private-click-id",
+    "?yclid=private-click-id",
+  ])("keeps campaign hints outside organic: %s", (query) => {
+    expect(
+      classifyAcquisition(
+        `${base}/guides/test${query}`,
+        "https://www.google.com/",
+      ),
+    ).toBe("campaign");
+  });
+  it("rejects private and malformed landing paths", () => {
+    for (const path of [
+      "/admin",
+      "/privacy",
+      "/guides/a?email=x",
+      "/guides/a#token",
+      "https://example.com/",
+      "/guides/%2Fprivate",
+      "/guides/@user",
+    ])
+      expect(publicAcquisitionPath(path)).toBeUndefined();
+  });
+});
+
+describe("First-touch 30-day browser attribution", () => {
+  it("keeps the original source and landing through SPA navigation and signup", async () => {
+    const service = await documentAt(
+      "/guides/test",
+      "https://www.google.com/search?q=private-query",
+    );
+    await service.recordVisit("/guides/test");
+    window.history.replaceState({}, "", "/auth?mode=register");
+    await service.recordVisit("/auth");
+    const signup = service.acquisition();
+    expect(signup).toEqual({
+      visitorId: expect.any(String),
+      acquisitionSource: "google",
+      acquisitionLandingPath: "/guides/test",
+      analyticsInternal: false,
+    });
+    expect(post).toHaveBeenLastCalledWith("/events/visit", {
+      visitorId: signup.visitorId,
+      path: "/auth",
+      source: "google",
+      landingPath: "/guides/test",
+      internal: false,
+    });
+    expect(JSON.stringify(post.mock.calls)).not.toContain("private-query");
+  });
+  it("shares the first touch across tabs and direct return visits", async () => {
+    const first = (
+      await documentAt("/tags/ui-ux-design", "https://ya.ru/")
+    ).acquisition();
+    const second = (await documentAt("/auth")).acquisition();
+    expect(second).toEqual(first);
+    expect(first.acquisitionLandingPath).toBe("/tags/ui-ux-design");
+  });
+  it("does not replace a first direct touch with a later search visit inside its window", async () => {
+    const first = (await documentAt("/guides/test")).acquisition();
+    const second = (
+      await documentAt("/plans", "https://www.google.com/")
+    ).acquisition();
+    expect(second).toEqual(first);
+    expect(second.acquisitionSource).toBe("direct");
+  });
+  it("expires the browser identifier after 30 days", async () => {
+    vi.useFakeTimers();
+    const first = (
+      await documentAt("/guides/test", "https://www.google.com/")
+    ).acquisition();
+    vi.setSystemTime(Date.now() + 31 * 86400000);
+    const second = (await documentAt("/tags", "https://ya.ru/")).acquisition();
+    expect(second.visitorId).not.toBe(first.visitorId);
+    expect(second.acquisitionSource).toBe("yandex");
+    expect(second.acquisitionLandingPath).toBe("/tags");
+  });
+  it("records no fabricated visits when registration only has a declared fallback", async () => {
+    const service = await documentAt("/auth", "https://www.google.com/");
+    expect(service.acquisition().visitorId).toBeDefined();
+    expect(post).not.toHaveBeenCalled();
+  });
+  it("does not capture authenticated dashboard entry as anonymous first touch", async () => {
+    localStorage.setItem("token", "session-secret");
+    const service = await documentAt("/");
+    await service.recordVisit("/");
+    expect(post).not.toHaveBeenCalled();
+    expect(localStorage.getItem("beranked:acquisition:v2")).toBeNull();
+  });
+  it("handles corrupt or unavailable storage and missing crypto without blocking auth", async () => {
+    localStorage.setItem("beranked:acquisition:v2", "broken");
+    const service = await documentAt("/auth");
+    storageWith({
+      getItem: () => {
+        throw new Error("denied");
+      },
+    });
+    vi.spyOn(crypto, "randomUUID").mockImplementation(() => {
+      throw new Error("unavailable");
+    });
+    expect(service.acquisition()).toEqual({});
+    await expect(service.recordVisit("/auth")).resolves.toBeUndefined();
+  });
+  it("retries failed visits and deduplicates successful calls", async () => {
+    const service = await documentAt("/guides/test");
+    post.mockRejectedValueOnce(new Error("blocked"));
+    await service.recordVisit("/guides/test");
+    await service.recordVisit("/guides/test");
+    await service.recordVisit("/guides/test");
+    expect(post).toHaveBeenCalledTimes(2);
+  });
+  it("sends internal exclusions even when logged in and preserves them for registration", async () => {
+    const service = await documentAt("/guides/test", "https://www.google.com/");
+    const before = service.acquisition();
+    localStorage.setItem("token", "private-token");
+    await service.setAnalyticsInternal(true);
+    expect(post).toHaveBeenLastCalledWith("/events/visit", {
+      visitorId: before.visitorId,
+      path: "/guides/test",
+      source: "google",
+      landingPath: "/guides/test",
+      internal: true,
+    });
+    expect(service.acquisition().analyticsInternal).toBe(true);
+    expect(JSON.stringify(post.mock.calls)).not.toContain("private-token");
+  });
+  it("supports the QA marker and creates a fresh identity after explicit opt-in", async () => {
+    const service = await documentAt("/guides/test?beranked_qa=1");
+    await service.recordVisit("/guides/test");
+    const internal = service.acquisition();
+    expect(internal.analyticsInternal).toBe(true);
+    await service.setAnalyticsInternal(false);
+    expect(service.analyticsInternal()).toBe(false);
+    const next = service.acquisition();
+    expect(next.analyticsInternal).toBe(false);
+    expect(next.visitorId).not.toBe(internal.visitorId);
+    expect(window.location.search).not.toContain("beranked_qa");
+  });
+});
+
+it("does not block registration when crypto and storage are unavailable", async () => {
+  await documentAt("/auth");
+  storageWith({
+    getItem: () => {
+      throw new Error("denied");
+    },
+  });
+  vi.spyOn(crypto, "randomUUID").mockImplementation(() => {
+    throw new Error("unavailable");
+  });
+  const { authService } = await import("../api/auth.service");
+  await expect(
+    authService.register({
+      email: "fixture@example.test",
+      password: "fixture-password",
+    }),
+  ).resolves.toEqual({ success: true });
+  expect(post).toHaveBeenCalledWith("/auth/register", {
+    email: "fixture@example.test",
+    password: "fixture-password",
+  });
+  expect(post).not.toHaveBeenCalledWith("/events/visit", expect.anything());
+});
+
+it("adopts cross-tab opt-in and its new shared identity instead of the sticky excluded ID", async () => {
+  const tabA = await documentAt("/guides/test", "https://www.google.com/");
+  const old = tabA.acquisition();
+  await tabA.setAnalyticsInternal(true);
+  const tabB = await documentAt("/admin");
+  await tabB.setAnalyticsInternal(false);
+  window.history.replaceState({}, "", "/guides/new");
+  const fresh = tabB.acquisition();
+  expect(fresh.visitorId).not.toBe(old.visitorId);
+  expect(tabA.analyticsInternal()).toBe(false);
+  await tabA.recordVisit("/guides/new");
+  expect(tabA.acquisition()).toEqual(fresh);
+  expect(post).toHaveBeenLastCalledWith("/events/visit", {
+    visitorId: fresh.visitorId,
+    path: "/guides/new",
+    source: "direct",
+    landingPath: "/guides/new",
+    internal: false,
+  });
+});
+
+it("honors current-document opt-in even when storage writes fail and the URL contains QA", async () => {
+  const service = await documentAt("/guides/test?beranked_qa=1");
+  const old = service.acquisition();
+  storageWith({
+    removeItem: () => {
+      throw new Error("denied");
+    },
+    setItem: () => {
+      throw new Error("denied");
+    },
+  });
+  await expect(service.setAnalyticsInternal(false)).rejects.toThrow(
+    "could not be persisted",
+  );
+  expect(service.analyticsInternal()).toBe(false);
+  expect(service.acquisition().visitorId).not.toBe(old.visitorId);
+  expect(service.acquisition().analyticsInternal).toBe(false);
+  expect(window.location.search).not.toContain("beranked_qa");
+});
+
+it("marks an authenticated admin browser with a public placeholder and never sends /admin", async () => {
+  const service = await documentAt("/admin");
+  localStorage.setItem("token", "private-session");
+  await service.setAnalyticsInternal(true);
+  expect(post).toHaveBeenLastCalledWith("/events/visit", {
+    visitorId: expect.any(String),
+    path: "/",
+    landingPath: "/",
+    source: "direct",
+    internal: true,
+  });
+});
