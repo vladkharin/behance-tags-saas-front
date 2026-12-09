@@ -104,7 +104,7 @@ export function getSitemapEntries(): SitemapEntry[] {
       ...(path === "/" ? { lastmod: "2026-12-08" } : {}),
       ...(path === "/guides" ? { lastmod: GUIDES_ARTICLES.reduce((latest, article) => article.updatedAt > latest ? article.updatedAt : latest, "") } : {}),
     })),
-    ...NICHE_TAGS_DATA.map(niche => ({ path: `/tags/${niche.slug}` })),
+    ...NICHE_TAGS_DATA.map(niche => ({ path: `/tags/${niche.slug}`, ...(niche.updatedAt ? { lastmod: niche.updatedAt } : {}) })),
     ...GUIDES_ARTICLES.map(article => ({ path: `/guides/${article.slug}`, lastmod: article.updatedAt })),
   ];
 }
