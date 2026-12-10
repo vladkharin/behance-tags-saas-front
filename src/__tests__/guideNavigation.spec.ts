@@ -3,6 +3,11 @@ import { GUIDES_ARTICLES, getLocalizedArticle } from "../data/guidesData";
 import { getSitemapEntries } from "../seo/metadata";
 import { getLegacyGuideRedirect, LEGACY_GUIDE_REDIRECTS } from "../seo/legacyGuides";
 
+const JOURNAL_DOWNLOADS = [
+  "/downloads/behance-rank-check-journal-ru.csv",
+  "/downloads/behance-rank-check-journal-en.csv",
+];
+
 describe("Guide navigation", () => {
   for (const language of ["ru", "en"]) {
     for (const guide of GUIDES_ARTICLES) {
@@ -16,8 +21,20 @@ describe("Guide navigation", () => {
         }
         for (const link of document.querySelectorAll<HTMLAnchorElement>('a[href^="/"]')) {
           const target = new URL(link.getAttribute("href")!, "https://beranked.domcraft.digital");
+          if (link.hasAttribute("download")) {
+            expect(JOURNAL_DOWNLOADS, target.pathname).toContain(target.pathname);
+            expect(target.search).toBe("");
+            expect(target.hash).toBe("");
+            expect(link.getAttribute("download")).toBe(target.pathname.split("/").at(-1));
+            continue;
+          }
           const routes = [...getSitemapEntries().map(entry => entry.path), "/demo", "/auth"];
           expect(routes, target.pathname).toContain(target.pathname);
+          if (target.hash && target.pathname.startsWith("/guides/")) {
+            const linkedArticle = GUIDES_ARTICLES.find(item => `/guides/${item.slug}` === target.pathname)!;
+            const linkedDocument = new DOMParser().parseFromString(getLocalizedArticle(linkedArticle, language).contentHtml, "text/html");
+            expect(linkedDocument.getElementById(target.hash.slice(1)), target.href).not.toBeNull();
+          }
         }
       });
     }

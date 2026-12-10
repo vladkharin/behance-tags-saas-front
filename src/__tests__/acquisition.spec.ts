@@ -6,6 +6,7 @@ import {
 const { post } = vi.hoisted(() => ({ post: vi.fn() }));
 vi.mock("../api/axios", () => ({ default: { post } }));
 const base = "https://beranked.domcraft.digital";
+const dsgnersQuery = "?utm_source=dsgners&utm_medium=article&utm_campaign=behance-stats-20261210";
 async function documentAt(path: string, referrer = "") {
   vi.resetModules();
   window.history.replaceState({}, "", path);
@@ -40,6 +41,18 @@ afterEach(() => {
 });
 
 describe("Source classification without service-subdomain inflation", () => {
+  it("recognizes the exact Dsgners article marker even without a referrer", () => {
+    expect(classifyAcquisition(`${base}/demo${dsgnersQuery}`, "")).toBe("dsgners");
+  });
+  it.each([
+    "?utm_source=dsgners",
+    "?utm_source=dsgners&utm_medium=article&utm_campaign=another-article",
+    `${dsgnersQuery}&utm_source=another-site`,
+    `${dsgnersQuery}&utm_campaign=behance-stats-20261210`,
+    dsgnersQuery.replace("dsgners", "Dsgners"),
+  ])("does not mislabel a partial or ambiguous marker: %s", (query) => {
+    expect(classifyAcquisition(`${base}/demo${query}`, "")).toBe("campaign");
+  });
   it.each([
     ["https://www.google.com/", "google"],
     ["https://google.co.uk/search?q=design", "google"],
@@ -87,6 +100,34 @@ describe("Source classification without service-subdomain inflation", () => {
 });
 
 describe("First-touch 30-day browser attribution", () => {
+  it("keeps Dsgners through a new document, CTA and registration without leaking query values", async () => {
+    const service = await documentAt(`/demo${dsgnersQuery}&private=do-not-retain`);
+    await service.recordVisit("/demo");
+    await service.recordCtaClick("/demo", "demo_register");
+    const first = service.acquisition();
+    const returned = await documentAt("/auth?mode=register");
+    expect(returned.acquisition()).toEqual(first);
+    const { authService } = await import("../api/auth.service");
+    await authService.register({ email: "fixture@example.test", password: "fixture-password" });
+    expect(post).toHaveBeenCalledWith("/events/visit", expect.objectContaining({ source: "dsgners", landingPath: "/demo" }));
+    expect(post).toHaveBeenCalledWith("/events/cta", expect.objectContaining({ source: "dsgners", cta: "demo_register", visitorId: first.visitorId }));
+    expect(post).toHaveBeenLastCalledWith("/auth/register", expect.objectContaining({ acquisitionSource: "dsgners", acquisitionLandingPath: "/demo", visitorId: first.visitorId }));
+    const telemetry = JSON.stringify(post.mock.calls.filter(([url]) => url !== "/auth/register"));
+    expect(telemetry).not.toMatch(/utm_|behance-stats-20261210|do-not-retain|fixture-password|fixture@example/);
+    expect(localStorage.getItem("beranked:acquisition:v2")).not.toMatch(/utm_|behance-stats-20261210|do-not-retain/);
+  });
+  it("does not overwrite an existing first touch on a later marked Dsgners visit", async () => {
+    const first = (await documentAt("/guides/test", "https://www.google.com/")).acquisition();
+    const later = (await documentAt(`/demo${dsgnersQuery}`)).acquisition();
+    expect(later).toEqual(first);
+    expect(later.acquisitionSource).toBe("google");
+  });
+  it("still excludes marked Dsgners QA visits", async () => {
+    const service = await documentAt(`/demo${dsgnersQuery}&beranked_qa=1`);
+    await service.recordVisit("/demo");
+    expect(post).toHaveBeenCalledWith("/events/visit", expect.objectContaining({ source: "dsgners", internal: true }));
+    expect(service.acquisition()).toMatchObject({ acquisitionSource: "dsgners", analyticsInternal: true });
+  });
   it("keeps the original source and landing through SPA navigation and signup", async () => {
     const service = await documentAt(
       "/guides/test",

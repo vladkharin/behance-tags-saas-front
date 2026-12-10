@@ -3,7 +3,8 @@ export type AcquisitionSource =
   | "google"
   | "yandex"
   | "referral"
-  | "campaign";
+  | "campaign"
+  | "dsgners";
 export const PUBLIC_ACQUISITION_PATH =
   /^\/(?:tags(?:\/[a-z0-9-]+)?|guides(?:\/[a-z0-9-]+)?|plans|help|demo|auth)?$/;
 
@@ -43,12 +44,27 @@ const YANDEX_DOMAINS = new Set([
   "ya.ru",
 ]);
 
+// One public, allowlisted article marker. Never persist raw query values.
+const DSGNERS_ARTICLE = {
+  utm_source: "dsgners",
+  utm_medium: "article",
+  utm_campaign: "behance-stats-20261210",
+};
+
 export function classifyAcquisition(
   entryUrl: string,
   referrer: string,
 ): AcquisitionSource {
   try {
     const entry = new URL(entryUrl);
+    if (
+      Object.entries(DSGNERS_ARTICLE).every(
+        ([key, value]) =>
+          entry.searchParams.getAll(key).length === 1 &&
+          entry.searchParams.get(key) === value,
+      )
+    )
+      return "dsgners";
     // Use only presence of campaign hints; never retain their values.
     if (
       [...entry.searchParams.keys()].some(

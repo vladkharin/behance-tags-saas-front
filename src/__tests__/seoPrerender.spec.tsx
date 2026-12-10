@@ -30,7 +30,7 @@ describe("Public HTML without browser APIs", () => {
     expect(html).toContain("Это демонстрационные данные, не измерения.");
     expect(html).toContain('href="/demo"');
     expect(html).toContain('"datePublished":"2026-12-08"');
-    expect(html).toContain('"dateModified":"2026-12-08"');
+    expect(html).toContain('"dateModified":"2026-12-10"');
   });
 
   it("rejects application routes and unknown pages during static generation", async () => {

@@ -27,6 +27,7 @@ const sourceLabels: Record<string, string> = {
   direct: "Прямой / источник не передан",
   referral: "Другие сайты",
   campaign: "Кампания / размеченный переход",
+  dsgners: "Dsgners: статья о статистике Behance",
 };
 function percent(value: number | null | undefined) {
   return typeof value === "number" && Number.isFinite(value)
@@ -70,8 +71,9 @@ export function AcquisitionFunnel({ report }: { report?: AcquisitionReport }) {
           Идентификатор относится к браузеру, а не к человеку. Связывается
           только первый аккаунт этого браузера; другой браузер, очистка
           хранилища и блокировки могут разорвать связь. Источник определяется по
-          доступному referrer или признаку кампании, без подтверждения со
-          стороны поисковика.
+          доступному referrer или метке кампании, без независимого подтверждения
+          источника. Строка Dsgners учитывает первое касание по размеченной ссылке
+          статьи; возврат через неё не меняет прежний источник браузера.
         </p>
       </div>
       <p className="text-sm">

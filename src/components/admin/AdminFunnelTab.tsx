@@ -197,6 +197,7 @@ export function AdminFunnelTab() {
                           yandex: "Яндекс",
                           referral: "Другие сайты",
                           campaign: "Кампании",
+                          dsgners: "Dsgners: статья о статистике Behance",
                         } as Record<string, string>
                       )[item.source] || item.source}
                       : {item.sessions}
