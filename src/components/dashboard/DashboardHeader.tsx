@@ -51,20 +51,20 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
   };
 
   return (
-    <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 pb-6 border-b border-zinc-200 dark:border-white/10">
+    <div className="flex min-w-0 w-full flex-col lg:flex-row justify-between items-start lg:items-center gap-4 pb-6 border-b border-zinc-200 dark:border-white/10">
       {/* LEFT: TITLE, BEHANCE LINK, STATUS */}
-      <div className="space-y-2 max-w-2xl">
-        <div className="flex items-center gap-3">
+      <div className="min-w-0 w-full space-y-2 max-w-2xl lg:w-auto lg:flex-1">
+        <div className="flex min-w-0 w-full items-center gap-3">
           <button
             onClick={onOpenMobileMenu}
             type="button"
-            className="lg:hidden p-2 rounded-xl bg-zinc-100 dark:bg-white/5 text-xs font-bold"
+            className="lg:hidden shrink-0 p-2 rounded-xl bg-zinc-100 dark:bg-white/5 text-xs font-bold"
             aria-label="Open sidebar"
           >
             ☰
           </button>
 
-          <h1 className="text-2xl md:text-3xl font-black tracking-tight truncate leading-tight">
+          <h1 className="min-w-0 flex-1 text-2xl md:text-3xl font-black tracking-tight [overflow-wrap:anywhere] leading-tight lg:truncate">
             {project?.title || "Untitled Project"}
           </h1>
 
