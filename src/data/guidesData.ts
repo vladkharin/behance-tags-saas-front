@@ -69,6 +69,7 @@ export const GUIDES_ARTICLES: GuideArticle[] = [
     excerpt: "Как выбрать до 10 тегов Behance, проверить запросы и сравнить позиции проекта. Примеры наборов и ответы на вопросы без обещаний гарантированного ТОП-10.",
     categoryLabel: "Теги и ключевые слова",
     tableOfContents: [
+      { id: "tag-list-helper", title: "Подготовить свой список тегов" },
       { id: "intro", title: "Что поиск Behance учитывает" },
       { id: "rule-of-10", title: "Как выбрать до 10 тегов" },
       { id: "strategy-pyramid", title: "Примеры тегов по направлениям" },
@@ -79,6 +80,7 @@ export const GUIDES_ARTICLES: GuideArticle[] = [
       { id: "sources", title: "Официальные источники" },
     ],
     contentHtml: `
+      <p>Уже есть свои фразы? <a href="#tag-list-helper">Подготовьте список к копированию</a>, затем проверьте релевантность тегов по шагам ниже.</p>
       <h2 id="intro">Что поиск Behance учитывает</h2>
       <p>Теги помогают описать проект короткими поисковыми фразами. По справке Behance поиск сопоставляет запрос с названием проекта, Project Tags и Creative Fields. Поэтому начните с точного названия и подходящего творческого направления, затем заполните теги.</p>
       <p>Удачные ключевые слова не гарантируют просмотры или заказы. Позиция зависит также от запроса, сортировки и реакции аудитории. Отсутствие проекта в первых результатах по слову <code>design</code> ещё не означает, что он нигде не находится.</p>
@@ -141,6 +143,7 @@ export const GUIDES_ARTICLES: GuideArticle[] = [
     excerptEn: "Choose up to 10 relevant Behance project tags, compare search results and track changes. Includes example sets without guaranteed ranking claims.",
     categoryLabelEn: "Tags & Keywords",
     tableOfContentsEn: [
+      { id: "tag-list-helper", title: "Prepare your tag list" },
       { id: "intro", title: "What Behance search considers" },
       { id: "rule-of-10", title: "Choosing up to 10 tags" },
       { id: "strategy-pyramid", title: "Example tag sets by discipline" },
@@ -151,6 +154,7 @@ export const GUIDES_ARTICLES: GuideArticle[] = [
       { id: "sources", title: "Official sources" },
     ],
     contentHtmlEn: `
+      <p>Already have your phrases? <a href="#tag-list-helper">Prepare your list for copying</a>, then check tag relevance using the steps below.</p>
       <h2 id="intro">What Behance search considers</h2>
       <p>Project tags describe your work with short search phrases. Behance documents matching against project titles, Project Tags and Creative Fields. Start with a clear title and appropriate creative field, then choose tags that accurately describe the work.</p>
       <p>Keywords do not guarantee views or enquiries. Search terms, sorting and audience engagement also affect the result. Missing from a broad query such as design does not mean a project is absent from every search.</p>

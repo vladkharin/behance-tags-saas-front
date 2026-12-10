@@ -1,16 +1,17 @@
 import { copyText } from "../utils/clipboard";
 import React, { useEffect, useMemo } from "react";
-import { Link, useParams, useNavigate, useLocation } from "react-router-dom";
+import { Link, Navigate, useParams, useNavigate, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "../context/ThemeContextInstance";
 import { useToast } from "../context/ToastContext";
 import { GUIDES_ARTICLES, getLocalizedArticle } from "../data/guidesData";
-import { recordCtaClick } from "../services/acquisition";
+import { recordCtaClick, recordTagHelperAction, TAG_HELPER_PATH } from "../services/acquisition";
+import { ProjectTagHelper } from "../components/guides/ProjectTagHelper";
 
 export const GuideDetailPage: React.FC = () => {
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
-  const { hash, pathname } = useLocation();
+  const { hash, pathname, search } = useLocation();
   const { theme, toggleTheme } = useTheme();
   const { t, i18n } = useTranslation();
   const { showToast } = useToast();
@@ -64,7 +65,11 @@ export const GuideDetailPage: React.FC = () => {
     const section = hash ? document.getElementById(hash.slice(1)) : null;
     if (section) section.scrollIntoView({ block: "start" });
     else window.scrollTo(0, 0);
-  }, [slug, hash]);
+  }, [slug, hash, pathname]);
+
+  if (article && pathname === `${TAG_HELPER_PATH}/`) {
+    return <Navigate to={`${TAG_HELPER_PATH}${search}${hash}`} replace />;
+  }
 
   if (!article) {
     return (
@@ -250,6 +255,14 @@ export const GuideDetailPage: React.FC = () => {
 
       {/* 4. MAIN ARTICLE CONTENT */}
       <article className="max-w-3xl mx-auto px-4 pb-12 prose dark:prose-invert prose-headings:font-black prose-headings:tracking-tight prose-a:text-behance-blue prose-img:rounded-2xl text-sm sm:text-base leading-relaxed space-y-6">
+        {pathname === TAG_HELPER_PATH && (
+          <div onClick={handleArticleLink}>
+            <ProjectTagHelper
+              language={i18n.language}
+              onAction={(action) => { void recordTagHelperAction(pathname, action); }}
+            />
+          </div>
+        )}
         <div
           dangerouslySetInnerHTML={{ __html: article.contentHtml }}
           className="guide-content"

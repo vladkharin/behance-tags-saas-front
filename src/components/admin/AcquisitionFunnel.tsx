@@ -1,6 +1,8 @@
 import { Link } from "react-router-dom";
 export interface AcquisitionMetrics {
   visitors: number;
+  tagHelperPrepared?: number;
+  tagHelperCopied?: number;
   registered: number;
   emailVerified: number;
   projectAdded: number;
@@ -104,6 +106,39 @@ export function AcquisitionFunnel({ report }: { report?: AcquisitionReport }) {
         серверных событий; подтверждение оплаты может прийти с задержкой.
         Тестовые платежи исключены.
       </p>
+      {typeof report.totals.tagHelperPrepared === "number" && typeof report.totals.tagHelperCopied === "number" && (
+        <section aria-label="Использование помощника тегов" className="space-y-3 rounded-2xl border border-zinc-300 dark:border-zinc-700 p-4">
+          <h3 className="font-bold">Помощник подготовки тегов</h3>
+          <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div><dt className="text-sm">Подготовили непустой список</dt><dd className="text-2xl font-bold">{count(report.totals.tagHelperPrepared)}</dd></div>
+            <div><dt className="text-sm">Скопировали результат</dt><dd className="text-2xl font-bold">{count(report.totals.tagHelperCopied)}</dd></div>
+          </dl>
+          <p className="text-sm text-zinc-500">
+            Уникальные браузеры из наблюдаемой когорты за 30 дней. Эти действия
+            не являются регистрациями, сканами или нажатиями кнопок перехода.
+            Списки тегов не сохраняются. Ручное копирование не учитывается;
+            блокировка аналитики может уменьшить показатели.
+          </p>
+          <details>
+            <summary className="cursor-pointer text-sm font-semibold">Использование по первому источнику и посадочной</summary>
+            <div className="mt-3 overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <caption className="sr-only">Действия помощника по источнику первого посещения</caption>
+                <thead><tr><th className="p-2">Источник / посадочная</th><th className="p-2">Подготовили список</th><th className="p-2">Скопировали</th></tr></thead>
+                <tbody>
+                  {report.groups.length ? report.groups.map((group) => (
+                    <tr key={`${group.source}:${group.landingPath}`}>
+                      <td className="p-2">{sourceLabels[group.source] || "Источник не определён"}<br /><Link className="text-blue-500 underline break-all" to={group.landingPath}>{group.landingPath}</Link></td>
+                      <td className="p-2">{count(group.tagHelperPrepared)}</td>
+                      <td className="p-2">{count(group.tagHelperCopied)}</td>
+                    </tr>
+                  )) : <tr><td className="p-2" colSpan={3}>Наблюдаемых первых посещений пока нет.</td></tr>}
+                </tbody>
+              </table>
+            </div>
+          </details>
+        </section>
+      )}
       <div className="overflow-x-auto rounded-2xl border border-zinc-300 dark:border-zinc-700">
         <table className="w-full text-left text-sm">
           <caption className="p-4 text-left font-semibold">

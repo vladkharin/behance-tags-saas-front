@@ -33,6 +33,9 @@ export const CTA_IDS = [
   "demo_register",
 ] as const;
 export type CtaId = (typeof CTA_IDS)[number];
+export const TAG_HELPER_PATH = "/guides/kak-pravilno-podbirat-tegi-na-behance";
+export const TAG_HELPER_ACTIONS = ["prepare", "copy"] as const;
+export type TagHelperAction = (typeof TAG_HELPER_ACTIONS)[number];
 
 function validCtaPath(path: string, cta: CtaId): boolean {
   if (!publicAcquisitionPath(path) || !CTA_IDS.includes(cta)) return false;
@@ -208,6 +211,34 @@ export async function recordCtaClick(path: string, cta: CtaId): Promise<void> {
     }
   } catch {
     /* A blocked browser API or telemetry request must never block the CTA. */
+  }
+}
+
+/** Fixed utility observations; the entered tags never cross this boundary. */
+export async function recordTagHelperAction(path: string, action: TagHelperAction): Promise<void> {
+  try {
+    if (path !== TAG_HELPER_PATH || !TAG_HELPER_ACTIONS.includes(action)) return;
+    const internal = analyticsInternal();
+    if (!internal && localStorage.getItem("token")) return;
+    const touch = firstTouch();
+    if (!touch || document.visibilityState !== "visible") return;
+    const key = `tag-helper:${touch.visitorId}:${path}:${action}:${internal}`;
+    if (sent.has(key)) return;
+    sent.add(key);
+    try {
+      await api.post("/events/tag-helper", {
+        visitorId: touch.visitorId,
+        path,
+        action,
+        source: touch.source,
+        landingPath: touch.landingPath,
+        internal,
+      });
+    } catch {
+      sent.delete(key);
+    }
+  } catch {
+    /* Local preparation and copying must work when telemetry is blocked. */
   }
 }
 

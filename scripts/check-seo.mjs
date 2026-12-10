@@ -6,6 +6,20 @@ import { getSitemapEntries, getPageMetadata, legacyGuideRedirects, renderLegacyG
 const entries = getSitemapEntries();
 const sitemap = await readFile("dist/sitemap.xml", "utf8");
 const titles = new Set();
+const tagGuidePath = "/guides/kak-pravilno-podbirat-tegi-na-behance";
+function sectionById(html, id) {
+  const opening = new RegExp(`<section\\b[^>]*\\sid="${id}"[^>]*>`, "g");
+  const match = opening.exec(html);
+  if (!match) return "";
+  const sections = /<\/?section\b[^>]*>/g;
+  sections.lastIndex = match.index;
+  let depth = 0;
+  for (let tag = sections.exec(html); tag; tag = sections.exec(html)) {
+    depth += tag[0].startsWith("</") ? -1 : 1;
+    if (depth === 0) return html.slice(match.index, sections.lastIndex);
+  }
+  return "";
+}
 for (const entry of entries) {
   const file = path.join("dist", entry.path.slice(1), "index.html");
   const html = await readFile(file, "utf8");
@@ -20,6 +34,23 @@ for (const entry of entries) {
   const body = html.slice(html.indexOf("<body>")).replace(/<script\b[^>]*>[\s\S]*?<\/script>/g, "");
   assert.match(body, /<h1\b/, `${entry.path}: no heading without JavaScript`);
   assert.ok(body.length > 1000, `${entry.path}: empty public content`);
+  const helperIds = [...body.matchAll(/\sid="tag-list-helper"/g)];
+  if (entry.path === tagGuidePath) {
+    assert.equal(helperIds.length, 1, `${entry.path}: expected exactly one rendered helper ID`);
+    const helper = sectionById(body, "tag-list-helper");
+    assert.ok(helper, `${entry.path}: helper must be a complete rendered section`);
+    assert.match(helper, /<h2\b[^>]*>Подготовить свой список тегов<\/h2>/, "Helper heading is missing from static HTML");
+    const textarea = helper.match(/<textarea\b[^>]*\sid="([^"]+)"[^>]*>/);
+    assert.ok(textarea, "Helper textarea is missing from static HTML");
+    const escapedId = textarea[1].replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    assert.match(helper, new RegExp(`<label\\b[^>]*\\sfor="${escapedId}"[^>]*>[^<]+<\\/label>`), "Helper textarea needs a visible label");
+    assert.match(helper, /<select\b/, "Helper delimiter selection is missing from static HTML");
+    assert.match(helper, /<button\b[^>]*>Подготовить список<\/button>/, "Helper prepare button is missing from static HTML");
+    assert.match(helper, /<a\b[^>]*\shref="\/demo"[^>]*>[^<]+<\/a>/, "Helper demo must remain a native link in static HTML");
+    assert.ok(body.includes('href="#tag-list-helper"'), "Rendered guide must link to the helper section");
+  } else {
+    assert.equal(helperIds.length, 0, `${entry.path}: helper must be exclusive to the tag guide`);
+  }
   if (entry.path !== "/") {
     assert.equal(await readFile(path.join("dist", `${entry.path.slice(1)}.html`), "utf8"), html);
   }

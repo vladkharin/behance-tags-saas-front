@@ -35,6 +35,36 @@ function view(data?: AcquisitionReport) {
   );
 }
 describe("A coherent first-touch funnel", () => {
+  it("shows helper use separately without adding funnel stages or changing conversions", () => {
+    const withHelper = { ...metrics, tagHelperPrepared: 7, tagHelperCopied: 2 };
+    render(view({ ...report, totals: withHelper, groups: [{ source: "dsgners", landingPath: "/demo", ...withHelper }] }));
+    const helper = screen.getByRole("region", { name: "Использование помощника тегов" });
+    expect(within(helper).getByText("Подготовили непустой список").parentElement).toHaveTextContent("7");
+    expect(within(helper).getByText("Скопировали результат").parentElement).toHaveTextContent("2");
+    const table = within(helper).getByRole("table", { hidden: true });
+    expect(within(table).getByText("Dsgners: статья о статистике Behance")).toBeInTheDocument();
+    expect(within(table).getByText("7")).toBeInTheDocument();
+    expect(within(table).getByText("2")).toBeInTheDocument();
+    expect(within(helper).getByText(/Списки тегов не сохраняются/)).toBeInTheDocument();
+    const stages = screen.getByRole("list");
+    expect(within(stages).getAllByRole("listitem")).toHaveLength(6);
+    expect(within(stages).getByText("10")).toBeInTheDocument();
+    expect(within(stages).queryByText("7")).not.toBeInTheDocument();
+  });
+
+  it("does not present missing helper counters from an older API as zero", () => {
+    render(view(report));
+    expect(screen.queryByRole("region", { name: "Использование помощника тегов" })).not.toBeInTheDocument();
+  });
+
+  it("can show measured zero helper use without inventing a source cohort", () => {
+    render(view({ ...report, groups: [], totals: { ...metrics, visitors: 0, tagHelperPrepared: 0, tagHelperCopied: 0 } }));
+    const helper = screen.getByRole("region", { name: "Использование помощника тегов" });
+    expect(within(helper).getByText("Подготовили непустой список").parentElement).toHaveTextContent("0");
+    expect(within(helper).getByText("Скопировали результат").parentElement).toHaveTextContent("0");
+    expect(within(helper).queryByText("Dsgners: статья о статистике Behance")).not.toBeInTheDocument();
+  });
+
   it("identifies the marked Dsgners cohort and keeps conversion counts visible", () => {
     render(view({ ...report, groups: [{ ...metrics, source: "dsgners", landingPath: "/demo" }] }));
     const row = screen.getByRole("row", { name: /Dsgners: статья о статистике Behance/ });

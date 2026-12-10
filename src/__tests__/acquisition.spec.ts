@@ -300,6 +300,63 @@ describe("CTA observations without replacing acquisition", () => {
   });
 });
 
+describe("Tag helper observations without retaining entered content", () => {
+  const helperPath = "/guides/kak-pravilno-podbirat-tegi-na-behance";
+
+  it("keeps the first Dsgners touch and deduplicates each action separately from visits and CTA", async () => {
+    const entry = await documentAt(`/demo${dsgnersQuery}&private=never-retain`);
+    await entry.recordVisit("/demo");
+    const first = entry.acquisition();
+    const service = await documentAt(helperPath);
+    await service.recordTagHelperAction(helperPath, "prepare");
+    await service.recordTagHelperAction(helperPath, "prepare");
+    await service.recordTagHelperAction(helperPath, "copy");
+    await service.recordTagHelperAction(helperPath, "copy");
+    const calls = post.mock.calls.filter(([url]) => url === "/events/tag-helper");
+    expect(calls).toHaveLength(2);
+    expect(calls.map(([, body]) => body.action)).toEqual(["prepare", "copy"]);
+    expect(calls[0][1]).toEqual({ visitorId: first.visitorId, path: helperPath, action: "prepare", source: "dsgners", landingPath: "/demo", internal: false });
+    expect(service.acquisition()).toEqual(first);
+    expect(JSON.stringify(calls)).not.toMatch(/utm_|never-retain|behance-stats-20261210|tags|result|input/);
+    expect(post.mock.calls.filter(([url]) => url === "/events/cta")).toHaveLength(0);
+  });
+
+  it("ignores arbitrary actions, private parameters, and all other pages without creating a touch", async () => {
+    const service = await documentAt(helperPath);
+    await service.recordTagHelperAction("/guides/test", "prepare");
+    await service.recordTagHelperAction(`${helperPath}?tags=private`, "copy");
+    await service.recordTagHelperAction(helperPath, "private-user-input" as never);
+    expect(post).not.toHaveBeenCalled();
+    expect(localStorage.getItem("beranked:acquisition:v2")).toBeNull();
+  });
+
+  it("retries failed reports without blocking local work and skips authenticated/hidden visits", async () => {
+    const service = await documentAt(helperPath);
+    post.mockRejectedValueOnce(new Error("blocked"));
+    await expect(service.recordTagHelperAction(helperPath, "prepare")).resolves.toBeUndefined();
+    await service.recordTagHelperAction(helperPath, "prepare");
+    await service.recordTagHelperAction(helperPath, "prepare");
+    expect(post).toHaveBeenCalledTimes(2);
+    localStorage.setItem("token", "private-token");
+    await service.recordTagHelperAction(helperPath, "copy");
+    expect(post).toHaveBeenCalledTimes(2);
+    localStorage.removeItem("token");
+    vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+    await service.recordTagHelperAction(helperPath, "copy");
+    expect(post).toHaveBeenCalledTimes(2);
+    storageWith({ getItem: () => { throw new Error("denied"); } });
+    await expect(service.recordTagHelperAction(helperPath, "copy")).resolves.toBeUndefined();
+  });
+
+  it("marks QA actions as internal even with an authenticated admin", async () => {
+    localStorage.setItem("token", "private-token");
+    const service = await documentAt(`${helperPath}?beranked_qa=1`);
+    await service.recordTagHelperAction(helperPath, "prepare");
+    expect(post).toHaveBeenCalledWith("/events/tag-helper", expect.objectContaining({ action: "prepare", internal: true, path: helperPath }));
+    expect(JSON.stringify(post.mock.calls)).not.toContain("private-token");
+  });
+});
+
 it("does not block registration when crypto and storage are unavailable", async () => {
   await documentAt("/auth");
   storageWith({
