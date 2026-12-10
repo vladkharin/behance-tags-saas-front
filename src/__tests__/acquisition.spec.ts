@@ -7,6 +7,7 @@ const { post } = vi.hoisted(() => ({ post: vi.fn() }));
 vi.mock("../api/axios", () => ({ default: { post } }));
 const base = "https://beranked.domcraft.digital";
 const dsgnersQuery = "?utm_source=dsgners&utm_medium=article&utm_campaign=behance-stats-20261210";
+const behanceQuery = "?utm_source=behance&utm_medium=portfolio&utm_campaign=beranked-uiux-20261210";
 async function documentAt(path: string, referrer = "") {
   vi.resetModules();
   window.history.replaceState({}, "", path);
@@ -41,6 +42,27 @@ afterEach(() => {
 });
 
 describe("Source classification without service-subdomain inflation", () => {
+  it("recognizes only the fixed Behance case marker, independent of referrer availability", () => {
+    expect(classifyAcquisition(`${base}/demo${behanceQuery}`, "")).toBe("behance");
+    expect(classifyAcquisition(`${base}/demo?utm_campaign=beranked-uiux-20261210&utm_medium=portfolio&utm_source=behance`, "https://www.google.com/")).toBe("behance");
+    expect(classifyAcquisition(`${base}/demo`, "https://www.behance.net/gallery/123/Fixture")).toBe("referral");
+  });
+  it.each([
+    "?utm_source=behance",
+    "?utm_source=behance&utm_medium=portfolio",
+    "?utm_medium=portfolio&utm_campaign=beranked-uiux-20261210",
+    "?utm_source=behance&utm_medium=article&utm_campaign=beranked-uiux-20261210",
+    "?utm_source=behance&utm_medium=portfolio&utm_campaign=another-case",
+    behanceQuery.replace("utm_source=behance", "utm_source=Behance"),
+    `${behanceQuery}&utm_source=behance`,
+    `${behanceQuery}&utm_source=dsgners`,
+    `${behanceQuery}&utm_medium=portfolio`,
+    `${behanceQuery}&utm_medium=article`,
+    `${behanceQuery}&utm_campaign=beranked-uiux-20261210`,
+    `${behanceQuery}&utm_campaign=another-case`,
+  ])("keeps partial, repeated or unrelated Behance markers as generic campaigns: %s", query => {
+    expect(classifyAcquisition(`${base}/demo${query}`, "https://www.google.com/")).toBe("campaign");
+  });
   it("recognizes the exact Dsgners article marker even without a referrer", () => {
     expect(classifyAcquisition(`${base}/demo${dsgnersQuery}`, "")).toBe("dsgners");
   });
@@ -100,6 +122,51 @@ describe("Source classification without service-subdomain inflation", () => {
 });
 
 describe("First-touch 30-day browser attribution", () => {
+  it("retains Behance across documents, visit, CTA, helper and registration using only fixed metadata", async () => {
+    const entry = await documentAt(`/demo${behanceQuery}&private=never-save-this`, "https://www.behance.net/gallery/123/Fixture?private=never-save-referrer");
+    await entry.recordVisit("/demo");
+    await entry.recordCtaClick("/demo", "demo_register");
+    const first = entry.acquisition();
+    const helperPath = "/guides/kak-pravilno-podbirat-tegi-na-behance";
+    const helper = await documentAt(helperPath);
+    await helper.recordTagHelperAction(helperPath, "prepare");
+    expect(helper.acquisition()).toEqual(first);
+    const signup = await documentAt("/auth?mode=register");
+    expect(signup.acquisition()).toEqual(first);
+    const { authService } = await import("../api/auth.service");
+    await authService.register({ email: "fixture@example.test", password: "fixture-password" });
+    expect(post).toHaveBeenCalledWith("/events/visit", expect.objectContaining({ source: "behance", landingPath: "/demo", visitorId: first.visitorId }));
+    expect(post).toHaveBeenCalledWith("/events/cta", expect.objectContaining({ source: "behance", landingPath: "/demo", cta: "demo_register", visitorId: first.visitorId }));
+    expect(post).toHaveBeenCalledWith("/events/tag-helper", expect.objectContaining({ source: "behance", landingPath: "/demo", action: "prepare", visitorId: first.visitorId }));
+    expect(post).toHaveBeenLastCalledWith("/auth/register", expect.objectContaining({ acquisitionSource: "behance", acquisitionLandingPath: "/demo", visitorId: first.visitorId }));
+    const telemetry = JSON.stringify(post.mock.calls.filter(([url]) => url !== "/auth/register"));
+    expect(telemetry).not.toMatch(/utm_|beranked-uiux-20261210|never-save|fixture-password|fixture@example|gallery\/123/);
+    expect(localStorage.getItem("beranked:acquisition:v2")).not.toMatch(/utm_|beranked-uiux-20261210|never-save|gallery\/123/);
+  });
+  it.each([
+    ["/", "", "direct"],
+    ["/guides/test", "https://www.google.com/", "google"],
+    [`/demo${dsgnersQuery}`, "", "dsgners"],
+  ])("preserves the previous %s touch instead of overwriting it with the case marker", async (path, referrer, expectedSource) => {
+    const first = (await documentAt(path, referrer)).acquisition();
+    const later = await documentAt(`/demo${behanceQuery}`);
+    await later.recordVisit("/demo");
+    expect(later.acquisition()).toEqual(first);
+    expect(later.acquisition().acquisitionSource).toBe(expectedSource);
+    expect(post).toHaveBeenLastCalledWith("/events/visit", expect.objectContaining({ source: expectedSource, visitorId: first.visitorId }));
+  });
+  it("keeps marked Behance QA observations internal across documents and authenticated skips", async () => {
+    localStorage.setItem("token", "fixture-private-token");
+    const entry = await documentAt(`/demo${behanceQuery}&beranked_qa=1`);
+    await entry.recordVisit("/demo");
+    const first = entry.acquisition();
+    const returned = await documentAt("/demo");
+    await returned.recordCtaClick("/demo", "demo_register");
+    expect(returned.acquisition()).toEqual(first);
+    expect(first).toMatchObject({ acquisitionSource: "behance", acquisitionLandingPath: "/demo", analyticsInternal: true });
+    for (const [, body] of post.mock.calls) expect(body).toMatchObject({ source: "behance", internal: true, visitorId: first.visitorId });
+    expect(JSON.stringify(post.mock.calls)).not.toContain("fixture-private-token");
+  });
   it("keeps Dsgners through a new document, CTA and registration without leaking query values", async () => {
     const service = await documentAt(`/demo${dsgnersQuery}&private=do-not-retain`);
     await service.recordVisit("/demo");

@@ -30,6 +30,7 @@ const sourceLabels: Record<string, string> = {
   referral: "Другие сайты",
   campaign: "Кампания / размеченный переход",
   dsgners: "Dsgners: статья о статистике Behance",
+  behance: "Behance: UI/UX-кейс BeRanked",
 };
 function percent(value: number | null | undefined) {
   return typeof value === "number" && Number.isFinite(value)
@@ -74,8 +75,9 @@ export function AcquisitionFunnel({ report }: { report?: AcquisitionReport }) {
           только первый аккаунт этого браузера; другой браузер, очистка
           хранилища и блокировки могут разорвать связь. Источник определяется по
           доступному referrer или метке кампании, без независимого подтверждения
-          источника. Строка Dsgners учитывает первое касание по размеченной ссылке
-          статьи; возврат через неё не меняет прежний источник браузера.
+          источника. Строки Dsgners и Behance учитывают первое касание по
+          размеченным ссылкам публикаций; возврат по размеченной ссылке не меняет
+          прежний источник браузера.
         </p>
       </div>
       <p className="text-sm">

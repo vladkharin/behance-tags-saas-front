@@ -65,12 +65,15 @@ describe("A coherent first-touch funnel", () => {
     expect(within(helper).queryByText("Dsgners: статья о статистике Behance")).not.toBeInTheDocument();
   });
 
-  it("identifies the marked Dsgners cohort and keeps conversion counts visible", () => {
-    render(view({ ...report, groups: [{ ...metrics, source: "dsgners", landingPath: "/demo" }] }));
-    const row = screen.getByRole("row", { name: /Dsgners: статья о статистике Behance/ });
+  it.each([
+    ["dsgners", "Dsgners: статья о статистике Behance"],
+    ["behance", "Behance: UI/UX-кейс BeRanked"],
+  ])("identifies the marked %s cohort and keeps conversion counts visible", (source, label) => {
+    render(view({ ...report, groups: [{ ...metrics, source, landingPath: "/demo" }] }));
+    const row = screen.getByRole("row", { name: new RegExp(label) });
     expect(within(row).getByRole("link", { name: "/demo" })).toHaveAttribute("href", "/demo");
     expect(within(row).getByText("40%")).toBeInTheDocument();
-    expect(screen.getByText(/возврат через неё не меняет прежний источник/)).toBeInTheDocument();
+    expect(screen.getByText(/возврат по размеченной ссылке не меняет прежний источник/)).toBeInTheDocument();
   });
   it("renders one source/landing cohort, percentages and separately paid users", () => {
     render(view(report));
