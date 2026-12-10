@@ -31,6 +31,19 @@ for (const entry of entries) {
 }
 assert.equal((sitemap.match(/<loc>/g) || []).length, entries.length);
 assert.ok(!sitemap.includes("/auth") && !sitemap.includes("/admin") && !sitemap.includes("/demo"));
+for (const language of ["ru", "en"]) {
+  const asset = `/downloads/behance-rank-check-journal-${language}.csv`;
+  const bytes = await readFile(path.join("dist", asset.slice(1)));
+  assert.deepEqual([...bytes.subarray(0, 3)], [0xef, 0xbb, 0xbf], `${asset}: UTF-8 BOM required`);
+  assert.deepEqual(bytes, await readFile(path.join("public", asset.slice(1))), `${asset}: built download changed`);
+  const rows = bytes.toString("utf8").replace(/^\uFEFF/, "").trimEnd().split("\r\n").map(row => row.split(";"));
+  assert.equal(rows.length, 2, `${asset}: headings and one empty row required`);
+  assert.equal(rows[0].length, 10);
+  assert.ok(rows[0].every(heading => heading.length > 0 && !/^[=+@-]/.test(heading)), `${asset}: unsafe or missing headings`);
+  assert.equal(rows[1].length, 10);
+  assert.ok(rows[1].every(value => value === ""), `${asset}: template must stay blank`);
+  assert.ok(!sitemap.includes(asset), `${asset}: downloads are not indexable HTML pages`);
+}
 assert.ok(!(await readFile("dist/index.html", "utf8")).includes('"aggregateRating"'), "Do not publish an unverified rating");
 for (const route of ["auth", "demo", "admin", "404"]) {
   const html = await readFile(`dist/${route}.html`, "utf8");

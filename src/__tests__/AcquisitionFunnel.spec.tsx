@@ -35,6 +35,13 @@ function view(data?: AcquisitionReport) {
   );
 }
 describe("A coherent first-touch funnel", () => {
+  it("identifies the marked Dsgners cohort and keeps conversion counts visible", () => {
+    render(view({ ...report, groups: [{ ...metrics, source: "dsgners", landingPath: "/demo" }] }));
+    const row = screen.getByRole("row", { name: /Dsgners: статья о статистике Behance/ });
+    expect(within(row).getByRole("link", { name: "/demo" })).toHaveAttribute("href", "/demo");
+    expect(within(row).getByText("40%")).toBeInTheDocument();
+    expect(screen.getByText(/возврат через неё не меняет прежний источник/)).toBeInTheDocument();
+  });
   it("renders one source/landing cohort, percentages and separately paid users", () => {
     render(view(report));
     const row = screen.getByRole("row", { name: /Google: поисковый переход/ });

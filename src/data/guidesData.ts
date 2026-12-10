@@ -39,7 +39,7 @@ export const GUIDES_ARTICLES: GuideArticle[] = [
     readTime: "7 мин",
     readTimeEn: "7 min",
     publishedAt: "2026-08-20",
-    updatedAt: "2026-12-06",
+    updatedAt: "2026-12-10",
     author: {
       name: "Влад Харин",
       nameEn: "Vlad Kharin",
@@ -74,6 +74,7 @@ export const GUIDES_ARTICLES: GuideArticle[] = [
       { id: "strategy-pyramid", title: "Примеры тегов по направлениям" },
       { id: "format-rules", title: "Язык и формат тегов" },
       { id: "checklist", title: "Как проверить результат" },
+      { id: "rank-check-journal", title: "Журнал проверок и пустой CSV" },
       { id: "questions", title: "Частые вопросы" },
       { id: "sources", title: "Официальные источники" },
     ],
@@ -110,6 +111,22 @@ export const GUIDES_ARTICLES: GuideArticle[] = [
         <li>Оценивайте позиции вместе с просмотрами и обращениями: высокий ранг по редкому запросу сам по себе не подтверждает спрос.</li>
       </ol>
       <p>В отчёте BeRanked знак <code>&gt;100</code> означает, что проект не найден среди первых 100 результатов конкретной проверки. Ошибка сканирования показывается отдельно. Проверка не измеряет частотность запроса и не меняет теги на Behance автоматически.</p>
+      <h2 id="rank-check-journal">Журнал проверок: учебный пример и пустой шаблон</h2>
+      <p>Одна строка журнала — одна попытка проверить одну точную фразу для одного проекта. Записывайте дату и время с часовым поясом, проект, фразу без переформулировки, источник проверки, режим поиска, сортировку и фильтры, глубину, позицию или статус, изменения проекта и примечания. Ручной поиск Behance и отчёт BeRanked отмечайте разными источниками; не объединяйте их в один ряд сопоставимых позиций.</p>
+      <p><a href="/downloads/behance-rank-check-journal-ru.csv" download="behance-rank-check-journal-ru.csv">Скачать пустой журнал проверок — CSV на русском</a>. В файле только заголовки и одна пустая строка: заполните их своими данными. Кодировка UTF-8, разделитель — точка с запятой; если при открытии всё оказалось в одном столбце, укажите этот разделитель при импорте в Excel или другой табличный редактор. Скачивание не требует регистрации.</p>
+      <h3>Как заполнить три строки</h3>
+      <p><strong>Все даты, позиции и обстоятельства ниже вымышлены.</strong> Это учебный пример, не результаты нашего проекта, клиента или эксперимента. Даты не задают расписание проверок какого-либо тарифа.</p>
+      <p>Постоянные поля примера: проект «Учебная айдентика кофейни»; точная фраза <code>coffee branding</code>; источник — BeRanked; режим — проверка выбранной фразы, без ручной сортировки и фильтров Behance; глубина — первые 100 результатов. При заполнении CSV повторяйте эти поля в каждой строке. Для ручных проверок вместо них запишите свои фактические режим, сортировку, фильтры и состояние входа.</p>
+      <div class="overflow-x-auto" role="region" tabindex="0" aria-label="Учебный журнал трёх проверок одной фразы">
+        <p class="mb-3 text-xs sm:hidden">Таблицу можно прокрутить по горизонтали.</p>
+        <table class="min-w-[760px] w-full"><caption>Три вымышленные проверки одной фразы при одинаковых условиях</caption><thead><tr><th scope="col">Дата и время</th><th scope="col">Позиция или статус</th><th scope="col">Изменения</th><th scope="col">Примечания</th></tr></thead><tbody>
+          <tr><th scope="row">01.12.2026, 10:00<br>UTC+05:00</th><td>38 — успешно</td><td>Исходная проверка; изменений нет</td><td>Сохранены условия и первый результат для сравнения.</td></tr>
+          <tr><th scope="row">04.12.2026, 10:00<br>UTC+05:00</th><td>31 — успешно</td><td>Теги, название и обложка не менялись</td><td>Позиция отличается на семь мест. Причина изменения не установлена.</td></tr>
+          <tr><th scope="row">07.12.2026, 10:00<br>UTC+05:00</th><td>Ошибка проверки — нового измерения нет</td><td>Изменений нет</td><td>Не записываем ни &gt;100, ни повтор позиции 31 как новый результат.</td></tr>
+        </tbody></table>
+      </div>
+      <p><code>&gt;100</code> записывайте только после успешно завершённой проверки первых 100 результатов, в которых проект не найден. Если поиск просмотрен на меньшую глубину, укажите фактически проверенный диапазон. Для незавершённой проверки оставьте статус «Ещё не проверено» или «В процессе», а для сбоя — «Ошибка»; это не нулевая позиция и не результат &gt;100.</p>
+      <p>После ошибки BeRanked может показывать ранее сохранённую успешную позицию. Она относится к дате того успешного скана: не переносите её на дату неудачной попытки. В примере сравнимы только первые две строки; третья остаётся пропуском. Даже при одинаковых условиях и отсутствии правок это наблюдение, а не доказательство причины роста или падения.</p>
       <h2 id="questions">Частые вопросы</h2>
       <h3>Можно ли получить лучшие теги через генератор?</h3><p>Генератор может дать идеи, но не знает содержание и аудиторию каждого проекта. Проверяйте релевантность вручную. BeRanked отслеживает позиции и помогает сравнивать выбранные слова; он не гарантирует попадание в ТОП.</p>
       <h3>Нужно ли менять теги каждый день?</h3><p>Универсального интервала нет. Сначала соберите несколько сопоставимых измерений. Частая замена всех тегов затрудняет оценку результата.</p>
@@ -129,6 +146,7 @@ export const GUIDES_ARTICLES: GuideArticle[] = [
       { id: "strategy-pyramid", title: "Example tag sets by discipline" },
       { id: "format-rules", title: "Language and formatting" },
       { id: "checklist", title: "Measuring the outcome" },
+      { id: "rank-check-journal", title: "Check journal and blank CSV" },
       { id: "questions", title: "Common questions" },
       { id: "sources", title: "Official sources" },
     ],
@@ -149,6 +167,22 @@ export const GUIDES_ARTICLES: GuideArticle[] = [
       <h2 id="checklist">Measuring the outcome</h2>
       <ol><li>Record your phrases and the publication or edit date.</li><li>Compare the same query, sorting and filters.</li><li>Save a baseline. Add the published project URL to BeRanked and wait for its first scan.</li><li>Change a small group of tags and compare several measurements. A single ranking movement cannot establish causation.</li><li>Consider views and enquiries too. A high rank on a rarely used query does not prove demand.</li></ol>
       <p>In BeRanked, &gt;100 means the project was absent from the first 100 results of that particular check. Scan failures are labelled separately. Rank checks do not measure keyword search volume or automatically edit your Behance tags.</p>
+      <h2 id="rank-check-journal">Rank-check journal: worked example and blank template</h2>
+      <p>Use one row for one attempt to check one exact phrase for one project. Record the date and time with a time zone, project, unchanged phrase, check source, search mode, sorting and filters, depth, rank or status, project changes and notes. Label manual Behance searches and BeRanked reports as different sources; do not merge them into one comparable rank series.</p>
+      <p><a href="/downloads/behance-rank-check-journal-en.csv" download="behance-rank-check-journal-en.csv">Download the blank rank-check journal — English CSV</a>. The file contains only column headings and one empty row for your own data. It uses UTF-8 and a semicolon delimiter; if it opens in one column, select that delimiter when importing it into Excel or another spreadsheet editor. No registration is required to download it.</p>
+      <h3>Filling in three rows</h3>
+      <p><strong>Every date, position and circumstance below is fictional.</strong> This is a worked example, not results from our project, a client or an experiment. Its dates do not define any plan's checking schedule.</p>
+      <p>Keep these example fields constant: project “Practice café identity”; exact phrase <code>coffee branding</code>; source BeRanked; mode a check of the selected phrase, without manual Behance sorting or filters; depth the first 100 results. Repeat those fields in each CSV row. For manual checks, record your actual mode, sorting, filters and sign-in state instead.</p>
+      <div class="overflow-x-auto" role="region" tabindex="0" aria-label="Three illustrative checks of one phrase">
+        <p class="mb-3 text-xs sm:hidden">You can scroll this table horizontally.</p>
+        <table class="min-w-[760px] w-full"><caption>Three fictional checks of one phrase under the same conditions</caption><thead><tr><th scope="col">Date and time</th><th scope="col">Rank or status</th><th scope="col">Changes</th><th scope="col">Notes</th></tr></thead><tbody>
+          <tr><th scope="row">2026-12-01, 10:00<br>UTC+05:00</th><td>38 — successful</td><td>Baseline check; no changes</td><td>Saved the conditions and initial result for comparison.</td></tr>
+          <tr><th scope="row">2026-12-04, 10:00<br>UTC+05:00</th><td>31 — successful</td><td>Tags, title and cover unchanged</td><td>A seven-place difference was observed. Its cause is unknown.</td></tr>
+          <tr><th scope="row">2026-12-07, 10:00<br>UTC+05:00</th><td>Check failed — no new measurement</td><td>No changes</td><td>Record neither &gt;100 nor a repeated rank 31 as a new result.</td></tr>
+        </tbody></table>
+      </div>
+      <p>Record <code>&gt;100</code> only after a successful check of the first 100 results did not find the project. If you checked less deeply, record the actual range examined. For an unfinished check, keep “Not yet checked” or “In progress”; for a failure, keep “Error”. None of these is rank zero or a &gt;100 result.</p>
+      <p>After a failure, BeRanked may still display an earlier successful position. It belongs to that successful scan's date: do not copy it to the failed attempt's date. Only the first two example rows are comparable; the third stays missing. Even with unchanged conditions and no edits, this is an observation, not proof of what caused a rise or fall.</p>
       <h2 id="questions">Common questions</h2>
       <h3>Can a generator find the best tags?</h3><p>It can suggest ideas, but you still need to check relevance. BeRanked tracks positions for chosen phrases and does not guarantee a top ranking.</p>
       <h3>Should I change tags daily?</h3><p>There is no universal interval. Collect several comparable checks first; frequent wholesale changes make outcomes harder to interpret.</p>
@@ -650,7 +684,7 @@ export const GUIDES_ARTICLES: GuideArticle[] = [
     readTime: "7 мин",
     readTimeEn: "6 min",
     publishedAt: "2026-12-08",
-    updatedAt: "2026-12-08",
+    updatedAt: "2026-12-10",
     author: {
       name: "Влад Харин",
       nameEn: "Vlad Kharin",
@@ -707,7 +741,7 @@ export const GUIDES_ARTICLES: GuideArticle[] = [
       <ol>
         <li><strong>Выберите публичный проект и релевантные фразы.</strong> BeRanked наблюдает выбранные активные теги и явно добавленные запросы. Он не меняет теги на Behance.</li>
         <li><strong>Дождитесь успешного скана.</strong> Зафиксируйте фразы и дату результата; при ручной сверке используйте тот же запрос и условия. В Behance различаются сортировки и фильтры — подробнее в <a href="/guides/algoritmy-poiska-i-rekomendatsij-behance">гайде об устройстве поиска</a>.</li>
-        <li><strong>Сохраните журнал изменений.</strong> Отдельно запишите редактирование названия, тегов, обложки и внешнее распространение. Если менялось всё сразу, нельзя уверенно приписать результат одному тегу.</li>
+        <li><strong>Сохраните журнал изменений.</strong> Возьмите <a href="/guides/kak-pravilno-podbirat-tegi-na-behance#rank-check-journal">пустой CSV и учебный пример журнала проверок</a>. Отдельно запишите редактирование названия, тегов, обложки и внешнее распространение. Если менялось всё сразу, нельзя уверенно приписать результат одному тегу.</li>
         <li><strong>Сравните несколько завершённых проверок.</strong> Пропуск или технический сбой оставьте пропуском. Высокую позицию оцените вместе с доступными просмотрами, переходами и реальными обращениями, не подменяя один показатель другим.</li>
       </ol>
       <p>Не измеряются популярность запроса и конкуренция. Сервис не гарантирует ранг, ленточку, просмотры или клиентов. Порядок добавления проекта и чтения результата описан в <a href="/help">инструкции BeRanked</a>.</p>
@@ -770,7 +804,7 @@ export const GUIDES_ARTICLES: GuideArticle[] = [
       <ol>
         <li><strong>Choose a public project and relevant phrases.</strong> BeRanked observes your selected active tags and explicitly added queries. It does not edit your Behance tags.</li>
         <li><strong>Wait for a successful scan.</strong> Record the phrases and result date; use the same query and conditions for a manual comparison. Behance has different sorts and filters: see the <a href="/guides/algoritmy-poiska-i-rekomendatsij-behance">search guide</a>.</li>
-        <li><strong>Keep a change log.</strong> Separately note edits to the title, tags and cover, and external sharing. Simultaneous changes make attribution to a single tag unreliable.</li>
+        <li><strong>Keep a change log.</strong> Use the <a href="/guides/kak-pravilno-podbirat-tegi-na-behance#rank-check-journal">blank CSV and worked rank-check journal</a>. Separately note edits to the title, tags and cover, and external sharing. Simultaneous changes make attribution to a single tag unreliable.</li>
         <li><strong>Compare several completed checks.</strong> Leave a missed or failed scan as missing. Consider a high position alongside available views, referrals and actual enquiries without treating them as interchangeable.</li>
       </ol>
       <p>Query popularity and competition are not measured. The service does not guarantee ranks, featured badges, views or clients. The <a href="/help">BeRanked instructions</a> explain adding a project and reading its report.</p>
