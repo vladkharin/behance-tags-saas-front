@@ -2,6 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { renderPage } from "../entry-server";
 import { GUIDES_ARTICLES } from "../data/guidesData";
+import { RELATED_GUIDES } from "../seo/relatedGuides";
 
 describe("Public HTML without browser APIs", () => {
   it("renders the actual landing page and omits the unverified review rating", async () => {
@@ -29,8 +30,30 @@ describe("Public HTML without browser APIs", () => {
     expect(html).toContain('id="measurement-matrix"');
     expect(html).toContain("Это демонстрационные данные, не измерения.");
     expect(html).toContain('href="/demo"');
-    expect(html).toContain('"datePublished":"2026-12-08"');
-    expect(html).toContain('"dateModified":"2026-12-10"');
+    expect(html).toContain(`"datePublished":"${guide.publishedAt}"`);
+    expect(html).toContain(`"dateModified":"${guide.updatedAt}"`);
+  });
+
+  it("publishes visible authors and contextual recommendations for every guide", async () => {
+    const known = new Set(GUIDES_ARTICLES.map(guide => guide.slug));
+    const incoming = new Set<string>();
+    expect(new Set(Object.keys(RELATED_GUIDES))).toEqual(known);
+    for (const guide of GUIDES_ARTICLES) {
+      const related = RELATED_GUIDES[guide.slug];
+      expect(related).toHaveLength(3);
+      expect(new Set(related).size).toBe(related.length);
+      expect(related).not.toContain(guide.slug);
+      const html = await renderPage(`/guides/${guide.slug}`);
+      expect(html).toContain('"inLanguage":"ru"');
+      expect(html).toContain('"url":"https://www.behance.net/1b2571e5"');
+      expect(html).toMatch(/<a[^>]+href="https:\/\/www\.behance\.net\/1b2571e5"[^>]+rel="noopener noreferrer"[^>]*>Влад Харин<\/a>/);
+      for (const slug of related) {
+        expect(known.has(slug)).toBe(true);
+        expect(html).toContain(`href="/guides/${slug}"`);
+        incoming.add(slug);
+      }
+    }
+    expect(incoming).toEqual(known);
   });
 
   it("rejects application routes and unknown pages during static generation", async () => {

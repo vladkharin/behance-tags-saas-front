@@ -1,3 +1,4 @@
+import { normalizeLanguage } from "../utils/language";
 import React, { useState, useMemo } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -8,13 +9,14 @@ export const GuidesListPage: React.FC = () => {
   const navigate = useNavigate();
   const { theme, toggleTheme } = useTheme();
   const { t, i18n } = useTranslation();
+  const language = normalizeLanguage(i18n.resolvedLanguage || i18n.language) ?? "ru";
   const isDark = theme === "dark";
 
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
   const [searchQuery, setSearchQuery] = useState<string>("");
 
   const toggleLanguage = () => {
-    const nextLang = i18n.language === "ru" ? "en" : "ru";
+    const nextLang = language === "ru" ? "en" : "ru";
     i18n.changeLanguage(nextLang);
   };
 
@@ -28,8 +30,8 @@ export const GuidesListPage: React.FC = () => {
   ];
 
   const localizedArticles = useMemo(() => {
-    return GUIDES_ARTICLES.map((a) => getLocalizedArticle(a, i18n.language));
-  }, [i18n.language]);
+    return GUIDES_ARTICLES.map((a) => getLocalizedArticle(a, language));
+  }, [language]);
 
   const filteredArticles = useMemo(() => {
     return localizedArticles.filter((article) => {
@@ -91,7 +93,7 @@ export const GuidesListPage: React.FC = () => {
               className="px-2.5 py-1.5 rounded-xl bg-zinc-100 dark:bg-white/5 hover:bg-zinc-200 dark:hover:bg-white/10 text-xs font-black uppercase transition-all cursor-pointer"
               title="Switch Language"
             >
-              {i18n.language === "ru" ? "RU" : "EN"}
+              {language === "ru" ? "RU" : "EN"}
             </button>
 
             {/* THEME TOGGLE */}

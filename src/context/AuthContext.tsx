@@ -4,19 +4,22 @@ import { authService } from "../api/auth.service";
 import api from "../api/axios";
 import { AuthContext } from "./AuthContextInstance";
 import { bindPendingProject, clearPendingProject, clearPendingProjectOnAccountChange } from "../services/pendingProject";
+import { readLocalStorage, writeLocalStorage, removeLocalStorage } from "../utils/browserStorage";
+import { useTranslation } from "react-i18next";
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { t } = useTranslation();
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(() => {
-    return typeof localStorage !== "undefined" && !!localStorage.getItem("token");
+    return !!readLocalStorage("token");
   });
 
   const [user, setUser] = useState<string | null>(() => {
-    return typeof localStorage !== "undefined" ? localStorage.getItem("userId") : null;
+    return readLocalStorage("userId");
   });
 
   const [isAdmin, setIsAdmin] = useState<boolean>(() => {
-    return typeof localStorage !== "undefined" && localStorage.getItem("isAdmin") === "true";
+    return readLocalStorage("isAdmin") === "true";
   });
 
   const [isLoading, setIsLoading] = useState<boolean>(false);
@@ -43,11 +46,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     else clearPendingProjectOnAccountChange(null);
     activeSession.current = { user: null, authenticated: false };
     authService.logout();
-    localStorage.removeItem("userId");
-    localStorage.removeItem("token");
-    localStorage.removeItem("isAdmin");
-    localStorage.removeItem("userEmail");
-    localStorage.removeItem("userPlan");
+    removeLocalStorage("userId");
+    removeLocalStorage("token");
+    removeLocalStorage("isAdmin");
+    removeLocalStorage("userEmail");
+    removeLocalStorage("userPlan");
     setUser(null);
     setProfile(null);
     setIsAdmin(false);
@@ -58,27 +61,27 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   // Проверка профиля и прав администратора на бэкенде
   const verifyProfile = useCallback(async () => {
     const generation = authGeneration.current;
-    const token = localStorage.getItem("token");
+    const token = readLocalStorage("token");
     if (!mounted.current || !token) return;
 
     try {
       const res = await api.get<UserProfile>("/auth/me");
-      if (!mounted.current || generation !== authGeneration.current || localStorage.getItem("token") !== token) return;
+      if (!mounted.current || generation !== authGeneration.current || readLocalStorage("token") !== token) return;
       setProfile(res.data);
       if (res.data.id) {
         clearPendingProjectOnAccountChange(res.data.id);
         activeSession.current = { user: res.data.id, authenticated: true };
         setUser(res.data.id);
-        localStorage.setItem("userId", res.data.id);
+        writeLocalStorage("userId", res.data.id);
       }
       const adminStatus = !!res.data.isAdmin;
       setIsAdmin(adminStatus);
-      localStorage.setItem("isAdmin", String(adminStatus));
+      writeLocalStorage("isAdmin", String(adminStatus));
       if (res.data.plan) {
-        localStorage.setItem("userPlan", res.data.plan);
+        writeLocalStorage("userPlan", res.data.plan);
       }
       if (res.data.email) {
-        localStorage.setItem("userEmail", res.data.email);
+        writeLocalStorage("userEmail", res.data.email);
       }
     } catch {
       // Игнорируем ошибки фоновой проверки
@@ -109,8 +112,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   useEffect(() => {
     const syncAccount = (event: StorageEvent) => {
       if (event.key !== null && event.key !== "token" && event.key !== "userId") return;
-      const token = localStorage.getItem("token");
-      const nextUser = token ? localStorage.getItem("userId") : null;
+      const token = readLocalStorage("token");
+      const nextUser = token ? readLocalStorage("userId") : null;
       ++authGeneration.current;
       clearPendingProjectOnAccountChange(nextUser);
       activeSession.current = { user: nextUser, authenticated: !!token };
@@ -131,26 +134,30 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const adminStatus = !!res.isAdmin;
 
     if (!fetchedUserId || !token) throw new Error("Некорректный ответ авторизации");
+    // Keep authentication fail-closed when storage cannot persist credentials.
+    // Only claim the pending project after both credentials are actually saved.
+    if (!writeLocalStorage("userId", fetchedUserId) || !writeLocalStorage("token", token)) {
+      logout();
+      throw new Error(t("auth.storageUnavailable"));
+    }
     // Only this successful authentication response can claim an unbound draft.
     // Existing tokens, profile refreshes and cross-tab account changes cannot.
     bindPendingProject(fetchedUserId);
     activeSession.current = { user: fetchedUserId, authenticated: true };
-    localStorage.removeItem("userEmail");
-    localStorage.removeItem("userPlan");
+    removeLocalStorage("userEmail");
+    removeLocalStorage("userPlan");
     setProfile(null);
 
     if (fetchedUserId) {
-      localStorage.setItem("userId", fetchedUserId);
       setUser(fetchedUserId);
     }
 
     if (token) {
-      localStorage.setItem("token", token);
       setIsAuthenticated(true);
     }
 
     setIsAdmin(adminStatus);
-    localStorage.setItem("isAdmin", String(adminStatus));
+    writeLocalStorage("isAdmin", String(adminStatus));
   };
 
   const login = async (data: AuthCredentials) => {

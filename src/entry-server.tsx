@@ -10,7 +10,7 @@ import ru from "./locales/ru.json";
 import en from "./locales/en.json";
 import { getSitemapEntries } from "./seo/metadata";
 
-export { getSitemapEntries, getPageMetadata, renderMetadata, renderSitemap } from "./seo/metadata";
+export { getSitemapEntries, getPageMetadata, renderMetadata, renderSitemap, renderPublicCanonicalNginx } from "./seo/metadata";
 export { LEGACY_GUIDE_REDIRECTS as legacyGuideRedirects, renderLegacyGuideNginx } from "./seo/legacyGuides";
 
 export async function renderPage(path: string): Promise<string> {

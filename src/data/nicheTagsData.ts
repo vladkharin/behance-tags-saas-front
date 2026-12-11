@@ -308,6 +308,7 @@ export const NICHE_TAGS_DATA: NicheCategory[] = [
   },
   {
     slug: "3d-motion-graphics",
+    updatedAt: "2026-12-11",
     icon: "🧊",
     nameRu: "3D графика, Моушн и CGI",
     nameEn: "3D Art, Motion & CGI",
@@ -336,69 +337,77 @@ export const NICHE_TAGS_DATA: NicheCategory[] = [
     ],
     combos: [
       {
-        nameRu: "3D, анимация и CGI: пример набора 1",
-        nameEn: "3D, Animation and CGI: example set 1",
-        badgeRu: "Пример",
-        badgeEn: "Example",
+        nameRu: "Статичная визуализация продукта в Blender",
+        nameEn: "Static product visualization in Blender",
+        badgeRu: "Учебный пример",
+        badgeEn: "Illustrative example",
+        contextRu: "Учебный сценарий: три статичных изображения флакона. Модель и материалы созданы в Blender, рендер выполнен в Cycles; композиция лаконичная, анимации нет.",
+        contextEn: "Illustrative scenario: three still images of a bottle. Modeling and materials were made in Blender and rendered with Cycles; the composition is restrained and there is no animation.",
+        rationaleRu: "product render 3d описывает результат, blender 3d — инструмент, cgi illustration — компьютерную иллюстрацию. commercial 3d относится к рекламной подаче продукта, clean 3d — к лаконичной композиции.",
+        rationaleEn: "product render 3d describes the deliverable, blender 3d the tool, and cgi illustration the computer-generated image. commercial 3d fits the advertising presentation and clean 3d the restrained composition.",
+        excludeRu: "Не добавляйте motion graphics и 3d animation к неподвижным изображениям. octane render, cinema 4d и unreal engine 5 здесь не использованы.",
+        excludeEn: "Leave out motion graphics and 3d animation for still images. octane render, cinema 4d and unreal engine 5 were not used here.",
         tags: [
-          "3d art design",
-          "motion graphics",
-          "blender 3d",
-          "cinema 4d",
-          "octane render",
-          "3d animation",
-          "abstract 3d",
           "product render 3d",
-          "unreal engine 5",
+          "3d art design",
+          "blender 3d",
+          "commercial 3d",
+          "clean 3d",
           "cgi illustration"
         ]
       },
       {
-        nameRu: "3D, анимация и CGI: пример набора 2",
-        nameEn: "3D, Animation and CGI: example set 2",
-        badgeRu: "Пример",
-        badgeEn: "Example",
+        nameRu: "Абстрактный анимационный ролик",
+        nameEn: "Abstract motion piece",
+        badgeRu: "Учебный пример",
+        badgeEn: "Illustrative example",
+        contextRu: "Учебный сценарий: движущиеся трёхмерные формы и типографика в коротком ролике. Сцена и анимация сделаны в Cinema 4D, рендер — в OctaneRender.",
+        contextEn: "Illustrative scenario: moving three-dimensional forms and typography in a short piece. The scene and animation were made in Cinema 4D and rendered with OctaneRender.",
+        rationaleRu: "motion graphics описывает графический ролик, 3d animation — движение объектов, abstract 3d — характер сцены. Теги Cinema 4D и OctaneRender подтверждаются процессом работы.",
+        rationaleEn: "motion graphics describes the graphic piece, 3d animation the moving objects, and abstract 3d the scene. The Cinema 4D and OctaneRender tags are supported by the process.",
+        excludeRu: "Не переносите blender 3d из соседнего примера без использования Blender. product render 3d нужен, если в ролике действительно представлен продукт.",
+        excludeEn: "Do not carry blender 3d over from another example unless Blender was used. product render 3d fits only if the piece actually presents a product.",
         tags: [
-          "product render 3d",
-          "3d art design",
-          "octane render",
-          "cinema 4d",
-          "blender 3d",
-          "commercial 3d",
           "motion graphics",
-          "unreal engine 5",
           "3d animation",
-          "clean 3d"
+          "abstract 3d",
+          "cinema 4d",
+          "octane render"
         ]
       }
     ],
+    relatedGuides: [
+      { slug: "kak-pravilno-podbirat-tegi-na-behance", reasonRu: "Как проверить предметные фразы и подготовить собственный список.", reasonEn: "How to review subject phrases and prepare your own list." },
+      { slug: "analiz-konkurentov-na-behance-cherez-tegi", reasonRu: "Как отбирать идеи из сопоставимых работ, не копируя их целиком.", reasonEn: "How to select ideas from comparable work without copying entire sets." }
+    ],
     guideRu: {
-      overview: "Начните с результата проекта: что именно вы показываете и для какой задачи. Наборы выше служат идеями, а не рейтингом популярных запросов или обещанием просмотров.",
+      overview: "Разделите предмет изображения, наличие движения и реально использованные инструменты. Два учебных сценария требуют разных наборов. Частотность и конкуренция этих фраз не измерялись.",
       algorithmTips: [
-        "Оставляйте только теги, которые описывают показанную работу. Не обязательно использовать весь набор.",
-        "Проверьте фразы в поиске Behance: похожи ли результаты на ваш проект?",
-        "Зафиксируйте теги и условия поиска; сравнивайте несколько завершённых проверок позиций."
+        "Начните с результата: статичный рендер, графический ролик или иллюстрация окружения.",
+        "Теги Blender, Cinema 4D, OctaneRender и Unreal Engine выбирайте по процессу, а не одновременно ради охвата.",
+        "Проверьте, похожи ли результаты по предметной фразе на ваши материалы; один кадр не подтверждает наличие анимации."
       ],
       mistakesToAvoid: [
-        "Не добавляйте модные слова, инструменты или чужие бренды, которых нет в проекте.",
-        "Не считайте высокий ранг по одной фразе доказательством спроса или гарантией заказов."
+        "Не называйте статичные мокапы 3d animation и не обещайте интерактивность по одному изображению из движка.",
+        "Стилистическое слово clean 3d не заменяет описание предмета. Высокое место по фразе не показывает спрос на неё."
       ]
     },
     guideEn: {
-      overview: "Start with the actual deliverable and its purpose. The sets above provide ideas, not a measured popularity ranking or a promise of views.",
+      overview: "Separate the subject, the presence of movement and the tools actually used. These two illustrative scenarios need different sets. Phrase volume and competition were not measured.",
       algorithmTips: [
-        "Keep only tags describing the work shown. You do not need to use the whole set.",
-        "Inspect Behance results for each phrase: do the projects resemble your work?",
-        "Record the tags and search conditions, then compare several completed rank checks."
+        "Identify the deliverable first: a still render, motion piece or environment illustration.",
+        "Choose Blender, Cinema 4D, OctaneRender and Unreal Engine from the actual process, rather than combining them for reach.",
+        "Check whether results for the subject phrase resemble your materials; one frame does not establish an animation."
       ],
       mistakesToAvoid: [
-        "Do not add unrelated trends, unused tools or other brands.",
-        "A high rank for one phrase does not establish query demand or guarantee enquiries."
+        "Do not label still mockups 3d animation or claim interactivity from one engine screenshot.",
+        "A style phrase such as clean 3d does not replace the subject. A high position does not establish demand."
       ]
     }
   },
   {
     slug: "web-design-landing",
+    updatedAt: "2026-12-11",
     icon: "🌐",
     nameRu: "Веб-дизайн, Лендинги и Сайты",
     nameEn: "Web Design & Landing Pages",
@@ -426,51 +435,79 @@ export const NICHE_TAGS_DATA: NicheCategory[] = [
     ],
     combos: [
       {
-        nameRu: "Веб-дизайн и лендинги: пример набора 1",
-        nameEn: "Web Design and Landing Pages: example set 1",
-        badgeRu: "Пример",
-        badgeEn: "Example",
+        nameRu: "Лендинг веб-сервиса",
+        nameEn: "Web-service landing page",
+        badgeRu: "Учебный пример",
+        badgeEn: "Illustrative example",
+        contextRu: "Учебный сценарий: маркетинговый сайт SaaS с описанием продукта, тарифами и формой заявки. Макеты Figma показывают большой экран и телефон; композиция лаконичная.",
+        contextEn: "Illustrative scenario: a SaaS marketing site with a product explanation, pricing and an enquiry form. Figma layouts show desktop and phone versions with a restrained composition.",
+        rationaleRu: "landing page design и saas website описывают задачу сайта, responsive website — адаптацию. figma design подтверждается инструментом, minimalist web — характером оформления.",
+        rationaleEn: "landing page design and saas website describe the site, responsive website its adaptations, figma design the tool, and minimalist web the visual approach.",
+        excludeRu: "Не добавляйте ecommerce website без каталога и покупки. Сайт сервиса не равен saas dashboard: панель самого продукта здесь не показана.",
+        excludeEn: "Leave out ecommerce website without a catalog and purchase flow. A service website is not a saas dashboard: the product dashboard is not shown here.",
         tags: [
           "web design",
           "website design",
           "landing page design",
-          "figma design",
-          "responsive website",
           "saas website",
-          "clean web design",
+          "responsive website",
+          "figma design",
+          "minimalist web"
+        ]
+      },
+      {
+        nameRu: "Интернет-магазин с оформлением заказа",
+        nameEn: "Online store with checkout",
+        badgeRu: "Учебный пример",
+        badgeEn: "Illustrative example",
+        contextRu: "Учебный сценарий: каталог одежды, карточка товара, корзина и оформление заказа в браузере. Показаны мобильная адаптация и сдержанная сетка; отдельного приложения для iOS нет.",
+        contextEn: "Illustrative scenario: a clothing catalog, product page, cart and checkout in a browser. Responsive phone layouts and a restrained grid are shown, with no separate iOS app.",
+        rationaleRu: "ecommerce website называет тип сайта, ui ux web — интерфейсные сценарии, responsive website — адаптацию. clean web design относится к показанной лаконичной сетке.",
+        rationaleEn: "ecommerce website names the site type, ui ux web its interface flows, responsive website its adaptations, and clean web design the restrained grid shown.",
+        excludeRu: "Уберите saas website и landing page design, если это многостраничный магазин без такой отдельной задачи. Мобильная версия сайта не является нативным приложением.",
+        excludeEn: "Leave out saas website and landing page design when this is a multi-page store without those deliverables. A responsive website is not a native app.",
+        tags: [
+          "web design",
+          "website design",
           "ecommerce website",
-          "minimalist web",
-          "ui ux web"
+          "ui ux web",
+          "responsive website",
+          "clean web design"
         ]
       }
     ],
+    relatedGuides: [
+      { slug: "kak-oformit-kejs-chtoby-ego-zametili-klienty", reasonRu: "Как показать сценарии, адаптацию и свою роль в веб-проекте.", reasonEn: "How to present web flows, responsive layouts and your role." },
+      { slug: "kak-pravilno-podbirat-tegi-na-behance", reasonRu: "Как отбирать фразы по задаче сайта, а не только по стилю.", reasonEn: "How to select phrases for the website's task rather than style alone." }
+    ],
     guideRu: {
-      overview: "Начните с результата проекта: что именно вы показываете и для какой задачи. Наборы выше служат идеями, а не рейтингом популярных запросов или обещанием просмотров.",
+      overview: "Выбирайте слова по типу сайта и показанному сценарию: объяснить сервис или провести покупателя через заказ — разные задачи. Два учебных примера помогают отделить их; наборы не являются рейтингом поисковых запросов.",
       algorithmTips: [
-        "Оставляйте только теги, которые описывают показанную работу. Не обязательно использовать весь набор.",
-        "Проверьте фразы в поиске Behance: похожи ли результаты на ваш проект?",
-        "Зафиксируйте теги и условия поиска; сравнивайте несколько завершённых проверок позиций."
+        "Назовите тип сайта: лендинг, маркетинговый сайт сервиса или интернет-магазин.",
+        "Пишите responsive website, когда в кейсе действительно есть адаптация; снимок одного большого экрана её не подтверждает.",
+        "Инструмент и стиль дополняют предметные слова. Проверяйте каждую фразу по материалам проекта."
       ],
       mistakesToAvoid: [
-        "Не добавляйте модные слова, инструменты или чужие бренды, которых нет в проекте.",
-        "Не считайте высокий ранг по одной фразе доказательством спроса или гарантией заказов."
+        "Не смешивайте ecommerce website и saas website ради дополнительных показов, если у проекта одна другая задача.",
+        "Не приравнивайте мобильную веб-версию к приложению и не обещайте спрос по высокой позиции."
       ]
     },
     guideEn: {
-      overview: "Start with the actual deliverable and its purpose. The sets above provide ideas, not a measured popularity ranking or a promise of views.",
+      overview: "Choose phrases for the site type and flow shown: explaining a service and taking a customer through checkout are different tasks. These two illustrative examples separate them; the sets are not query popularity rankings.",
       algorithmTips: [
-        "Keep only tags describing the work shown. You do not need to use the whole set.",
-        "Inspect Behance results for each phrase: do the projects resemble your work?",
-        "Record the tags and search conditions, then compare several completed rank checks."
+        "Name the site type: a landing page, service marketing site or online store.",
+        "Use responsive website when adaptations are actually shown; one desktop image does not establish them.",
+        "Tools and style supplement subject terms. Check each phrase against the project materials."
       ],
       mistakesToAvoid: [
-        "Do not add unrelated trends, unused tools or other brands.",
-        "A high rank for one phrase does not establish query demand or guarantee enquiries."
+        "Do not combine ecommerce website and saas website for reach when the project serves a different task.",
+        "Do not equate a responsive web layout with an app or infer demand from a high position."
       ]
     }
   },
   {
     slug: "packaging-label",
+    updatedAt: "2026-12-11",
     icon: "📦",
     nameRu: "Упаковка, Этикетки и Продуктовый дизайн",
     nameEn: "Packaging & Label Design",
@@ -496,46 +533,72 @@ export const NICHE_TAGS_DATA: NicheCategory[] = [
     ],
     combos: [
       {
-        nameRu: "Упаковка и этикетки: пример набора 1",
-        nameEn: "Packaging and Labels: example set 1",
-        badgeRu: "Пример",
-        badgeEn: "Example",
+        nameRu: "Упаковка кофе с коробкой и этикеткой",
+        nameEn: "Coffee packaging with a box and label",
+        badgeRu: "Учебный пример",
+        badgeEn: "Illustrative example",
+        contextRu: "Учебный сценарий: коробка, этикетка и графика упаковки кофе. Показаны развёртка, иерархия текста и статичные мокапы, без исследования экологического следа.",
+        contextEn: "Illustrative scenario: a box, label and graphics for coffee packaging. Dielines, text hierarchy and still mockups are shown, without an environmental-footprint study.",
+        rationaleRu: "coffee packaging называет продукт, box design и label design — носители, print design — печатную графику. packaging design и product packaging описывают задачу в целом.",
+        rationaleEn: "coffee packaging names the product, box design and label design the deliverables, and print design the print graphics. packaging design and product packaging describe the wider task.",
+        excludeRu: "Уберите cosmetics packaging: косметики в проекте нет. sustainable packaging требует описанных решений по материалам, повторному использованию или переработке; зелёного цвета недостаточно.",
+        excludeEn: "Leave out cosmetics packaging: the project contains no cosmetics. sustainable packaging needs documented material, reuse or recycling choices; a green color is insufficient.",
         tags: [
+          "coffee packaging",
           "packaging design",
           "label design",
           "box design",
-          "sustainable packaging",
-          "cosmetics packaging",
-          "branding identity",
-          "visual identity",
-          "coffee packaging",
           "print design",
+          "product packaging"
+        ]
+      },
+      {
+        nameRu: "Этикетки косметической линейки",
+        nameEn: "Cosmetic product labels",
+        badgeRu: "Учебный пример",
+        badgeEn: "Illustrative example",
+        contextRu: "Учебный сценарий: этикетки трёх косметических продуктов и единая графическая система. Показаны палитра, типографика и варианты размеров; конструкция коробки не разрабатывалась.",
+        contextEn: "Illustrative scenario: labels for three cosmetic products with a consistent graphic system. Color, typography and size variants are shown; no box structure was designed.",
+        rationaleRu: "cosmetics packaging задаёт продуктовую область, label design — носитель, visual identity и branding identity — показанную единую визуальную систему.",
+        rationaleEn: "cosmetics packaging identifies the product area, label design the deliverable, and visual identity and branding identity the consistent visual system shown.",
+        excludeRu: "Не добавляйте box design без работы с коробкой. Готовый мокап не подтверждает разработку конструкции или собственный 3D-рендер.",
+        excludeEn: "Do not add box design without box-design work. A ready-made mockup does not establish structural design or an original 3D render.",
+        tags: [
+          "cosmetics packaging",
+          "label design",
+          "packaging design",
+          "visual identity",
+          "branding identity",
           "product packaging"
         ]
       }
     ],
+    relatedGuides: [
+      { slug: "analiz-konkurentov-na-behance-cherez-tegi", reasonRu: "Как проверить, подходят ли найденные в других проектах фразы вашим носителям.", reasonEn: "How to check whether phrases from other projects fit your deliverables." },
+      { slug: "kak-oformit-kejs-chtoby-ego-zametili-klienty", reasonRu: "Как разделить графику, конструкцию и подачу готовой упаковки.", reasonEn: "How to distinguish graphics, structure and the presentation of finished packaging." }
+    ],
     guideRu: {
-      overview: "Начните с результата проекта: что именно вы показываете и для какой задачи. Наборы выше служат идеями, а не рейтингом популярных запросов или обещанием просмотров.",
+      overview: "Различайте продукт, разработанный носитель и подтверждённые решения по материалам. Два учебных примера показывают, почему коробка кофе и косметическая этикетка требуют разных фраз. Частотность и экологический эффект не измерялись.",
       algorithmTips: [
-        "Оставляйте только теги, которые описывают показанную работу. Не обязательно использовать весь набор.",
-        "Проверьте фразы в поиске Behance: похожи ли результаты на ваш проект?",
-        "Зафиксируйте теги и условия поиска; сравнивайте несколько завершённых проверок позиций."
+        "Сначала назовите продукт и носитель: упаковка кофе, косметическая этикетка или коробка.",
+        "Отличайте графический дизайн от разработки конструкции; готовый мокап не подтверждает оба вида работы.",
+        "Для sustainable packaging опишите материал, сборку или повторное использование и пределы утверждения."
       ],
       mistakesToAvoid: [
-        "Не добавляйте модные слова, инструменты или чужие бренды, которых нет в проекте.",
-        "Не считайте высокий ранг по одной фразе доказательством спроса или гарантией заказов."
+        "Не смешивайте coffee packaging и cosmetics packaging, если в кейсе один другой продукт.",
+        "Не объявляйте упаковку экологичной по цвету или стилю. Тег и высокая позиция не подтверждают экологический эффект или спрос."
       ]
     },
     guideEn: {
-      overview: "Start with the actual deliverable and its purpose. The sets above provide ideas, not a measured popularity ranking or a promise of views.",
+      overview: "Separate the product, the deliverable designed and documented material choices. These two illustrative examples explain why coffee boxes and cosmetic labels need different phrases. Phrase volume and environmental effects were not measured.",
       algorithmTips: [
-        "Keep only tags describing the work shown. You do not need to use the whole set.",
-        "Inspect Behance results for each phrase: do the projects resemble your work?",
-        "Record the tags and search conditions, then compare several completed rank checks."
+        "Name the product and deliverable first: coffee packaging, a cosmetic label or a box.",
+        "Separate graphic and structural design; a ready-made mockup does not establish both.",
+        "For sustainable packaging, explain materials, assembly or reuse and the limits of the claim."
       ],
       mistakesToAvoid: [
-        "Do not add unrelated trends, unused tools or other brands.",
-        "A high rank for one phrase does not establish query demand or guarantee enquiries."
+        "Do not mix coffee packaging and cosmetics packaging when the case serves a different product.",
+        "Do not infer environmental performance from color or style. A tag and a high rank establish neither environmental effects nor demand."
       ]
     }
   }
