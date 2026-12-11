@@ -8,6 +8,7 @@ vi.mock("../api/axios", () => ({ default: { post } }));
 const base = "https://beranked.domcraft.digital";
 const dsgnersQuery = "?utm_source=dsgners&utm_medium=article&utm_campaign=behance-stats-20261210";
 const behanceQuery = "?utm_source=behance&utm_medium=portfolio&utm_campaign=beranked-uiux-20261210";
+const dprofileQuery = "?utm_source=dprofile&utm_medium=portfolio&utm_campaign=beranked-uiux-20261211";
 async function documentAt(path: string, referrer = "") {
   vi.resetModules();
   window.history.replaceState({}, "", path);
@@ -42,6 +43,28 @@ afterEach(() => {
 });
 
 describe("Source classification without service-subdomain inflation", () => {
+  it("recognizes only the fixed Dprofile case marker, including with a missing referrer", () => {
+    expect(classifyAcquisition(`${base}/demo${dprofileQuery}`, "")).toBe("dprofile");
+    expect(classifyAcquisition(`${base}/demo?utm_campaign=beranked-uiux-20261211&utm_medium=portfolio&utm_source=dprofile`, "https://www.google.com/")).toBe("dprofile");
+    expect(classifyAcquisition(`${base}/demo`, "https://dprofile.ru/fixture")).toBe("referral");
+  });
+  it.each([
+    "?utm_source=dprofile",
+    "?utm_source=dprofile&utm_medium=portfolio",
+    "?utm_medium=portfolio&utm_campaign=beranked-uiux-20261211",
+    "?utm_source=dprofile&utm_medium=article&utm_campaign=beranked-uiux-20261211",
+    "?utm_source=dprofile&utm_medium=portfolio&utm_campaign=beranked-uiux-20261210",
+    dprofileQuery.replace("utm_source=dprofile", "utm_source=Dprofile"),
+    `${dprofileQuery}&utm_source=dprofile`,
+    `${dprofileQuery}&utm_source=behance`,
+    `${dprofileQuery}&utm_medium=portfolio`,
+    `${dprofileQuery}&utm_medium=article`,
+    `${dprofileQuery}&utm_campaign=beranked-uiux-20261211`,
+    `${dprofileQuery}&utm_campaign=another-case`,
+  ])("keeps incomplete, repeated or unrelated Dprofile markers as generic campaigns: %s", query => {
+    expect(classifyAcquisition(`${base}/demo${query}`, "https://www.google.com/")).toBe("campaign");
+  });
+
   it("recognizes only the fixed Behance case marker, independent of referrer availability", () => {
     expect(classifyAcquisition(`${base}/demo${behanceQuery}`, "")).toBe("behance");
     expect(classifyAcquisition(`${base}/demo?utm_campaign=beranked-uiux-20261210&utm_medium=portfolio&utm_source=behance`, "https://www.google.com/")).toBe("behance");
@@ -122,6 +145,41 @@ describe("Source classification without service-subdomain inflation", () => {
 });
 
 describe("First-touch 30-day browser attribution", () => {
+  it.each([
+    ["/", "", "direct"],
+    ["/guides/test", "https://www.google.com/", "google"],
+    [`/demo${dsgnersQuery}`, "", "dsgners"],
+    [`/demo${behanceQuery}`, "", "behance"],
+  ])("does not replace the previous %s first touch with Dprofile", async (path, referrer, expectedSource) => {
+    const first = (await documentAt(path, referrer)).acquisition();
+    const later = await documentAt(`/demo${dprofileQuery}`);
+    await later.recordVisit("/demo");
+    expect(later.acquisition()).toEqual(first);
+    expect(later.acquisition().acquisitionSource).toBe(expectedSource);
+    expect(post).toHaveBeenLastCalledWith("/events/visit", expect.objectContaining({ source: expectedSource, visitorId: first.visitorId }));
+  });
+
+  it("retains Dprofile across documents, visit, CTA, helper and registration using only fixed metadata", async () => {
+    const entry = await documentAt(`/demo${dprofileQuery}&private=never-save-this`, "https://dprofile.ru/fixture?private=never-save-referrer");
+    await entry.recordVisit("/demo");
+    await entry.recordCtaClick("/demo", "demo_register");
+    const first = entry.acquisition();
+    const helperPath = "/guides/kak-pravilno-podbirat-tegi-na-behance";
+    const helper = await documentAt(helperPath);
+    await helper.recordTagHelperAction(helperPath, "prepare");
+    expect(helper.acquisition()).toEqual(first);
+    const signup = await documentAt("/auth?mode=register");
+    expect(signup.acquisition()).toEqual(first);
+    const { authService } = await import("../api/auth.service");
+    await authService.register({ email: "fixture@example.test", password: "fixture-password" });
+    expect(post).toHaveBeenCalledWith("/events/visit", expect.objectContaining({ source: "dprofile", landingPath: "/demo", visitorId: first.visitorId }));
+    expect(post).toHaveBeenCalledWith("/events/cta", expect.objectContaining({ source: "dprofile", landingPath: "/demo", cta: "demo_register", visitorId: first.visitorId }));
+    expect(post).toHaveBeenCalledWith("/events/tag-helper", expect.objectContaining({ source: "dprofile", landingPath: "/demo", action: "prepare", visitorId: first.visitorId }));
+    expect(post).toHaveBeenLastCalledWith("/auth/register", expect.objectContaining({ acquisitionSource: "dprofile", acquisitionLandingPath: "/demo", visitorId: first.visitorId }));
+    const telemetry = JSON.stringify(post.mock.calls.filter(([url]) => url !== "/auth/register"));
+    expect(telemetry).not.toMatch(/utm_|beranked-uiux-20261211|never-save|fixture-password|fixture@example|dprofile\.ru\/fixture/);
+    expect(localStorage.getItem("beranked:acquisition:v2")).not.toMatch(/utm_|beranked-uiux-20261211|never-save|dprofile\.ru\/fixture/);
+  });
   it("retains Behance across documents, visit, CTA, helper and registration using only fixed metadata", async () => {
     const entry = await documentAt(`/demo${behanceQuery}&private=never-save-this`, "https://www.behance.net/gallery/123/Fixture?private=never-save-referrer");
     await entry.recordVisit("/demo");
@@ -154,6 +212,18 @@ describe("First-touch 30-day browser attribution", () => {
     expect(later.acquisition()).toEqual(first);
     expect(later.acquisition().acquisitionSource).toBe(expectedSource);
     expect(post).toHaveBeenLastCalledWith("/events/visit", expect.objectContaining({ source: expectedSource, visitorId: first.visitorId }));
+  });
+  it("keeps marked Dprofile QA observations internal across documents and authenticated skips", async () => {
+    localStorage.setItem("token", "fixture-private-token");
+    const entry = await documentAt(`/demo${dprofileQuery}&beranked_qa=1`);
+    await entry.recordVisit("/demo");
+    const first = entry.acquisition();
+    const returned = await documentAt("/demo");
+    await returned.recordCtaClick("/demo", "demo_register");
+    expect(returned.acquisition()).toEqual(first);
+    expect(first).toMatchObject({ acquisitionSource: "dprofile", acquisitionLandingPath: "/demo", analyticsInternal: true });
+    for (const [, body] of post.mock.calls) expect(body).toMatchObject({ source: "dprofile", internal: true, visitorId: first.visitorId });
+    expect(JSON.stringify(post.mock.calls)).not.toContain("fixture-private-token");
   });
   it("keeps marked Behance QA observations internal across documents and authenticated skips", async () => {
     localStorage.setItem("token", "fixture-private-token");

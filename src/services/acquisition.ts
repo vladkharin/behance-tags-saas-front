@@ -24,7 +24,7 @@ let memoryTouchOnly = false;
 let ignoreSharedTouch = false;
 let qaApplied = false;
 const sent = new Set<string>();
-const sources = ["direct", "google", "yandex", "referral", "campaign", "dsgners", "behance"];
+const sources = ["direct", "google", "yandex", "referral", "campaign", "dsgners", "behance", "dprofile"];
 export const CTA_IDS = [
   "landing_register",
   "landing_demo",

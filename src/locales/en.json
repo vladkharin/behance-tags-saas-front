@@ -490,7 +490,7 @@
   },
   "privacy": {
     "title": "Privacy Policy",
-    "updated": "Effective date: December 10, 2026",
+    "updated": "Effective date: December 11, 2026",
     "back": "← Back to Home",
     "requisites": {
       "title": "Operator information",
@@ -537,7 +537,7 @@
       },
       {
         "h": "Service usage events",
-        "p": "To improve onboarding, we record account-linked timestamps for registration, email verification, adding a project, successful scans, viewing a completed report and payment. Events do not contain verification codes or passwords and are accessible to the service owner. Public-page visits use a random browser identifier stored in localStorage for up to 30 days, the first landing-page path without parameters and the first source category. Registration links that identifier to account activity. These events do not store full referrer URLs, search terms, URL parameters or UTM values. Predefined markers for the Dsgners article and the BeRanked UI/UX case on Behance have separate source categories; the original link parameters are not stored. Internal checks are excluded from the measured funnel. We also record clicks on buttons leading to the demo and registration: the page, button type and random browser identifier; repeated clicks are grouped together. The tag preparation helper records only preparation of a non-empty list and successful copying, the page and the same random browser identifier. Entered tags and the result are processed locally and are not included in these events."
+        "p": "To improve onboarding, we record account-linked timestamps for registration, email verification, adding a project, successful scans, viewing a completed report and payment. Events do not contain verification codes or passwords and are accessible to the service owner. Public-page visits use a random browser identifier stored in localStorage for up to 30 days, the first landing-page path without parameters and the first source category. Registration links that identifier to account activity. These events do not store full referrer URLs, search terms, URL parameters or UTM values. Predefined markers for the Dsgners article and the BeRanked UI/UX case on Behance and Dprofile have separate source categories; the original link parameters are not stored. Internal checks are excluded from the measured funnel. We also record clicks on buttons leading to the demo and registration: the page, button type and random browser identifier; repeated clicks are grouped together. The tag preparation helper records only preparation of a non-empty list and successful copying, the page and the same random browser identifier. Entered tags and the result are processed locally and are not included in these events."
       }
     ]
   },
