@@ -67,6 +67,16 @@ curl --silent --show-error --max-time 15 --head https://beranked.domcraft.digita
 
 ## Старые адреса статей
 
+Альтернативные формы текущих публичных адресов (`.html`, `/`, `/index.html`)
+обрабатывает отдельный генератор `renderPublicCanonicalNginx()` из sitemap.
+Сборка пишет `deploy/nginx-public-canonical.conf`; SEO-проверка сверяет файл
+побайтно и проверяет точный набор 58 aliases для 20 URL, file/method/query guards.
+Для `/index.html` обязателен guard исходного запроса, иначе внутреннее разрешение
+корня создаёт цикл. Установка root-owned snippet и `gzip_vary on` только в
+существующий HTTPS vhost BeRanked описана в
+[инструкции канонических URL](../deploy/public-canonical-urls.md). Обычный deploy
+не меняет Nginx, права или другие домены; старые redirect-правила сохраняются.
+
 Карта в `src/seo/legacyGuides.ts` используется и Router, и генератором
 `deploy/nginx-legacy-guides.conf`. Пять исторических английских slug имеют
 содержательно соответствующие назначения. Адрес без аналога остаётся 404.

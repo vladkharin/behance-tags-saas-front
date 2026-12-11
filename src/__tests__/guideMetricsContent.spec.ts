@@ -11,7 +11,7 @@ describe("Statistics and rankings guide", () => {
   it("publishes one canonical bilingual guide with current dates and an incoming context link", () => {
     expect(GUIDES_ARTICLES.filter(guide => guide.slug === slug)).toHaveLength(1);
     expect(article.publishedAt).toBe("2026-12-08");
-    expect(article.updatedAt).toBe("2026-12-10");
+    expect(article.updatedAt).toBe("2026-12-11");
     const path = `/guides/${slug}`;
     expect(getSitemapEntries().filter(entry => entry.path === path)).toEqual([
       { path, lastmod: article.updatedAt },
@@ -24,7 +24,7 @@ describe("Statistics and rankings guide", () => {
       expect(metadata.canonical).toBe(`${SITE_URL}${path}`);
       const algorithms = GUIDES_ARTICLES.find(guide => guide.slug === "algoritmy-poiska-i-rekomendatsij-behance")!;
       expect(getLocalizedArticle(algorithms, language).contentHtml).toContain(`href="${path}"`);
-      expect(algorithms.updatedAt).toBe("2026-12-08");
+      expect(algorithms.updatedAt).toBe("2026-12-11");
     }
   });
 

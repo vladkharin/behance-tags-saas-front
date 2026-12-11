@@ -5,6 +5,7 @@ import { useLocation } from "react-router-dom";
 import React, { useState, useEffect, useCallback, useMemo, useRef, useEffectEvent, useLayoutEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { apiErrorMessage } from "../utils/apiErrorMessage";
+import { readLocalStorage } from "../utils/browserStorage";
 import { analyticsService } from "../services/analyticsService";
 import { useToast } from "../context/ToastContext";
 import { useAuth } from "../hooks/useAuth";
@@ -88,7 +89,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
   const actionGeneration = useRef(0);
   const activeAccount = useRef(accountId);
   const mountedSession = useRef(false);
-  const sessionToken = localStorage.getItem("token");
+  const sessionToken = initialDemo ? null : readLocalStorage("token");
 
   const invalidateActions = useCallback(() => { ++actionGeneration.current; }, []);
 
@@ -106,11 +107,11 @@ export const Dashboard: React.FC<DashboardProps> = ({
   const captureAction = useCallback(() => {
     const generation = actionGeneration.current;
     return () => mountedSession.current && activeAccount.current === accountId &&
-      generation === actionGeneration.current && sessionToken === localStorage.getItem("token");
-  }, [accountId, sessionToken]);
+      generation === actionGeneration.current && (initialDemo || sessionToken === readLocalStorage("token"));
+  }, [accountId, sessionToken, initialDemo]);
 
   // --- STATE ---
-  const [showWelcome, setShowWelcome] = useState(() => !localStorage.getItem("onboarding_complete") && !initialDemo);
+  const [showWelcome, setShowWelcome] = useState(() => !initialDemo && !readLocalStorage("onboarding_complete"));
   const [isVideoTutorialOpen, setIsVideoTutorialOpen] = useState(false);
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
   const [projects, setProjects] = useState<BehanceProject[]>([]);
@@ -296,7 +297,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
       }
 
       const generation = ++refreshGeneration.current;
-      const token = localStorage.getItem("token");
+      const token = readLocalStorage("token");
       try {
         const [detailsRes, historyRes, listRes] = await Promise.all([
           analyticsService.getProjectDetails(targetId),
@@ -304,7 +305,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
           analyticsService.getUserProjects(),
         ]);
 
-        if (generation !== refreshGeneration.current || token !== localStorage.getItem("token")) return;
+        if (generation !== refreshGeneration.current || token !== readLocalStorage("token")) return;
         const prevStatus = projectData?.status;
         if (prevStatus === "PROCESSING" && detailsRes.status === "IDLE") {
           fireConfetti();

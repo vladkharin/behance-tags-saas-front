@@ -201,7 +201,7 @@ export const GUIDES_ARTICLES: GuideArticle[] = [
     readTime: "3 мин",
     readTimeEn: "2 min",
     publishedAt: "2026-08-22",
-    updatedAt: "2026-12-06",
+    updatedAt: "2026-12-11",
     author: {
       name: "Влад Харин",
       nameEn: "Vlad Kharin",
@@ -229,7 +229,7 @@ export const GUIDES_ARTICLES: GuideArticle[] = [
     excerpt: "Практический план продвижения на Behance: подготовка проекта, обложка, публикация, первые переходы и сравнение позиций без обещаний ТОП-10.",
     categoryLabel: "Продвижение кейсов",
     tableOfContents: [
-      {"id": "golden-hours", "title": "Подготовка вместо «золотых 48 часов»"},
+      {"id": "golden-hours", "title": "Подготовьте план публикации"},
       {"id": "cover-impact", "title": "Что проверить в обложке"},
       {"id": "timing", "title": "Когда публиковать проект"},
       {"id": "external-traffic", "title": "Как поделиться работой без спама"},
@@ -237,9 +237,9 @@ export const GUIDES_ARTICLES: GuideArticle[] = [
       {"id": "sources", "title": "Официальные источники"},
     ],
     contentHtml: `
-      <h2 id="golden-hours">Подготовка вместо «золотых 48 часов»</h2>
+      <h2 id="golden-hours">Подготовьте план публикации</h2>
       <p>Продвижение начинается с понятного проекта: что вы сделали, для кого и какие решения приняли. Подготовьте название, обложку, описание своей роли и теги по содержанию. Оформление можно сверить с <a href="/guides/kak-oformit-kejs-chtoby-ego-zametili-klienty">чек-листом кейса</a>.</p>
-      <p>В использованных официальных материалах Behance нет подтверждения обязательного «инкубатора новинок» на 48 часов или показателя Velocity Score. Планируйте работу с проектом и после публикации, а не только в первый день.</p>
+      <p>Разделите подготовку, публикацию, внешнее распространение и наблюдение. Для каждого этапа заранее решите, что сделаете и что запишете: иначе изменение обложки, тегов и источника переходов легко смешать в одно событие.</p>
       <h2 id="cover-impact">Что проверить в обложке</h2>
       <p>Посмотрите на обложку в размере карточки: понятен ли тип работы, читается ли название, не теряется ли главный объект? Сравните несколько вариантов с человеком, который не видел кейс. Это проверка понятности, а не доказательство влияния обложки на ранжирование.</p>
       <h2 id="timing">Когда публиковать проект</h2>
@@ -247,6 +247,18 @@ export const GUIDES_ARTICLES: GuideArticle[] = [
       <h2 id="external-traffic">Как поделиться работой без спама</h2>
       <ol><li>Опубликуйте короткий разбор одной задачи в своём профессиональном канале и дайте ссылку на полный кейс.</li><li>В тематическом сообществе сначала прочитайте правила. Покажите полезный фрагмент и задайте конкретный вопрос о работе, если такой формат разрешён.</li><li>Отправляйте ссылку лично тем, с кем уже обсуждали проект или кому обещали показать результат.</li><li>Отвечайте по существу. Не покупайте реакции и не рассылайте одинаковые просьбы о лайках незнакомым людям.</li></ol>
       <p>Переход из сообщества не равен обращению клиента. Отмечайте отдельно просмотры, обсуждения и реальные запросы на работу.</p>
+      <h3>Пример заполненного плана</h3>
+      <p>Учебная задача: опубликовать кейс банковского приложения. Это план действий, а не история проведённого продвижения или обещание результата.</p>
+      <div class="overflow-x-auto" role="region" tabindex="0" aria-label="Учебный план распространения проекта">
+        <p class="mb-3 text-xs sm:hidden">Таблицу можно прокрутить по горизонтали.</p>
+        <table class="min-w-[720px] w-full"><caption>Действие и запись для каждого этапа</caption><thead><tr><th scope="col">Этап</th><th scope="col">Конкретное действие</th><th scope="col">Что записать</th></tr></thead><tbody>
+          <tr><th scope="row">До публикации</th><td>Показать перевод между счетами, свою роль и мобильные состояния; проверить обложку в превью.</td><td>Исходные название, теги и версия обложки.</td></tr>
+          <tr><th scope="row">Публикация</th><td>Открыть готовую ссылку без входа; проверить текст, изображения и контакты.</td><td>URL, время с часовым поясом и найденные ошибки.</td></tr>
+          <tr><th scope="row">Внешний разбор</th><td>В разрешённом формате профессиональной площадки объяснить одно решение: например, подтверждение перевода. Дать ссылку на полный кейс.</td><td>Ссылку и дату размещения; доступные данные площадки, отдельно от просмотров кейса.</td></tr>
+          <tr><th scope="row">Перед следующей правкой</th><td>Сопоставить завершённые проверки одной фразы; затем выбрать одно объяснимое изменение.</td><td>Наблюдение, источник и условия проверки; что именно изменено и когда.</td></tr>
+        </tbody></table>
+      </div>
+      <p>Если переходов из внешней публикации нет, сначала проверьте доступность ссылки и понятность самого разбора. Если переходы есть, но обращений нет, проверьте соответствие работы задаче клиента и контакты. Ни одно из этих наблюдений само по себе не доказывает ошибку в тегах.</p>
       <h2 id="tag-tuning">Как оценить изменения</h2>
       <p>Сохраните исходные теги и условия поиска. Например, для проекта банковского приложения сравнивайте одну и ту же фразу <code>banking app</code> при одинаковой сортировке и фильтрах.</p>
       <ol><li>Добавьте опубликованный проект в BeRanked и дождитесь завершённой проверки.</li><li>Соберите несколько измерений до изменения тегов.</li><li>Исправляйте слова, которые не описывают работу. Позиция 84 сама по себе не означает, что тег бесполезен.</li><li>Запишите изменение и сравните последующие проверки вместе с просмотрами и обращениями.</li></ol>
@@ -259,7 +271,7 @@ export const GUIDES_ARTICLES: GuideArticle[] = [
     excerptEn: "A practical Behance promotion workflow: project preparation, cover checks, sharing and consistent ranking measurements without guaranteed top positions.",
     categoryLabelEn: "Case Promotion",
     tableOfContentsEn: [
-      {"id": "golden-hours", "title": "Prepare beyond the first two days"},
+      {"id": "golden-hours", "title": "Prepare a publishing plan"},
       {"id": "cover-impact", "title": "Check the project cover"},
       {"id": "timing", "title": "Choose a publishing time"},
       {"id": "external-traffic", "title": "Share without spam"},
@@ -267,11 +279,23 @@ export const GUIDES_ARTICLES: GuideArticle[] = [
       {"id": "sources", "title": "Official sources"},
     ],
     contentHtmlEn: `
-      <h2 id="golden-hours">Prepare beyond the first two days</h2><p>Explain the work, your role and the decisions you made. Prepare a descriptive title, cover and relevant tags. Use the <a href="/guides/kak-oformit-kejs-chtoby-ego-zametili-klienty">case study checklist</a> before publishing.</p>
-      <p>The official materials consulted do not establish a mandatory 48-hour incubation period or a metric called Velocity Score. Plan to maintain your project beyond its first day.</p>
+      <h2 id="golden-hours">Prepare a publishing plan</h2><p>Explain the work, your role and the decisions you made. Prepare a descriptive title, cover and relevant tags. Use the <a href="/guides/kak-oformit-kejs-chtoby-ego-zametili-klienty">case study checklist</a> before publishing.</p>
+      <p>Separate preparation, publication, external sharing and observation. Decide what to do and record at each stage so that changes to the cover, tags and referral source do not become one indistinguishable event.</p>
       <h2 id="cover-impact">Check the project cover</h2><p>View it at card size. Can someone unfamiliar with the project recognise the work and read its title? Compare alternatives for clarity. This does not establish a cover's effect on search ranking.</p>
       <h2 id="timing">Choose a publishing time</h2><p>Publish when you can check the page and answer questions. There is no universal best weekday or hour for every audience. Record timing and referral sources across comparable projects before drawing conclusions.</p>
       <h2 id="external-traffic">Share without spam</h2><ol><li>Share one useful design decision with your professional audience and link to the full case study.</li><li>Check community rules before posting. Include context and ask a specific question when feedback posts are allowed.</li><li>Send the link to people who requested it or discussed the project with you.</li><li>Reply thoughtfully. Avoid purchased engagement and unsolicited requests for likes.</li></ol><p>Record project visits, useful discussions and client enquiries separately.</p>
+      <h3>A filled publishing plan</h3>
+      <p>Illustrative task: publish a banking-app case study. This is an action plan, not a record of a promotion campaign or a promised outcome.</p>
+      <div class="overflow-x-auto" role="region" tabindex="0" aria-label="Illustrative project distribution plan">
+        <p class="mb-3 text-xs sm:hidden">You can scroll this table horizontally.</p>
+        <table class="min-w-[720px] w-full"><caption>An action and a record for each stage</caption><thead><tr><th scope="col">Stage</th><th scope="col">Specific action</th><th scope="col">What to record</th></tr></thead><tbody>
+          <tr><th scope="row">Before publishing</th><td>Show an account-transfer flow, your role and mobile states; inspect the cover at card size.</td><td>Initial title, tags and cover version.</td></tr>
+          <tr><th scope="row">Publication</th><td>Open the finished URL while signed out; check text, images and contact details.</td><td>URL, time with timezone, and issues found.</td></tr>
+          <tr><th scope="row">External explanation</th><td>Use a professional platform's permitted format to explain one decision, such as transfer confirmation, with a link to the full case.</td><td>Post URL and date; available platform metrics, separate from project views.</td></tr>
+          <tr><th scope="row">Before another edit</th><td>Compare completed checks of one phrase, then choose one explainable change.</td><td>The observation, source and check conditions; what changed and when.</td></tr>
+        </tbody></table>
+      </div>
+      <p>If an external post brings no referrals, check its link and the clarity of the explanation first. If referrals arrive without enquiries, review the work's fit and contact details. Neither observation alone establishes a tag problem.</p>
       <h2 id="tag-tuning">Evaluate changes</h2><p>Save your initial tags, query, sort and filters. For a banking application, compare the same banking app query under the same conditions.</p>
       <ol><li>Add the published project to BeRanked and wait for a completed scan.</li><li>Collect several baseline measurements.</li><li>Replace irrelevant wording. A position of 84 alone does not make a tag useless.</li><li>Log the edit and compare later positions alongside views and enquiries.</li></ol><p>BeRanked's <code>&gt;100</code> means the project was absent from the first 100 checked results. Scan errors are shown separately. It does not measure query demand. For a missing project, use the <a href="/guides/5-oshibok-v-tegakh-iz-za-kotorykh-kejs-ne-vidyat">visibility checklist</a>.</p><h2 id="sources">Official sources</h2><ul><li><a href="https://help.behance.net/hc/en-us/articles/204483864-Guide-Search-Filter-Creative-Work" target="_blank" rel="noopener noreferrer">Behance: searching and filtering</a></li><li><a href="https://help.behance.net/hc/en-us/articles/204484044-Guide-Discover-Creative-Work-on-Behance" target="_blank" rel="noopener noreferrer">Behance: discovering projects</a></li></ul>
     `,
@@ -282,7 +306,7 @@ export const GUIDES_ARTICLES: GuideArticle[] = [
     readTime: "3 мин",
     readTimeEn: "2 min",
     publishedAt: "2026-08-24",
-    updatedAt: "2026-12-06",
+    updatedAt: "2026-12-11",
     author: {
       name: "Влад Харин",
       nameEn: "Vlad Kharin",
@@ -319,6 +343,18 @@ export const GUIDES_ARTICLES: GuideArticle[] = [
     contentHtml: `
       <h2 id="visibility">Сначала проверьте доступность</h2><p>Откройте ссылку на опубликованный кейс без входа в Behance. Убедитесь, что это нужная работа, а не черновик или страница с ограниченным доступом. Если кейс недоступен другим людям, замена тегов не решит эту проблему: проверьте настройки видимости и сообщения платформы.</p>
       <p>Затем найдите точное название, выберите Most Recent и уберите лишние фильтры. Такой порядок проверки описан в справке Behance. Для недавно опубликованного или изменённого проекта повторите поиск позднее.</p>
+      <h3>От симптома к следующему действию</h3>
+      <div class="overflow-x-auto" role="region" tabindex="0" aria-label="Диагностика видимости проекта">
+        <p class="mb-3 text-xs sm:hidden">Таблицу можно прокрутить по горизонтали.</p>
+        <table class="min-w-[760px] w-full"><caption>Проверяйте причины по очереди</caption><thead><tr><th scope="col">Что наблюдаете</th><th scope="col">Что проверить</th><th scope="col">Как действовать</th></tr></thead><tbody>
+          <tr><th scope="row">Ссылка не открывается другим людям</th><td>Опубликован ли нужный проект, какова его видимость, нет ли сообщения об ограничении.</td><td>Сначала разобраться с доступом. Замена тегов не исправляет недоступную страницу.</td></tr>
+          <tr><th scope="row">По ссылке доступен, по точному названию не найден</th><td>Точное название, Most Recent, фильтры и настройку видимости.</td><td>Link Only допускает доступ по ссылке, но не участие в поиске; после недавних правок повторить проверку позднее.</td></tr>
+          <tr><th scope="row">По названию найден, по широкой фразе не виден</th><td>Соответствие фразы работе и фактически просмотренную глубину.</td><td>Проверить более предметную фразу. Не объявлять весь проект отсутствующим в поиске.</td></tr>
+          <tr><th scope="row">В BeRanked ошибка анализа</th><td>Статус и время последнего успешного результата.</td><td>Нового ранга нет; не записывать ошибку как 0 или &gt;100 и не переносить старый ранг на новую дату.</td></tr>
+          <tr><th scope="row">Ручной поиск и отчёт различаются</th><td>Источник, запрос, время, сортировку, фильтры и состояние входа.</td><td>Вести источники отдельно. Разные методы не образуют один ряд роста или падения.</td></tr>
+        </tbody></table>
+      </div>
+      <p>Настройки Link Only и Password Protected, исключающие проект из поиска, описаны в <a href="https://help.behance.net/hc/en-us/articles/23707509178011-Guide-Behance-Pro-Features" target="_blank" rel="noopener noreferrer">справке Behance Pro</a>. Для записей используйте <a href="/guides/kak-pravilno-podbirat-tegi-na-behance#rank-check-journal">журнал проверок</a>; заданного срока появления любого проекта в поиске этот чек-лист не обещает.</p>
       <h2 id="error-1">1. Только слишком общие слова</h2><p>Набор <code>design, art, creative</code> мало объясняет содержание банковского приложения. Проверьте более конкретные варианты: <code>mobile app</code>, <code>banking app</code>, <code>interface design</code>. Широкое слово не запрещено; проблема в том, что весь набор может оказаться слишком неопределённым.</p>
       <h2 id="error-2">2. Язык без учёта аудитории</h2><p>Русскоязычный тег сам по себе не является ошибкой. Выбирайте язык, на котором нужная аудитория описывает задачу, и проверяйте реальные результаты поиска. Не заполняйте набор случайным транслитом или дублями ради количества.</p>
       <h2 id="error-3">3. Нерелевантные теги</h2><p>Не добавляйте <code>crypto</code> к проекту обычной мебели только из-за моды на слово. У каждого тега должна быть связь с показанной работой. Удаление нерелевантного слова делает описание точнее; конкретный рост просмотров после этого обещать нельзя.</p>
@@ -345,6 +381,18 @@ export const GUIDES_ARTICLES: GuideArticle[] = [
     contentHtmlEn: `
       <h2 id="visibility">Check access first</h2><p>Open the published URL while signed out. Confirm that it shows the intended work and is accessible to other people. Review visibility settings and platform messages before changing tags.</p>
       <p>Behance's suggested check is an exact-title search with Most Recent selected and unnecessary filters removed. Retry later for a newly published or edited project.</p>
+      <h3>From a symptom to the next action</h3>
+      <div class="overflow-x-auto" role="region" tabindex="0" aria-label="Project visibility diagnosis">
+        <p class="mb-3 text-xs sm:hidden">You can scroll this table horizontally.</p>
+        <table class="min-w-[760px] w-full"><caption>Check possible causes in order</caption><thead><tr><th scope="col">Observation</th><th scope="col">What to check</th><th scope="col">Next action</th></tr></thead><tbody>
+          <tr><th scope="row">Others cannot open the URL</th><td>Whether the intended project is published, its visibility and any restriction message.</td><td>Resolve access first. Changing tags cannot fix an inaccessible page.</td></tr>
+          <tr><th scope="row">The link opens, but an exact-title search finds nothing</th><td>Exact title, Most Recent, filters and visibility settings.</td><td>Link Only permits access by URL but excludes search. Repeat later after recent edits.</td></tr>
+          <tr><th scope="row">Found by title, missing for a broad phrase</th><td>Phrase relevance and the depth actually inspected.</td><td>Try a more specific phrase. Do not treat this as absence from all search.</td></tr>
+          <tr><th scope="row">BeRanked reports an analysis error</th><td>Status and the last successful result's time.</td><td>There is no new rank. Do not record 0 or &gt;100, or move an older rank to the new date.</td></tr>
+          <tr><th scope="row">Manual search and the report differ</th><td>Source, query, time, sort, filters and sign-in state.</td><td>Keep sources separate. Different methods do not form one series of gains or losses.</td></tr>
+        </tbody></table>
+      </div>
+      <p>The <a href="https://help.behance.net/hc/en-us/articles/23707509178011-Guide-Behance-Pro-Features" target="_blank" rel="noopener noreferrer">Behance Pro guide</a> explains Link Only and Password Protected settings, which exclude projects from search. Use the <a href="/guides/kak-pravilno-podbirat-tegi-na-behance#rank-check-journal">check journal</a> to keep records; this checklist promises no fixed time for a project to appear in search.</p>
       <h2 id="error-1">1. Only broad words</h2><p>The set design, art, creative says little about a banking application. Consider relevant phrases such as mobile app, banking app and interface design. Broad words are not forbidden; an entirely vague set provides little context.</p>
       <h2 id="error-2">2. Ignoring audience language</h2><p>A non-English tag is not automatically wrong. Use language your audience uses and inspect actual search results. Avoid arbitrary transliteration and duplicates added only to fill slots.</p>
       <h2 id="error-3">3. Irrelevant tags</h2><p>Do not add crypto to an unrelated furniture project because the word seems fashionable. Each phrase should describe the work. More accurate wording does not guarantee a particular increase in views.</p>
@@ -359,7 +407,7 @@ export const GUIDES_ARTICLES: GuideArticle[] = [
     readTime: "3 мин",
     readTimeEn: "2 min",
     publishedAt: "2026-08-25",
-    updatedAt: "2026-12-08",
+    updatedAt: "2026-12-11",
     author: {
       name: "Влад Харин",
       nameEn: "Vlad Kharin",
@@ -394,12 +442,22 @@ export const GUIDES_ARTICLES: GuideArticle[] = [
     contentHtml: `
       <h2 id="search-vs-feed">Поиск, лента и галереи</h2><p>Поиск отвечает на запрос и выбранные фильтры. Персональная лента For You предлагает работы с учётом подписок и рекомендаций. Кураторские галереи показывают отобранные командой Behance проекты. Место в одном из этих разделов не является позицией в другом.</p>
       <p>Разделяйте цели: найти похожие работы, увеличить видимость проекта или получить обращение клиента. Просмотр кейса и заказ — разные события; постоянный поток клиентов из любого раздела обещать нельзя.</p>
+      <div class="overflow-x-auto" role="region" tabindex="0" aria-label="Различия поиска, ленты и галерей Behance">
+        <p class="mb-3 text-xs sm:hidden">Таблицу можно прокрутить по горизонтали.</p>
+        <table class="min-w-[720px] w-full"><caption>Выберите раздел под свою задачу</caption><thead><tr><th scope="col">Раздел</th><th scope="col">Для чего использовать</th><th scope="col">Чего он не устанавливает</th></tr></thead><tbody>
+          <tr><th scope="row">Поиск проектов</th><td>Проверить конкретную фразу и отобрать работы с нужной сортировкой и фильтрами.</td><td>Позиция не описывает всю аудиторию и не обязана совпасть при других условиях.</td></tr>
+          <tr><th scope="row">For You</th><td>Находить работы через персональную ленту рекомендаций.</td><td>Порядок в ленте не является рангом по выбранному тегу.</td></tr>
+          <tr><th scope="row">Кураторские галереи</th><td>Изучать отобранные работы своего направления и способы их подачи.</td><td>Отбор не означает первое место по каждому поисковому запросу.</td></tr>
+        </tbody></table>
+      </div>
+      <p>Например, для разбора айдентики кофейни начните с поиска <code>coffee branding</code> и запишите условия. Если задача — изучить презентацию отобранных работ, переходите к галерее своего направления. Это два разных маршрута: наблюдение в одном не заменяет проверку другого.</p>
       <h2 id="ranking-factors">Что подтверждено о ранжировании</h2><p>В справке Behance для Recommended с поисковым запросом названы релевантность названия и тегов, недавние реакции сообщества и свежесть. Текст внутри проекта не используется для поиска. Полная формула и веса сигналов не раскрываются.</p>
       <p>Это не подтверждает универсальный норматив «8–15% лайков», обязательный Velocity Score или автоматическое повышение позиции за сохранение в Moodboard. Не используйте такие утверждения как инструкцию по гарантированному росту.</p>
       <h2 id="curated-galleries">Как устроен кураторский отбор и можно ли получить ленточку</h2><p>По справке Behance проекты выбирают кураторы; отдельной подачи заявки на отбор нет. Значок featured отмечает такой выбор, а не определённую позицию по каждому тегу.</p>
       <p>Подготовьте работу так, чтобы её было удобно оценить:</p>
       <ol><li>Покажите собственную идею, процесс и качество исполнения, укажите роль соавторов.</li><li>Выберите название и творческое направление, соответствующие содержанию.</li><li>Проверьте публичный доступ, читаемость изображений и рабочие ссылки.</li><li>Изучите несколько отобранных проектов своего направления как примеры подачи, сохраняя собственную структуру и решения.</li></ol><p>Этот список помогает подготовить презентацию; решение остаётся за кураторами. Покупка реакций или использование сервиса мониторинга не даёт обещания ленточки. Подробнее об оформлении — в <a href="/guides/kak-oformit-kejs-chtoby-ego-zametili-klienty">гайде по кейсам</a>.</p>
       <h2 id="measurement">Как проверять гипотезы</h2><p>Перед сравнением запишите запрос, сортировку, фильтры и время. Измените один понятный элемент и соберите несколько последующих измерений. Отмечайте публикации и внешние переходы: одновременные изменения затрудняют объяснение результата.</p>
+      <p>Проверка первых 100 результатов по методу BeRanked не является гарантированным снимком ручного Recommended. Для ручной проверки отдельно фиксируйте состояние входа и параметры выдачи. Не смешивайте два источника в один ряд позиций; порядок записи показан в <a href="/guides/kak-pravilno-podbirat-tegi-na-behance#rank-check-journal">журнале проверок</a>.</p>
       <p>Позиция в поиске и переход из него — разные показатели. Чтобы выбрать подходящий источник данных, посмотрите <a href="/guides/statistika-behance-i-pozicii-po-tegam">сравнение статистики Behance Pro и мониторинга позиций по тегам</a>: в нём есть матрица задач и разбор демонстрационного отчёта.</p>
       <p>BeRanked показывает позицию в пределах проверяемых первых 100 результатов, а не внутреннюю оценку алгоритма. Колебание позиции не доказывает наличие скрытого штрафа. При отсутствии проекта начните с <a href="/guides/5-oshibok-v-tegakh-iz-za-kotorykh-kejs-ne-vidyat">диагностики поиска</a>.</p><h2 id="sources">Официальные источники</h2><ul><li><a href="https://help.behance.net/hc/en-us/articles/204483624-FAQ-I-published-my-project-but-I-can-t-find-my-project-in-Search-Why-not" target="_blank" rel="noopener noreferrer">Behance: устройство поиска</a></li><li><a href="https://help.behance.net/hc/en-us/articles/204483974-Guide-Featured-Projects" target="_blank" rel="noopener noreferrer">Behance: кураторский отбор</a></li><li><a href="https://help.behance.net/hc/en-us/articles/204484044-Guide-Discover-Creative-Work-on-Behance" target="_blank" rel="noopener noreferrer">Behance: лента и галереи</a></li></ul>
     `,
@@ -419,11 +477,21 @@ export const GUIDES_ARTICLES: GuideArticle[] = [
     contentHtmlEn: `
       <h2 id="search-vs-feed">Search, feed and galleries</h2><p>Search uses a query and filters. For You combines followed creators with recommendations. Curated galleries present work selected by Behance's team. Placement in one surface is not a ranking in another.</p>
       <p>Separate discovering similar work, increasing visibility and receiving a client enquiry. Project views do not guarantee commissions.</p>
+      <div class="overflow-x-auto" role="region" tabindex="0" aria-label="Behance search, feed and gallery differences">
+        <p class="mb-3 text-xs sm:hidden">You can scroll this table horizontally.</p>
+        <table class="min-w-[720px] w-full"><caption>Choose a surface for the task</caption><thead><tr><th scope="col">Surface</th><th scope="col">Use it to</th><th scope="col">What it does not establish</th></tr></thead><tbody>
+          <tr><th scope="row">Project search</th><td>Inspect a specific phrase and select work with chosen sorts and filters.</td><td>A position does not describe the whole audience or necessarily match other conditions.</td></tr>
+          <tr><th scope="row">For You</th><td>Discover work through a personalized recommendation feed.</td><td>Feed order is not a rank for a chosen tag.</td></tr>
+          <tr><th scope="row">Curated galleries</th><td>Study selected work in a discipline and how it is presented.</td><td>Selection does not mean first place for every search query.</td></tr>
+        </tbody></table>
+      </div>
+      <p>For example, start a café-identity comparison with a <code>coffee branding</code> search and record its conditions. To study how selected work is presented, open a relevant gallery instead. These are different routes; observing one does not replace checking the other.</p>
       <h2 id="ranking-factors">Documented ranking information</h2><p>Behance describes relevance of titles and tags, recent community engagement and freshness for Recommended searches. Body text is not searched. The complete formula and signal weights are not public.</p>
       <p>That does not establish a required 8–15% appreciation ratio, a mandatory Velocity Score or an automatic ranking increase from Moodboard saves. Avoid treating those claims as a reliable growth formula.</p>
       <h2 id="curated-galleries">How curation works and how to prepare for a badge</h2><p>Behance curators select featured work; there is no separate submission process. A featured badge records that selection, not a particular position for every query.</p>
       <ol><li>Show original work, your process and execution; credit collaborators accurately.</li><li>Choose an appropriate title and creative field.</li><li>Check public access, image readability and links.</li><li>Study featured work in your discipline for presentation ideas without copying it.</li></ol><p>These are preparation steps, not a promise of selection. Purchased engagement or a monitoring service cannot guarantee a badge. See the <a href="/guides/kak-oformit-kejs-chtoby-ego-zametili-klienty">presentation guide</a>.</p>
       <h2 id="measurement">Test hypotheses consistently</h2><p>Save your query, sort, filters and time. Change one identifiable element and collect several later measurements. Record other promotion activity that may affect the outcome.</p>
+      <p>A first-100 check using BeRanked's method is not a guaranteed reproduction of manual Recommended results. Record sign-in state and result settings separately for manual checks. Do not mix the two sources into one position series; see the <a href="/guides/kak-pravilno-podbirat-tegi-na-behance#rank-check-journal">check journal</a> for a recording example.</p>
       <p>A search position and a click from search measure different things. Use the <a href="/guides/statistika-behance-i-pozicii-po-tegam">Behance Pro statistics and tag ranking comparison</a> to choose a data source, with a task matrix and an annotated demo report.</p>
       <p>BeRanked measures positions within the first 100 checked results, not an internal algorithm score. Ranking movement alone does not prove a hidden penalty. For missing work, use the <a href="/guides/5-oshibok-v-tegakh-iz-za-kotorykh-kejs-ne-vidyat">search checklist</a>.</p><h2 id="sources">Official sources</h2><ul><li><a href="https://help.behance.net/hc/en-us/articles/204483624-FAQ-I-published-my-project-but-I-can-t-find-my-project-in-Search-Why-not" target="_blank" rel="noopener noreferrer">Behance: search behaviour</a></li><li><a href="https://help.behance.net/hc/en-us/articles/204483974-Guide-Featured-Projects" target="_blank" rel="noopener noreferrer">Behance: featured projects</a></li><li><a href="https://help.behance.net/hc/en-us/articles/204484044-Guide-Discover-Creative-Work-on-Behance" target="_blank" rel="noopener noreferrer">Behance: discovery surfaces</a></li></ul>
     `,
@@ -434,7 +502,7 @@ export const GUIDES_ARTICLES: GuideArticle[] = [
     readTime: "7 мин",
     readTimeEn: "7 min",
     publishedAt: "2026-08-26",
-    updatedAt: "2026-12-06",
+    updatedAt: "2026-12-11",
     author: {
       name: "Влад Харин",
       nameEn: "Vlad Kharin",
@@ -462,6 +530,7 @@ export const GUIDES_ARTICLES: GuideArticle[] = [
     tableOfContents: [
       { id: "structure", title: "Структура кейса: от задачи до результата" },
       { id: "example", title: "Пример: что изменить в презентации" },
+      { id: "beranked-case-example", title: "Реальный пример: как собран кейс BeRanked" },
       { id: "cover", title: "Обложка Behance: размер и композиция" },
       { id: "export", title: "Размеры изображений и экспорт из Figma" },
       { id: "cta-footer", title: "Как оформить контакты" },
@@ -493,6 +562,17 @@ export const GUIDES_ARTICLES: GuideArticle[] = [
         <section><h3>После: понятный кейс</h3><p>«Сайт кофейни: меню и заказ навынос». В начале — задача и ваша роль, затем путь от выбора напитка к заказу, крупные детали меню и мобильные состояния. В конце — статус концепта и контакт.</p></section>
       </div>
       <p>Попробуйте сформулировать подпись к каждому экрану: «Что здесь показано и почему это важно для задачи?». Если ответ повторяется, часть изображений можно убрать.</p>
+      <h3 id="beranked-case-example">Реальный пример: как собран кейс BeRanked</h3>
+      <p>В <a href="https://www.behance.net/gallery/255061209/BeRanked-A-Search-Position-Dashboard-for-Designers" target="_blank" rel="noopener noreferrer">нашем опубликованном кейсе BeRanked</a> восемь панелей собраны в три изображения шириной 1400 px. Между ними размещены четыре отдельных текстовых блока редактора: введение, пояснение отчётов, помощник тегов и завершение со ссылкой на демо. Это проверяемый пример сборки презентации, а не исследование влияния оформления на просмотры.</p>
+      <div class="overflow-x-auto" role="region" tabindex="0" aria-label="Структура опубликованного кейса BeRanked">
+        <p class="mb-3 text-xs sm:hidden">Таблицу можно прокрутить по горизонтали.</p>
+        <table class="min-w-[720px] w-full"><caption>Три изображения из нашего проекта</caption><thead><tr><th scope="col">Часть</th><th scope="col">Размер</th><th scope="col">Что объясняют панели</th></tr></thead><tbody>
+          <tr><th scope="row">1: панели 1–3</th><td>1400 × 4050 px</td><td>Продукт, сохранение ссылки при регистрации и явное добавление проекта.</td></tr>
+          <tr><th scope="row">2: панели 4–6</th><td>1400 × 4150 px</td><td>Состояния результата, история и мобильная версия интерфейса.</td></tr>
+          <tr><th scope="row">3: панели 7–8</th><td>1400 × 3230 px</td><td>Локальный помощник списка тегов и приоритеты интерфейса.</td></tr>
+        </tbody></table>
+      </div>
+      <p>Разбиение следует темам: очередная часть начинает следующий этап истории. Эти высоты — параметры наших файлов, а не рекомендация Behance или обязательный размер чужого кейса. Данные отчётов, графики и даты на экранах явно учебные; они не являются живыми замерами, результатами теста Behance Pro или доказательством роста. Для своего кейса выберите разбиение по содержанию и проверьте чтение на телефоне.</p>
       <h2 id="cover">Обложка Behance: размер и композиция</h2>
       <p>По <a href="https://help.behance.net/hc/en-us/articles/360033998134-Guide-Cover-Images" target="_blank" rel="noopener noreferrer">официальной справке Behance об обложках</a>, исходник должен быть не меньше <strong>808 × 632 px</strong>. Это минимальный размер загрузки, а не обязательный размер всех изображений кейса. Кадрирование настраивается в редакторе Behance.</p>
       <ul>
@@ -547,6 +627,7 @@ export const GUIDES_ARTICLES: GuideArticle[] = [
     tableOfContentsEn: [
       { id: "structure", title: "Structure: from the brief to the outcome" },
       { id: "example", title: "Example: improve the presentation" },
+      { id: "beranked-case-example", title: "Real example: assembling the BeRanked case" },
       { id: "cover", title: "Behance cover size and composition" },
       { id: "export", title: "Image dimensions and Figma export" },
       { id: "cta-footer", title: "Contact details" },
@@ -578,6 +659,17 @@ export const GUIDES_ARTICLES: GuideArticle[] = [
         <section><h3>After: a clear story</h3><p>“Café website: menu and takeaway orders”. Start with the problem and your role, explain the ordering journey, show menu details and mobile states, then label the concept and add a contact.</p></section>
       </div>
       <p>For each screen, answer: “What does this show, and why does it matter to the brief?” Repeated answers can reveal images you do not need.</p>
+      <h3 id="beranked-case-example">Real example: assembling the BeRanked case</h3>
+      <p>In <a href="https://www.behance.net/gallery/255061209/BeRanked-A-Search-Position-Dashboard-for-Designers" target="_blank" rel="noopener noreferrer">our published BeRanked case</a>, eight panels form three images, each 1400 px wide. Four separate editor text blocks introduce the work, explain the reports and helper, and close with a demo link. This is a verifiable presentation example, not a study of design's effect on views.</p>
+      <div class="overflow-x-auto" role="region" tabindex="0" aria-label="Published BeRanked case structure">
+        <p class="mb-3 text-xs sm:hidden">You can scroll this table horizontally.</p>
+        <table class="min-w-[720px] w-full"><caption>Three images from our project</caption><thead><tr><th scope="col">Part</th><th scope="col">Dimensions</th><th scope="col">What the panels explain</th></tr></thead><tbody>
+          <tr><th scope="row">1: panels 1–3</th><td>1400 × 4050 px</td><td>The product, preserving a project link through registration, and explicitly adding it.</td></tr>
+          <tr><th scope="row">2: panels 4–6</th><td>1400 × 4150 px</td><td>Result states, history and the mobile interface.</td></tr>
+          <tr><th scope="row">3: panels 7–8</th><td>1400 × 3230 px</td><td>The local tag-list helper and interface priorities.</td></tr>
+        </tbody></table>
+      </div>
+      <p>The split follows topics, with each part opening the next stage of the story. These heights describe our files; they are not Behance recommendations or mandatory sizes. Report data, charts and dates are explicitly illustrative, with no live measurements, first-hand Pro test or claimed growth. Divide your own case by its content and check phone readability.</p>
       <h2 id="cover">Behance cover size and composition</h2>
       <p>The <a href="https://help.behance.net/hc/en-us/articles/360033998134-Guide-Cover-Images" target="_blank" rel="noopener noreferrer">official cover guide</a> specifies a minimum upload of <strong>808 × 632 px</strong>. This is a cover minimum, not the size for every project image. Check the crop in the Behance editor.</p>
       <ul><li>Use one clear subject rather than many tiny details.</li><li>Review the cover at thumbnail size; keep any text short.</li><li>Keep important details away from crop boundaries.</li><li>Make the cover representative of the actual work.</li></ul>
@@ -619,7 +711,7 @@ export const GUIDES_ARTICLES: GuideArticle[] = [
     readTime: "3 мин",
     readTimeEn: "2 min",
     publishedAt: "2026-08-28",
-    updatedAt: "2026-12-06",
+    updatedAt: "2026-12-11",
     author: {
       name: "Влад Харин",
       nameEn: "Vlad Kharin",
@@ -653,8 +745,19 @@ export const GUIDES_ARTICLES: GuideArticle[] = [
       <h2 id="find-gaps">Выберите сопоставимые проекты</h2><p>Начните с задачи своего кейса: например, айдентика кофейни с упаковкой. Сравнивайте её с похожими работами, а не с любыми популярными проектами в разделе Design. Запишите запрос и выбранные фильтры, чтобы позднее повторить поиск.</p>
       <p>Возьмите небольшую выборку, например пять проектов. Это удобный объём для ручного разбора, а не статистически представительная выборка и не обязательное число.</p>
       <h2 id="comparison">Соберите таблицу наблюдений</h2><p>Для каждого проекта запишите ссылку, тип работы, видимые теги и причину, по которой фраза подходит вашему кейсу. Отдельно помечайте догадки: неизвестное число запросов нельзя заменять предположением о высоком спросе.</p>
-      <table><thead><tr><th>Фраза</th><th>Что есть в нашем кейсе</th><th>Решение</th></tr></thead><tbody><tr><td>coffee branding</td><td>Айдентика кофейни</td><td>Проверить выдачу и оставить как кандидата</td></tr><tr><td>packaging design</td><td>Стаканы и пачки кофе</td><td>Подходит показанной части работы</td></tr><tr><td>3d animation</td><td>Только статичные фотографии</td><td>Не использовать</td></tr></tbody></table>
-      <p>Это учебный пример, а не результаты измерения популярности. Совпадение тегов у лидеров не доказывает, что именно эти слова привели их наверх.</p>
+      <h3>Пример полного отбора кандидатов</h3>
+      <p>Учебная задача: у нас логотип кофейни, меню и графика стакана, показанные на статичных мокапах. Условный проект A содержит айдентику и меню, B — упаковку кофе и 3D-ролик. Это вымышленные материалы для объяснения метода, а не проведённое исследование двух реальных проектов.</p>
+      <div class="overflow-x-auto" role="region" tabindex="0" aria-label="Учебный отбор кандидатов в теги">
+        <p class="mb-3 text-xs sm:hidden">Таблицу можно прокрутить по горизонтали.</p>
+        <table class="min-w-[760px] w-full"><caption>Фраза из примера → проверка своей работы → решение</caption><thead><tr><th scope="col">Кандидат</th><th scope="col">Где замечен в примере</th><th scope="col">Что есть у нас</th><th scope="col">Решение</th></tr></thead><tbody>
+          <tr><th scope="row"><code>coffee branding</code></th><td>A и B: проекты о кофе.</td><td>Айдентика кофейни.</td><td>Оставить кандидатом и проверить содержание выдачи.</td></tr>
+          <tr><th scope="row"><code>menu design</code></th><td>A: показано меню.</td><td>Наше разработанное меню.</td><td>Оставить: носитель подтверждён.</td></tr>
+          <tr><th scope="row"><code>packaging design</code></th><td>B: разработана упаковка.</td><td>Наша графика стакана.</td><td>Оставить, если эта часть работы показана в кейсе.</td></tr>
+          <tr><th scope="row"><code>3d animation</code></th><td>B: есть анимационный ролик.</td><td>Только статичные мокапы.</td><td>Исключить: чужой результат не описывает наш.</td></tr>
+        </tbody></table>
+      </div>
+      <p>Получился короткий набор для дальнейшей проверки: <code>coffee branding</code>, <code>menu design</code>, <code>packaging design</code>. Не дополняйте его до десяти случайными словами. В реальном разборе вместо A и B сохраните ссылки, дату и видимые фразы точно как на странице; свою интерпретацию запишите отдельно. Затем откройте поиск по каждому кандидату: если результаты относятся к другой задаче, уточните формулировку.</p>
+      <p>Совпадение тегов у нескольких работ не устанавливает популярность запроса и не доказывает, что именно эти слова привели проекты наверх. Предметные сценарии для сравнения есть в подборках <a href="/tags/branding-identity">брендинга</a> и <a href="/tags/packaging-label">упаковки</a>.</p>
       <h2 id="rising-tags">Проверьте идеи, а не моду</h2><p>Для каждого кандидата откройте поиск и оцените, соответствуют ли найденные работы нужной задаче. В каталоге <a href="/tags">подборок по направлениям</a> можно найти дополнительные формулировки.</p>
       <p>Термины <code>spatial ui</code> или <code>bento grid</code> подходят только проектам, где действительно есть такая работа. Их новизна сама по себе не подтверждает ни рост спроса, ни низкую конкуренцию. BeRanked не измеряет частотность поисковых запросов и не присваивает тегам оценку Rising Tags.</p>
       <h2 id="measurement">Измерьте результат на своём проекте</h2><ol><li>Выберите небольшой релевантный набор по <a href="/guides/kak-pravilno-podbirat-tegi-na-behance">гайду о тегах</a>.</li><li>Сохраните исходный набор и завершённые проверки позиций.</li><li>Внесите понятное изменение и запишите дату.</li><li>Сравните несколько последующих измерений при тех же условиях; просмотры и обращения учитывайте отдельно.</li></ol><p>Не копируйте чужие тексты и не используйте название чужого бренда, если оно не относится к работе. Высокое место по одной фразе не означает свободную коммерческую нишу.</p><h2 id="sources">Официальные источники</h2><ul><li><a href="https://help.behance.net/hc/en-us/articles/204483864-Guide-Search-Filter-Creative-Work" target="_blank" rel="noopener noreferrer">Behance: поиск похожих работ</a></li><li><a href="https://help.behance.net/hc/en-us/articles/204483954-Guide-Project-Tags" target="_blank" rel="noopener noreferrer">Behance: назначение Project Tags</a></li></ul>
@@ -675,8 +778,19 @@ export const GUIDES_ARTICLES: GuideArticle[] = [
     contentHtmlEn: `
       <h2 id="find-gaps">Choose comparable projects</h2><p>Define your deliverable first: for example, a coffee shop identity with packaging. Compare similar projects, not every popular design project. Save the query and filters. A small sample such as five projects is manageable for manual review; it is not statistically representative.</p>
       <h2 id="comparison">Build an observation table</h2><p>Record the URL, deliverable, visible tags and why each phrase fits your work. Keep assumptions separate from observations.</p>
-      <table><thead><tr><th>Phrase</th><th>Our work</th><th>Decision</th></tr></thead><tbody><tr><td>coffee branding</td><td>Coffee shop identity</td><td>Inspect results; keep as a candidate</td></tr><tr><td>packaging design</td><td>Cups and coffee bags</td><td>Relevant to the work shown</td></tr><tr><td>3d animation</td><td>Only still photographs</td><td>Exclude</td></tr></tbody></table>
-      <p>This is an illustrative example, not measured popularity data. Shared tags among leading projects do not prove that the tags caused their positions.</p>
+      <h3>A complete candidate-selection example</h3>
+      <p>Illustrative task: our work includes a café logo, menu and cup graphics on still mockups. Fictional project A contains an identity and menu; B contains coffee packaging and a 3D animation. These invented materials explain the method; they are not research into two real projects.</p>
+      <div class="overflow-x-auto" role="region" tabindex="0" aria-label="Illustrative tag candidate selection">
+        <p class="mb-3 text-xs sm:hidden">You can scroll this table horizontally.</p>
+        <table class="min-w-[760px] w-full"><caption>Example phrase → review our work → decision</caption><thead><tr><th scope="col">Candidate</th><th scope="col">Observed in the example</th><th scope="col">Our work</th><th scope="col">Decision</th></tr></thead><tbody>
+          <tr><th scope="row"><code>coffee branding</code></th><td>A and B: coffee-related projects.</td><td>A café identity.</td><td>Keep as a candidate and inspect the search results.</td></tr>
+          <tr><th scope="row"><code>menu design</code></th><td>A: a menu is shown.</td><td>A menu we designed.</td><td>Keep: the deliverable is supported.</td></tr>
+          <tr><th scope="row"><code>packaging design</code></th><td>B: packaging was designed.</td><td>Our cup graphics.</td><td>Keep if that part of the work is shown in the case.</td></tr>
+          <tr><th scope="row"><code>3d animation</code></th><td>B: an animated piece.</td><td>Still mockups only.</td><td>Exclude: their deliverable does not describe ours.</td></tr>
+        </tbody></table>
+      </div>
+      <p>This leaves a short set to inspect: <code>coffee branding</code>, <code>menu design</code> and <code>packaging design</code>. Do not fill ten slots with unrelated words. In a real review, replace A and B with URLs, the date and phrases exactly as shown; record your interpretation separately. Search each candidate next and refine its wording if results belong to a different task.</p>
+      <p>Shared tags do not establish query popularity or prove that those words caused the projects' positions. The <a href="/tags/branding-identity">branding</a> and <a href="/tags/packaging-label">packaging</a> collections provide subject-specific scenarios to compare.</p>
       <h2 id="rising-tags">Check relevance before trends</h2><p>Search each candidate and inspect whether the results match your intended work. Explore the <a href="/tags">tag catalogue</a> for more wording ideas.</p>
       <p>Spatial ui or bento grid only fits work that actually uses those ideas. A new term does not establish growing demand or low competition. BeRanked does not measure query volume or provide a Rising Tags score.</p>
       <h2 id="measurement">Measure your own results</h2><ol><li>Choose relevant phrases using the <a href="/guides/kak-pravilno-podbirat-tegi-na-behance">tag guide</a>.</li><li>Save the initial set and completed rank checks.</li><li>Make an identifiable change and record its date.</li><li>Compare several later measurements under the same conditions, recording views and enquiries separately.</li></ol><p>Do not copy project descriptions or add unrelated brands. A high position for one phrase does not establish an untapped commercial niche.</p><h2 id="sources">Official sources</h2><ul><li><a href="https://help.behance.net/hc/en-us/articles/204483864-Guide-Search-Filter-Creative-Work" target="_blank" rel="noopener noreferrer">Behance: searching similar work</a></li><li><a href="https://help.behance.net/hc/en-us/articles/204483954-Guide-Project-Tags" target="_blank" rel="noopener noreferrer">Behance: project tags</a></li></ul>
@@ -688,7 +802,7 @@ export const GUIDES_ARTICLES: GuideArticle[] = [
     readTime: "7 мин",
     readTimeEn: "6 min",
     publishedAt: "2026-12-08",
-    updatedAt: "2026-12-10",
+    updatedAt: "2026-12-11",
     author: {
       name: "Влад Харин",
       nameEn: "Vlad Kharin",
@@ -744,10 +858,12 @@ export const GUIDES_ARTICLES: GuideArticle[] = [
       <h2 id="measurement-method">Как сравнивать свои проверки</h2>
       <ol>
         <li><strong>Выберите публичный проект и релевантные фразы.</strong> BeRanked наблюдает выбранные активные теги и явно добавленные запросы. Он не меняет теги на Behance.</li>
-        <li><strong>Дождитесь успешного скана.</strong> Зафиксируйте фразы и дату результата; при ручной сверке используйте тот же запрос и условия. В Behance различаются сортировки и фильтры — подробнее в <a href="/guides/algoritmy-poiska-i-rekomendatsij-behance">гайде об устройстве поиска</a>.</li>
+        <li><strong>Дождитесь успешного скана.</strong> Зафиксируйте точную фразу, источник и дату результата. Сравнивайте завершённые проверки одного метода; устройство ручного поиска разобрано в <a href="/guides/algoritmy-poiska-i-rekomendatsij-behance">отдельном гайде</a>.</li>
         <li><strong>Сохраните журнал изменений.</strong> Возьмите <a href="/guides/kak-pravilno-podbirat-tegi-na-behance#rank-check-journal">пустой CSV и учебный пример журнала проверок</a>. Отдельно запишите редактирование названия, тегов, обложки и внешнее распространение. Если менялось всё сразу, нельзя уверенно приписать результат одному тегу.</li>
         <li><strong>Сравните несколько завершённых проверок.</strong> Пропуск или технический сбой оставьте пропуском. Высокую позицию оцените вместе с доступными просмотрами, переходами и реальными обращениями, не подменяя один показатель другим.</li>
       </ol>
+      <p><strong>Ручной поиск и BeRanked — два отдельных источника.</strong> Сервис фиксирует положение проекта среди первых 100 результатов, полученных по методу BeRanked для выбранной фразы. Это не гарантия совпадения с ручным Recommended у любого посетителя. Переход между источниками сам по себе не означает изменение ранга.</p>
+      <ul><li>Для BeRanked запишите фразу, дату успешного результата и глубину 100; не переносите старую позицию на время неудачной попытки.</li><li>Для ручного поиска запишите URL поиска, сортировку, фильтры, состояние входа, время и реально просмотренный диапазон. Если проверили только 30 результатов, отсутствие проекта не является результатом <code>&gt;100</code>.</li></ul>
       <p>Не измеряются популярность запроса и конкуренция. Сервис не гарантирует ранг, ленточку, просмотры или клиентов. Порядок добавления проекта и чтения результата описан в <a href="/help">инструкции BeRanked</a>.</p>
       <h2 id="plans-and-start">Тарифы и первый собственный скан</h2>
       <p>На 8 декабря 2026 года лимиты проектов и интервалы планового обновления в BeRanked такие:</p>
@@ -758,7 +874,7 @@ export const GUIDES_ARTICLES: GuideArticle[] = [
       <p>Графики истории позиций доступны только в Pro Stream. Плановая проверка требует включённого мониторинга, активных тегов и достаточного баланса. Интервал не является обещанием завершения ровно в заданную минуту. Бесплатный аккаунт начинает с 90 кредитов; успешная проверка одной уникальной фразы расходует один кредит. Это стартовый баланс, а не автоматическое ежемесячное пополнение. Актуальные условия и баланс проверяйте на <a href="/plans">странице тарифов</a> и в своём аккаунте.</p>
       <p><strong>Следующий шаг:</strong> зарегистрируйтесь, подтвердите email, добавьте один свой публичный проект Behance и дождитесь первого успешного скана. До регистрации можно изучить подписанное демо выше; собственный результат появится после проверки вашего проекта.</p>
       <h2 id="sources">Источники и дата проверки</h2>
-      <p>Справка проверена 8 декабря 2026 года. Описание BeRanked сверено с текущими лимитами и фиксированным демо; собственных измерений Behance Pro в статье нет.</p>
+      <p>Редакционная проверка — 11 декабря 2026 года. Описание Pro сверено с официальной справкой, а метод BeRanked — с реализацией сервиса и фиксированным демо. Собственных измерений Behance Pro в статье нет.</p>
       <ul><li><a href="https://help.behance.net/hc/en-us/articles/23707509178011-Guide-Behance-Pro-Features" target="_blank" rel="noopener noreferrer">Behance: Pro Features, раздел Advanced Analytics</a></li><li><a href="https://help.behance.net/hc/en-us/articles/204483864-Guide-Search-Filter-Creative-Work" target="_blank" rel="noopener noreferrer">Behance: поиск, сортировки и фильтры</a></li><li><a href="https://help.behance.net/hc/en-us/articles/204483954-Guide-Project-Tags" target="_blank" rel="noopener noreferrer">Behance: Project Tags</a></li></ul>
     `,
     titleEn: "Behance Pro Statistics and Tag Rankings: What to Measure and Where",
@@ -807,10 +923,12 @@ export const GUIDES_ARTICLES: GuideArticle[] = [
       <h2 id="measurement-method">Comparing your own checks</h2>
       <ol>
         <li><strong>Choose a public project and relevant phrases.</strong> BeRanked observes your selected active tags and explicitly added queries. It does not edit your Behance tags.</li>
-        <li><strong>Wait for a successful scan.</strong> Record the phrases and result date; use the same query and conditions for a manual comparison. Behance has different sorts and filters: see the <a href="/guides/algoritmy-poiska-i-rekomendatsij-behance">search guide</a>.</li>
+        <li><strong>Wait for a successful scan.</strong> Record the exact phrase, source and result date. Compare completed checks using one method; the <a href="/guides/algoritmy-poiska-i-rekomendatsij-behance">search guide</a> explains manual search separately.</li>
         <li><strong>Keep a change log.</strong> Use the <a href="/guides/kak-pravilno-podbirat-tegi-na-behance#rank-check-journal">blank CSV and worked rank-check journal</a>. Separately note edits to the title, tags and cover, and external sharing. Simultaneous changes make attribution to a single tag unreliable.</li>
         <li><strong>Compare several completed checks.</strong> Leave a missed or failed scan as missing. Consider a high position alongside available views, referrals and actual enquiries without treating them as interchangeable.</li>
       </ol>
+      <p><strong>Manual search and BeRanked are separate sources.</strong> The service records a project's position within the first 100 results returned using BeRanked's method for the selected phrase. It does not guarantee a match with every visitor's manual Recommended results. Switching sources alone does not establish a rank change.</p>
+      <ul><li>For BeRanked, record the phrase, successful result date and depth of 100; do not move an older position to the time of a failed attempt.</li><li>For manual search, record the search URL, sort, filters, sign-in state, time and depth actually inspected. Absence from 30 inspected results is not a <code>&gt;100</code> result.</li></ul>
       <p>Query popularity and competition are not measured. The service does not guarantee ranks, featured badges, views or clients. The <a href="/help">BeRanked instructions</a> explain adding a project and reading its report.</p>
       <h2 id="plans-and-start">Plans and your first scan</h2>
       <p>As of December 8, 2026, BeRanked project limits and scheduled update intervals are:</p>
@@ -821,7 +939,7 @@ export const GUIDES_ARTICLES: GuideArticle[] = [
       <p>Rank history charts are available only on Pro Stream. Scheduled checks require monitoring to be enabled, active tags and sufficient credit balance. The interval does not promise completion at an exact minute. A free account starts with 90 credits; one successful check of a unique phrase costs one credit. This is a starting balance, not an automatic monthly refill. See <a href="/plans">plans</a> and your account for current terms and balance.</p>
       <p><strong>Next step:</strong> register, verify your email, add one of your own public Behance projects and wait for its first successful scan. You can explore the labelled demo beforehand; your own result requires a check of your project.</p>
       <h2 id="sources">Sources and review date</h2>
-      <p>Documentation reviewed on December 8, 2026. BeRanked details were checked against its current limits and fixed demo. This article contains no first-hand measurements of Behance Pro.</p>
+      <p>Editorial review: December 11, 2026. Pro features were checked against official documentation, and BeRanked's method against its implementation and fixed demo. This article contains no first-hand measurements of Behance Pro.</p>
       <ul><li><a href="https://help.behance.net/hc/en-us/articles/23707509178011-Guide-Behance-Pro-Features" target="_blank" rel="noopener noreferrer">Behance: Pro Features, Advanced Analytics</a></li><li><a href="https://help.behance.net/hc/en-us/articles/204483864-Guide-Search-Filter-Creative-Work" target="_blank" rel="noopener noreferrer">Behance: search, sorts and filters</a></li><li><a href="https://help.behance.net/hc/en-us/articles/204483954-Guide-Project-Tags" target="_blank" rel="noopener noreferrer">Behance: Project Tags</a></li></ul>
     `,
   },

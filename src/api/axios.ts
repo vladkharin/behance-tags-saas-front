@@ -1,3 +1,4 @@
+import { readLocalStorage, removeLocalStorage } from "../utils/browserStorage";
 import axios from "axios";
 
 const getBaseUrl = () => {
@@ -25,7 +26,7 @@ const api = axios.create({
 // Перехватчик запросов: автоматически добавляем JWT-токен
 api.interceptors.request.use(
   (config) => {
-    const token = localStorage.getItem("token");
+    const token = readLocalStorage("token");
     if (token && config.headers) {
       config.headers.Authorization = `Bearer ${token}`;
     }
@@ -41,17 +42,17 @@ api.interceptors.response.use(
   (response) => response,
   (error) => {
     const failedToken = error.config?.headers?.Authorization;
-    const currentToken = localStorage.getItem("token");
+    const currentToken = readLocalStorage("token");
     // A late guest request must not log out a newer authenticated session.
     const belongsToCurrentSession = failedToken
       ? failedToken === `Bearer ${currentToken}`
       : !currentToken;
     if (error.response && error.response.status === 401 && belongsToCurrentSession) {
-      localStorage.removeItem("token");
-      localStorage.removeItem("userId");
-      localStorage.removeItem("userEmail");
-      localStorage.removeItem("userPlan");
-      localStorage.removeItem("isAdmin");
+      removeLocalStorage("token");
+      removeLocalStorage("userId");
+      removeLocalStorage("userEmail");
+      removeLocalStorage("userPlan");
+      removeLocalStorage("isAdmin");
       window.dispatchEvent(new CustomEvent("auth:unauthorized"));
     }
     return Promise.reject(error);

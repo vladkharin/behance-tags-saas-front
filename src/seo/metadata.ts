@@ -141,3 +141,48 @@ export function renderSitemap(): string {
   const urls = getSitemapEntries().map(entry => `  <url>\n    <loc>${SITE_URL}${entry.path}</loc>${entry.lastmod ? `\n    <lastmod>${entry.lastmod}</lastmod>` : ""}\n  </url>`);
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join("\n")}\n</urlset>\n`;
 }
+
+/** Fixed aliases for published HTML only. This is build-time data, never a request path. */
+export function renderPublicCanonicalNginx(entries: readonly SitemapEntry[] = getSitemapEntries()): string {
+  const allowed = /^(?:\/|\/(?:tags|guides|plans|help|terms|privacy|refund)|\/(?:tags|guides)\/[a-z0-9]+(?:-[a-z0-9]+)*)$/;
+  const paths = entries.map(entry => entry.path);
+  if (paths.some(path => typeof path !== "string" || path !== path.trim() || !allowed.test(path))) {
+    throw new Error("Canonical Nginx routes must be fixed public paths");
+  }
+  if (new Set(paths).size !== paths.length || !paths.includes("/")) {
+    throw new Error("Canonical Nginx routes require unique paths and the homepage");
+  }
+  const locations = paths.flatMap(path => {
+    const file = path === "/" ? "/index.html" : `${path}.html`;
+    const aliases = path === "/" ? ["/index.html"] : [`${path}.html`, `${path}/`, `${path}/index.html`];
+    return aliases.map(alias => {
+      const redirect = `return 301 "${SITE_URL}${path}$is_args$args";`;
+      const rule = path === "/"
+        ? [
+          "    # The index module internally maps / to /index.html.",
+          "    # Redirect only an explicit client request, preventing a home loop.",
+          '    if ($request_uri ~ "^/index[.]html([?]|$)") {',
+          `        ${redirect}`,
+          "    }",
+        ]
+        : [`    ${redirect}`];
+      return [
+        `location = ${alias} {`,
+        "    # A removed/unbuilt public page must retain its real 404.",
+        `    if (!-f $document_root${file}) { return 404; }`,
+        "    if ($request_method !~ ^(GET|HEAD)$) { return 405; }",
+        ...rule,
+        "}",
+      ].join("\n");
+    });
+  });
+  return [
+    "# Fixed public URL allowlist from the reviewed canonical sitemap, 2026-12-11.",
+    "# Include only inside the existing BeRanked HTTPS server block.",
+    "# Do not include auth/admin/assets/.well-known/error pages or arbitrary paths.",
+    "# Return-only conditions: no filesystem writes or generic rewrite/fallback.",
+    "",
+    locations.join("\n\n"),
+    "",
+  ].join("\n");
+}

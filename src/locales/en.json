@@ -450,6 +450,7 @@
   },
   "auth": {
     "sessionChanged": "Your session changed. Please sign in again.",
+    "storageUnavailable": "Your browser could not save the session. Allow storage for this site and sign in again.",
     "loginTitle": "Login to BeRanked",
     "registerTitle": "Create Account",
     "subtitle": "Tag analytics for creators",

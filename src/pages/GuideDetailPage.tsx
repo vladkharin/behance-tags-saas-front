@@ -7,6 +7,8 @@ import { useToast } from "../context/ToastContext";
 import { GUIDES_ARTICLES, getLocalizedArticle } from "../data/guidesData";
 import { recordCtaClick, recordTagHelperAction, TAG_HELPER_PATH } from "../services/acquisition";
 import { ProjectTagHelper } from "../components/guides/ProjectTagHelper";
+import { normalizeLanguage } from "../utils/language";
+import { RELATED_GUIDES } from "../seo/relatedGuides";
 
 export const GuideDetailPage: React.FC = () => {
   const { slug } = useParams<{ slug: string }>();
@@ -14,6 +16,7 @@ export const GuideDetailPage: React.FC = () => {
   const { hash, pathname, search } = useLocation();
   const { theme, toggleTheme } = useTheme();
   const { t, i18n } = useTranslation();
+  const language = normalizeLanguage(i18n.resolvedLanguage || i18n.language) ?? "ru";
   const { showToast } = useToast();
   const isDark = theme === "dark";
 
@@ -40,7 +43,7 @@ export const GuideDetailPage: React.FC = () => {
   };
 
   const toggleLanguage = () => {
-    const nextLang = i18n.language === "ru" ? "en" : "ru";
+    const nextLang = language === "ru" ? "en" : "ru";
     i18n.changeLanguage(nextLang);
   };
 
@@ -50,16 +53,18 @@ export const GuideDetailPage: React.FC = () => {
 
   const article = useMemo(() => {
     if (!rawArticle) return null;
-    return getLocalizedArticle(rawArticle, i18n.language);
-  }, [rawArticle, i18n.language]);
+    return getLocalizedArticle(rawArticle, language);
+  }, [rawArticle, language]);
 
   // Related articles
   const relatedArticles = useMemo(() => {
     if (!article) return [];
-    return GUIDES_ARTICLES.filter((a) => a.slug !== article.slug)
-      .slice(0, 3)
-      .map((a) => getLocalizedArticle(a, i18n.language));
-  }, [article, i18n.language]);
+    return (RELATED_GUIDES[article.slug] ?? [])
+      .flatMap((slug) => {
+        const related = GUIDES_ARTICLES.find((item) => item.slug === slug);
+        return related ? [getLocalizedArticle(related, language)] : [];
+      });
+  }, [article, language]);
 
   useEffect(() => {
     const section = hash ? document.getElementById(hash.slice(1)) : null;
@@ -94,6 +99,7 @@ export const GuideDetailPage: React.FC = () => {
     "@type": "Article",
     "headline": article.title,
     "description": article.excerpt,
+    "inLanguage": language,
     "image": "https://beranked.domcraft.digital/og-image.png",
     "datePublished": article.publishedAt,
     "dateModified": article.updatedAt,
@@ -101,6 +107,7 @@ export const GuideDetailPage: React.FC = () => {
       "@type": "Person",
       "name": article.author.name,
       "jobTitle": article.author.role,
+      "url": "https://www.behance.net/1b2571e5",
     },
     "publisher": {
       "@type": "Organization",
@@ -161,7 +168,7 @@ export const GuideDetailPage: React.FC = () => {
               className="px-2.5 py-1.5 rounded-xl bg-zinc-100 dark:bg-white/5 hover:bg-zinc-200 dark:hover:bg-white/10 text-xs font-black uppercase transition-all cursor-pointer"
               title="Switch Language"
             >
-              {i18n.language === "ru" ? "RU" : "EN"}
+              {language === "ru" ? "RU" : "EN"}
             </button>
 
             {/* THEME TOGGLE */}
@@ -212,7 +219,7 @@ export const GuideDetailPage: React.FC = () => {
           <div className="flex items-center gap-3">
             <span className="text-2xl">{article.author.avatar}</span>
             <div>
-              <div className="font-bold">{article.author.name}</div>
+              <a className="font-bold underline underline-offset-4" href="https://www.behance.net/1b2571e5" target="_blank" rel="noopener noreferrer">{article.author.name}</a>
               <div className="opacity-50 text-[11px]">{article.author.role}</div>
             </div>
           </div>
@@ -220,7 +227,7 @@ export const GuideDetailPage: React.FC = () => {
           <div className="flex flex-wrap items-center gap-4 opacity-60 font-mono text-[11px]">
             <span>📅 <time dateTime={article.publishedAt}>{article.publishedAt}</time></span>
             {article.updatedAt !== article.publishedAt && (
-              <span>{i18n.language.startsWith("en") ? "Updated" : "Обновлено"}: <time dateTime={article.updatedAt}>{article.updatedAt}</time></span>
+              <span>{language === "en" ? "Updated" : "Обновлено"}: <time dateTime={article.updatedAt}>{article.updatedAt}</time></span>
             )}
             <span>⏱ {article.readTime}</span>
           </div>
@@ -243,7 +250,7 @@ export const GuideDetailPage: React.FC = () => {
                     href={`#${toc.id}`}
                     className="text-behance-blue hover:underline flex items-center gap-2"
                   >
-                    <span className="opacity-40 font-mono text-[10px]">0{index + 1}.</span>
+                    <span className="opacity-40 font-mono text-[10px]">{String(index + 1).padStart(2, "0")}.</span>
                     <span>{toc.title}</span>
                   </a>
                 </li>
@@ -258,7 +265,7 @@ export const GuideDetailPage: React.FC = () => {
         {pathname === TAG_HELPER_PATH && (
           <div onClick={handleArticleLink}>
             <ProjectTagHelper
-              language={i18n.language}
+              language={language}
               onAction={(action) => { void recordTagHelperAction(pathname, action); }}
             />
           </div>

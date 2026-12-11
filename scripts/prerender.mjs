@@ -1,6 +1,6 @@
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 import path from "node:path";
-import { getSitemapEntries, getPageMetadata, renderMetadata, renderSitemap, renderPage, renderLegacyGuideNginx } from "../dist-ssr/entry-server.js";
+import { getSitemapEntries, getPageMetadata, renderMetadata, renderSitemap, renderPage, renderLegacyGuideNginx, renderPublicCanonicalNginx } from "../dist-ssr/entry-server.js";
 
 const dist = path.resolve("dist");
 const template = await readFile(path.join(dist, "index.html"), "utf8");
@@ -32,6 +32,7 @@ const sitemap = renderSitemap();
 await writeFile(path.join(dist, "sitemap.xml"), sitemap);
 await writeFile(path.resolve("public/sitemap.xml"), sitemap);
 await writeFile(path.resolve("deploy/nginx-legacy-guides.conf"), renderLegacyGuideNginx());
+await writeFile(path.resolve("deploy/nginx-public-canonical.conf"), renderPublicCanonicalNginx());
 console.log(`Generated sitemap with ${getSitemapEntries().length} canonical URLs`);
 
 // App-only routes remain client-rendered, with their own noindex HTML shell.

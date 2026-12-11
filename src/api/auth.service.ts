@@ -1,3 +1,4 @@
+import { removeLocalStorage } from "../utils/browserStorage";
 import { acquisition } from "../services/acquisition";
 import api from "./axios";
 import type {
@@ -72,10 +73,10 @@ export const authService = {
   },
 
   logout() {
-    localStorage.removeItem("token");
-    localStorage.removeItem("userId");
-    localStorage.removeItem("isAdmin");
-    localStorage.removeItem("userEmail");
-    localStorage.removeItem("userPlan");
+    removeLocalStorage("token");
+    removeLocalStorage("userId");
+    removeLocalStorage("isAdmin");
+    removeLocalStorage("userEmail");
+    removeLocalStorage("userPlan");
   },
 };

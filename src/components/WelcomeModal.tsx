@@ -1,6 +1,7 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "../context/ThemeContextInstance";
+import { writeLocalStorage } from "../utils/browserStorage";
 
 interface WelcomeModalProps {
   isOpen?: boolean;
@@ -22,7 +23,7 @@ export const WelcomeModal: React.FC<WelcomeModalProps> = ({
   if (!isOpen) return null;
 
   const handleClose = () => {
-    localStorage.setItem("onboarding_complete", "true");
+    writeLocalStorage("onboarding_complete", "true");
     onClose();
   };
 

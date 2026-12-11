@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
-import { getSitemapEntries, getPageMetadata, legacyGuideRedirects, renderLegacyGuideNginx } from "../dist-ssr/entry-server.js";
+import { getSitemapEntries, getPageMetadata, legacyGuideRedirects, renderLegacyGuideNginx, renderPublicCanonicalNginx } from "../dist-ssr/entry-server.js";
 
 const entries = getSitemapEntries();
 const sitemap = await readFile("dist/sitemap.xml", "utf8");
@@ -82,6 +82,24 @@ for (const route of ["auth", "demo", "admin", "404"]) {
 }
 assert.ok((await readFile("dist/404.html", "utf8")).includes("Страница не найдена"));
 assert.equal(await readFile("deploy/nginx-legacy-guides.conf", "utf8"), renderLegacyGuideNginx());
+const publicNginx = await readFile("deploy/nginx-public-canonical.conf", "utf8");
+assert.equal(publicNginx, renderPublicCanonicalNginx(), "Public canonical snippet must match the sitemap renderer");
+const expectedAliases = entries.flatMap(({ path }) => path === "/" ? ["/index.html"] : [`${path}.html`, `${path}/`, `${path}/index.html`]);
+const publicLocations = [...publicNginx.matchAll(/^location = (\S+) \{\n([\s\S]*?)^\}/gm)];
+assert.equal(publicLocations.length, 1 + 3 * (entries.length - 1));
+assert.deepEqual(publicLocations.map(match => match[1]), expectedAliases, "Only fixed public aliases may be redirected");
+assert.equal(new Set(expectedAliases).size, expectedAliases.length);
+assert.equal((publicNginx.match(/^location /gm) || []).length, publicLocations.length, "Generic locations are forbidden");
+for (const [, alias, block] of publicLocations) {
+  const entry = entries.find(({ path }) => path === "/" ? alias === "/index.html" : [`${path}.html`, `${path}/`, `${path}/index.html`].includes(alias));
+  assert.ok(entry);
+  const file = entry.path === "/" ? "/index.html" : `${entry.path}.html`;
+  assert.ok(block.includes(`if (!-f $document_root${file}) { return 404; }`), `${alias}: missing-file 404 guard required`);
+  assert.ok(block.includes("if ($request_method !~ ^(GET|HEAD)$) { return 405; }"), `${alias}: GET/HEAD guard required`);
+  assert.ok(block.includes(`return 301 "https://beranked.domcraft.digital${entry.path}$is_args$args";`), `${alias}: fixed origin and original query required`);
+  if (entry.path === "/") assert.ok(block.includes('if ($request_uri ~ "^/index[.]html([?]|$)") {'), "An internal homepage index resolution must not redirect to itself");
+}
+assert.ok(!/\$host\b|\$http_host\b|^\s*(?:rewrite|try_files)\b/m.test(publicNginx));
 for (const [source, target] of Object.entries(legacyGuideRedirects)) {
   const [pathname, section] = target.split("#");
   assert.ok(entries.some(entry => entry.path === pathname), `Missing redirect destination: ${target}`);
