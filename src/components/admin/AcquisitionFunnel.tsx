@@ -31,6 +31,7 @@ const sourceLabels: Record<string, string> = {
   campaign: "Кампания / размеченный переход",
   dsgners: "Dsgners: статья о статистике Behance",
   behance: "Behance: UI/UX-кейс BeRanked",
+  dprofile: "Dprofile: UI/UX-кейс BeRanked",
 };
 function percent(value: number | null | undefined) {
   return typeof value === "number" && Number.isFinite(value)

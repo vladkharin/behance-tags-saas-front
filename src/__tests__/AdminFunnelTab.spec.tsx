@@ -26,12 +26,12 @@ beforeEach(() => {
   );
 });
 describe("Admin browser exclusions", () => {
-  it("recognizes the Behance case label in the separate legacy observation slice", async () => {
+  it.each([["behance", "Behance: UI/UX-кейс BeRanked"], ["dprofile", "Dprofile: UI/UX-кейс BeRanked"]])("recognizes the %s case label in the separate legacy observation slice", async (source, label) => {
     vi.mocked(api.get).mockImplementation(path => path === "/admin/funnel"
-      ? Promise.resolve({ data: { ...oldFunnel, traffic: [{ source: "behance", sessions: 2 }] } })
+      ? Promise.resolve({ data: { ...oldFunnel, traffic: [{ source, sessions: 2 }] } })
       : Promise.reject(new Error("unavailable")));
     render(<MemoryRouter><AdminFunnelTab /></MemoryRouter>);
-    expect(await screen.findByText(/Behance: UI\/UX-кейс BeRanked/)).toHaveTextContent("2");
+    expect(await screen.findByText(new RegExp(label))).toHaveTextContent("2");
   });
   it("distinguishes local opt-out from server failure and allows a retry", async () => {
     vi.mocked(setAnalyticsInternal)

@@ -5,7 +5,8 @@ export type AcquisitionSource =
   | "referral"
   | "campaign"
   | "dsgners"
-  | "behance";
+  | "behance"
+  | "dprofile";
 export const PUBLIC_ACQUISITION_PATH =
   /^\/(?:tags(?:\/[a-z0-9-]+)?|guides(?:\/[a-z0-9-]+)?|plans|help|demo|auth)?$/;
 
@@ -56,6 +57,11 @@ const BEHANCE_CASE = {
   utm_medium: "portfolio",
   utm_campaign: "beranked-uiux-20261210",
 };
+const DPROFILE_CASE = {
+  utm_source: "dprofile",
+  utm_medium: "portfolio",
+  utm_campaign: "beranked-uiux-20261211",
+};
 
 export function classifyAcquisition(
   entryUrl: string,
@@ -63,7 +69,7 @@ export function classifyAcquisition(
 ): AcquisitionSource {
   try {
     const entry = new URL(entryUrl);
-    for (const [source, marker] of [["dsgners", DSGNERS_ARTICLE], ["behance", BEHANCE_CASE]] as const) {
+    for (const [source, marker] of [["dsgners", DSGNERS_ARTICLE], ["behance", BEHANCE_CASE], ["dprofile", DPROFILE_CASE]] as const) {
       if (
         Object.entries(marker).every(
           ([key, value]) =>
