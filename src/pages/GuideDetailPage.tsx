@@ -5,8 +5,9 @@ import { useTranslation } from "react-i18next";
 import { useTheme } from "../context/ThemeContextInstance";
 import { useToast } from "../context/ToastContext";
 import { GUIDES_ARTICLES, getLocalizedArticle } from "../data/guidesData";
-import { recordCtaClick, recordTagHelperAction, TAG_HELPER_PATH } from "../services/acquisition";
+import { GUIDE_PROJECT_CTAS, recordCtaClick, recordTagHelperAction, TAG_HELPER_PATH } from "../services/acquisition";
 import { ProjectTagHelper } from "../components/guides/ProjectTagHelper";
+import { GuideProjectLinkForm } from "../components/guides/GuideProjectLinkForm";
 import { normalizeLanguage } from "../utils/language";
 import { RELATED_GUIDES } from "../seo/relatedGuides";
 
@@ -72,8 +73,8 @@ export const GuideDetailPage: React.FC = () => {
     else window.scrollTo(0, 0);
   }, [slug, hash, pathname]);
 
-  if (article && pathname === `${TAG_HELPER_PATH}/`) {
-    return <Navigate to={`${TAG_HELPER_PATH}${search}${hash}`} replace />;
+  if (article && pathname.endsWith("/") && pathname.slice(0, -1) in GUIDE_PROJECT_CTAS) {
+    return <Navigate to={`${pathname.slice(0, -1)}${search}${hash}`} replace />;
   }
 
   if (!article) {
@@ -270,6 +271,7 @@ export const GuideDetailPage: React.FC = () => {
             />
           </div>
         )}
+        {pathname in GUIDE_PROJECT_CTAS && <GuideProjectLinkForm key={pathname} />}
         <div
           dangerouslySetInnerHTML={{ __html: article.contentHtml }}
           className="guide-content"

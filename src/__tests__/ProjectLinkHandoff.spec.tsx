@@ -153,6 +153,56 @@ afterEach(async () => {
 });
 
 describe("A project link through real authentication components", () => {
+  it.each([
+    "/guides/kak-pravilno-podbirat-tegi-na-behance",
+    "/guides/statistika-behance-i-pozicii-po-tegam",
+  ])("carries a guide submission through registration and email verification without importing automatically: %s", async (path) => {
+    view(path);
+    const formInput = screen.getByLabelText(i18n.t("landing.projectLink.label"));
+    fireEvent.change(formInput, { target: { value: `${projectUrl}?private=never-send#secret` } });
+    fireEvent.submit(formInput.closest("form")!);
+    expect(readPendingProject()).toMatchObject({ url: projectUrl, accountId: null });
+    expect(screen.getByText(projectUrl)).toBeInTheDocument();
+    expect(callsTo("/auth/register")).toHaveLength(0);
+    enterCredentials();
+    fireEvent.click(screen.getByRole("checkbox"));
+    fireEvent.click(screen.getByRole("button", { name: "Зарегистрироваться" }));
+    const otp = await screen.findByPlaceholderText("••••••");
+    expect(localStorage.getItem("token")).toBeNull();
+    expect(readPendingProject()?.accountId).toBeNull();
+    expect(callsTo("/scraper/import-case")).toHaveLength(0);
+    fireEvent.change(otp, { target: { value: "123456" } });
+    await screen.findByDisplayValue(projectUrl);
+    expect(readPendingProject()).toMatchObject({ url: projectUrl, accountId: accountA });
+    expect(callsTo("/scraper/import-case")).toHaveLength(0);
+    const beforeImport = adapter.mock.calls.map(([config]) => ({ url: config.url, data: config.data }));
+    expect(JSON.stringify(beforeImport)).not.toMatch(/123456789|Private-Case|private=|never-send|secret/);
+    fireEvent.click(screen.getByRole("button", { name: i18n.t("modals.addProject.submitBtn") }));
+    await waitFor(() => expect(callsTo("/scraper/import-case")).toHaveLength(1));
+    expect(JSON.parse(callsTo("/scraper/import-case")[0][0].data)).toEqual({ url: projectUrl });
+  });
+
+  it.each([
+    "/guides/kak-pravilno-podbirat-tegi-na-behance",
+    "/guides/statistika-behance-i-pozicii-po-tegam",
+  ])("takes a signed-in guide reader to the existing review and plan-limit flow: %s", async (path) => {
+    projects = [makeProject(otherUrl)];
+    seedAccount();
+    view(path);
+    await waitFor(() => expect(callsTo("/auth/me")).toHaveLength(1));
+    const input = screen.getByLabelText(i18n.t("landing.projectLink.label"));
+    fireEvent.change(input, { target: { value: projectUrl } });
+    fireEvent.submit(input.closest("form")!);
+    await screen.findByRole("region", { name: i18n.t("pendingProject.offerTitle") });
+    expect(readPendingProject()).toMatchObject({ url: projectUrl, accountId: accountA });
+    expect(callsTo("/auth/register")).toHaveLength(0);
+    expect(callsTo("/events/cta")).toHaveLength(0);
+    expect(callsTo("/scraper/import-case")).toHaveLength(0);
+    fireEvent.click(screen.getByRole("button", { name: i18n.t("pendingProject.add") }));
+    expect(screen.getByText(i18n.t("dashboard.dialogs.limitTitle"))).toBeInTheDocument();
+    expect(callsTo("/scraper/import-case")).toHaveLength(0);
+  });
+
   it("keeps successful login and draft binding through StrictMode's setup/cleanup rehearsal", async () => {
     savePendingProject(projectUrl);
     view("/auth", true);

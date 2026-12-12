@@ -30,15 +30,24 @@ export const CTA_IDS = [
   "landing_demo",
   "guide_register",
   "guide_demo",
+  "guide_tags_project_submit",
+  "guide_stats_project_submit",
   "demo_register",
 ] as const;
 export type CtaId = (typeof CTA_IDS)[number];
 export const TAG_HELPER_PATH = "/guides/kak-pravilno-podbirat-tegi-na-behance";
+export const GUIDE_PROJECT_CTAS = {
+  [TAG_HELPER_PATH]: "guide_tags_project_submit",
+  "/guides/statistika-behance-i-pozicii-po-tegam": "guide_stats_project_submit",
+} as const;
 export const TAG_HELPER_ACTIONS = ["prepare", "copy"] as const;
 export type TagHelperAction = (typeof TAG_HELPER_ACTIONS)[number];
 
 function validCtaPath(path: string, cta: CtaId): boolean {
   if (!publicAcquisitionPath(path) || !CTA_IDS.includes(cta)) return false;
+  if (cta === "guide_tags_project_submit" || cta === "guide_stats_project_submit") {
+    return GUIDE_PROJECT_CTAS[path as keyof typeof GUIDE_PROJECT_CTAS] === cta;
+  }
   if (cta.startsWith("landing_")) return path === "/";
   if (cta.startsWith("guide_")) return /^\/guides\/[a-z0-9-]+$/.test(path);
   return cta === "demo_register" && path === "/demo";

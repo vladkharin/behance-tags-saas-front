@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { GuideDetailPage } from "../pages/GuideDetailPage";
 import { ThemeProvider } from "../context/ThemeContext";
+import { AuthProvider } from "../context/AuthContext";
 import { ToastProvider } from "../context/ToastContext";
 import { i18n } from "../test/setup";
 import { recordCtaClick, recordTagHelperAction, TAG_HELPER_PATH } from "../services/acquisition";
@@ -15,10 +16,10 @@ vi.mock("../services/acquisition", async (original) => ({
 vi.mock("../utils/clipboard", () => ({ copyText: vi.fn().mockResolvedValue(true) }));
 
 function view(path = TAG_HELPER_PATH) {
-  return render(<MemoryRouter initialEntries={[path]}><ThemeProvider><ToastProvider><Routes>
+  return render(<MemoryRouter initialEntries={[path]}><ThemeProvider><AuthProvider><ToastProvider><Routes>
     <Route path="/guides/:slug" element={<GuideDetailPage />} />
     <Route path="/demo" element={<p>Demo destination</p>} />
-  </Routes><Location /></ToastProvider></ThemeProvider></MemoryRouter>);
+  </Routes><Location /></ToastProvider></AuthProvider></ThemeProvider></MemoryRouter>);
 }
 function Location() { const location = useLocation(); return <output aria-label="Current URL">{location.pathname}{location.search}{location.hash}</output>; }
 afterEach(async () => { cleanup(); vi.clearAllMocks(); await i18n.changeLanguage("ru"); });
