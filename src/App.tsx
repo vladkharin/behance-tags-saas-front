@@ -51,6 +51,7 @@ const RootRoute: React.FC = () => {
     return (
       <Dashboard
         onNavigatePricing={() => navigate("/plans")}
+        onNavigateFuel={() => navigate("/plans#fuel")}
         onNavigateLegal={(view) => navigate(`/${view}`)}
         onNavigateAdmin={() => navigate("/admin")}
         onNavigateAuth={() => navigate("/auth")}
@@ -98,6 +99,7 @@ export const MainApp: React.FC = () => {
           element={
             <Dashboard
               onNavigatePricing={() => navigate("/plans")}
+              onNavigateFuel={() => navigate("/plans#fuel")}
               onNavigateLegal={(view) => navigate(`/${view}`)}
               onNavigateAuth={() => navigate("/auth?mode=register")}
               logout={() => navigate("/auth")}

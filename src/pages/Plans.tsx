@@ -1,5 +1,5 @@
-import React, { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import React, { useEffect, useRef, useState } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useTheme } from "../context/ThemeContextInstance";
 import { useTranslation, Trans } from "react-i18next";
 import { useToast } from "../context/ToastContext";
@@ -17,6 +17,8 @@ interface PlansProps {
 
 export const Plans: React.FC<PlansProps> = ({ onBack, onNavigateLegal }) => {
   const navigate = useNavigate();
+  const { hash, key } = useLocation();
+  const fuelSection = useRef<HTMLElement>(null);
   const { isAuthenticated } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const { t, i18n } = useTranslation();
@@ -24,6 +26,16 @@ export const Plans: React.FC<PlansProps> = ({ onBack, onNavigateLegal }) => {
   const isDark = theme === "dark";
   const [currency, setCurrency] = useState<Currency>("RUB");
   const [loadingTarget, setLoadingTarget] = useState<string | null>(null);
+
+  useEffect(() => {
+    // Wait until route effects finish before positioning the mounted section.
+    // A new location key also handles selecting the same Fuel anchor again.
+    const frame = window.requestAnimationFrame(() => {
+      if (hash === "#fuel") fuelSection.current?.scrollIntoView({ block: "start" });
+      else window.scrollTo(0, 0);
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [hash, key]);
 
   const handlePurchase = async (target: string, type: "PLAN" | "FUEL") => {
     if (loadingTarget) return;
@@ -208,6 +220,20 @@ export const Plans: React.FC<PlansProps> = ({ onBack, onNavigateLegal }) => {
           </p>
         </div>
 
+        <section aria-labelledby="plan-choice-title" className={`mb-10 rounded-3xl border p-5 sm:p-7 ${isDark ? "bg-white/5 border-white/10" : "bg-white border-behance-border"}`}>
+          <h2 id="plan-choice-title" className="text-lg font-black mb-3">{t("plans.choice.title")}</h2>
+          <ul className="space-y-2 text-sm leading-relaxed">
+            <li>{t("plans.choice.free")}</li>
+            <li>{t("plans.choice.daily")}</li>
+            <li>{t("plans.choice.pro")}</li>
+          </ul>
+          <p className="mt-4 text-sm leading-relaxed">
+            {t("plans.choice.fuelIntro")}{" "}
+            <Link to="#fuel" className="font-bold text-behance-blue underline underline-offset-4">{t("plans.choice.fuelLink")}</Link>
+          </p>
+          <p className="mt-3 text-xs leading-relaxed opacity-70">{t("plans.choice.payment")}</p>
+        </section>
+
         {/* PLANS GRID */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-8 mb-20 md:mb-32 items-stretch">
           {PLANS.map((plan, i) => (
@@ -272,19 +298,24 @@ export const Plans: React.FC<PlansProps> = ({ onBack, onNavigateLegal }) => {
         </div>
 
         {/* FUEL PACKS */}
-        <div
-          className={`p-8 md:p-16 rounded-[3rem] md:rounded-[4rem] border transition-all ${
+        <section
+          id="fuel"
+          ref={fuelSection}
+          aria-labelledby="fuel-title"
+          className={`scroll-mt-8 p-8 md:p-16 rounded-[3rem] md:rounded-[4rem] border transition-all ${
             isDark ? "bg-[#0d0d0d] border-white/5 shadow-inner" : "bg-white border-behance-border shadow-2xl"
           }`}
         >
           <div className="flex flex-col lg:flex-row justify-between items-center gap-8 md:gap-12 text-center lg:text-left">
             <div className="max-w-md">
-              <h2 className="text-3xl md:text-4xl font-black uppercase tracking-tighter mb-3 italic">
+              <h2 id="fuel-title" className="text-3xl md:text-4xl font-black uppercase tracking-tighter mb-3 italic">
                 {t("plans.fuel.title")}
               </h2>
               <p className="text-[11px] font-bold uppercase opacity-40 tracking-widest leading-loose">
                 {t("plans.fuel.desc")}
               </p>
+              <p className="mt-3 text-sm leading-relaxed opacity-75">{t("plans.fuel.usage")}</p>
+              <p className="mt-2 text-xs leading-relaxed opacity-60">{t("plans.fuel.scheduling")}</p>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 w-full lg:w-auto">
@@ -300,7 +331,7 @@ export const Plans: React.FC<PlansProps> = ({ onBack, onNavigateLegal }) => {
                     {t("plans.fuel.pack", { amount: pack.amount })}
                   </h4>
                   <p className="text-2xl font-black mb-6">
-                    {pack.amount} {t("dashboard.metrics.tags")}
+                    {t("plans.fuel.checks", { count: Number(pack.amount) })}
                   </p>
                   <button
                     onClick={() => handlePurchase(pack.id, "FUEL")}
@@ -314,7 +345,7 @@ export const Plans: React.FC<PlansProps> = ({ onBack, onNavigateLegal }) => {
               ))}
             </div>
           </div>
-        </div>
+        </section>
       </main>
 
       <Footer onNavigate={onNavigateLegal} />

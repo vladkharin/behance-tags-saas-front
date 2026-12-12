@@ -15,6 +15,7 @@ interface DashboardHeaderProps {
   onRefreshRankings: () => void;
   onToggleSchedule: () => void;
   onNavigatePricing: () => void;
+  onNavigateFuel?: () => void;
   onOpenMobileMenu: () => void;
   onOpenVideoTutorial?: () => void;
   onOpenShareCard?: () => void;
@@ -33,6 +34,7 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
   onRefreshRankings,
   onToggleSchedule,
   onNavigatePricing,
+  onNavigateFuel,
   onOpenMobileMenu,
   onOpenVideoTutorial,
   onOpenShareCard,
@@ -114,7 +116,7 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
           {/* FUEL TAG BALANCE */}
           {!isDemoMode && (
             <button
-              onClick={onNavigatePricing}
+              onClick={onNavigateFuel ?? onNavigatePricing}
               type="button"
               className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase border transition-all cursor-pointer ${
                 tagBalance < 50
