@@ -799,10 +799,10 @@ export const GUIDES_ARTICLES: GuideArticle[] = [
   {
     slug: "statistika-behance-i-pozicii-po-tegam",
     category: "algorithms",
-    readTime: "7 мин",
-    readTimeEn: "6 min",
+    readTime: "9 мин",
+    readTimeEn: "8 min",
     publishedAt: "2026-12-08",
-    updatedAt: "2026-12-11",
+    updatedAt: "2026-12-12",
     author: {
       name: "Влад Харин",
       nameEn: "Vlad Kharin",
@@ -820,6 +820,7 @@ export const GUIDES_ARTICLES: GuideArticle[] = [
       { id: "different-questions", title: "Просмотр, переход и позиция" },
       { id: "pro-statistics", title: "Где смотреть статистику Behance Pro" },
       { id: "measurement-matrix", title: "Матрица задач и источников" },
+      { id: "real-rank-diary", title: "Реальные замеры нашего кейса" },
       { id: "demo-example", title: "Как прочитать демонстрационный отчёт" },
       { id: "measurement-method", title: "Как сравнивать свои проверки" },
       { id: "plans-and-start", title: "Тарифы и первый собственный скан" },
@@ -844,6 +845,23 @@ export const GUIDES_ARTICLES: GuideArticle[] = [
           <tr><th scope="row">Привела ли работа к заказу?</th><td>Реальное обращение и его источник</td><td>Собственный учёт обращений</td><td>Ни позиция, ни просмотр сами по себе не подтверждают заказ.</td></tr>
         </tbody></table>
       </div>
+      <h2 id="real-rank-diary">Реальное наблюдение: BeRanked, 12 декабря 2026</h2>
+      <p>Покажем, как выглядит запись без найденной позиции, на <a href="https://www.behance.net/gallery/255061209/BeRanked-SaaS-Dashboard-UIUX-for-Behance-Search" target="_blank" rel="noopener noreferrer">собственном кейсе BeRanked</a>. Работа впервые опубликована на Behance 31 августа 2026 года. Это реальные завершённые проверки, отделённые от <a href="#demo-example">учебного разбора демо ниже</a>.</p>
+      <p>Для проверки взяли фразы из десяти тегов кейса. Во всех трёх замерах набор оставался прежним; в списке фразы приведены к записи, используемой при замере. Каждая строка — одна фраза, включая <code>ui ux</code>:</p>
+      <ul><li><code>ui ux</code></li><li><code>dashboard</code></li><li><code>web app</code></li><li><code>data visualization</code></li><li><code>interaction design</code></li><li><code>product design</code></li><li><code>saas</code></li><li><code>web design</code></li><li><code>behance</code></li><li><code>portfolio analytics</code></li></ul>
+      <div class="overflow-x-auto" role="region" tabindex="0" aria-label="Реальные проверки кейса BeRanked 12 декабря 2026 года">
+        <p class="mb-3 text-xs sm:hidden">Таблицу можно прокрутить по горизонтали.</p>
+        <table class="min-w-[720px] w-full"><caption>12 декабря 2026: время завершения по Екатеринбургу, UTC+5</caption><thead><tr><th scope="col">Замер</th><th scope="col">Версия кейса</th><th scope="col">Проверки без ошибок</th><th scope="col">Присутствие в проверенной выдаче</th></tr></thead><tbody>
+          <tr><th scope="row"><time datetime="2026-12-12T00:58:30+05:00">00:58:30</time></th><td>До обновления оформления</td><td>10 из 10</td><td>Не найден ни по одной из десяти фраз</td></tr>
+          <tr><th scope="row"><time datetime="2026-12-12T14:06:12+05:00">14:06:12</time></th><td>После обновления оформления</td><td>10 из 10</td><td>Не найден ни по одной из десяти фраз</td></tr>
+          <tr><th scope="row"><time datetime="2026-12-12T19:41:01+05:00">19:41:01</time></th><td>После обновления оформления</td><td>10 из 10</td><td>Не найден ни по одной из десяти фраз</td></tr>
+        </tbody></table>
+      </div>
+      <p><strong>Как получены данные.</strong> Запросы публичной выдачи проектов отправлялись с сервера BeRanked без входа в аккаунт Behance, с одинаковыми параметрами и без явно заданной сортировки. Запрос ограничен 100 результатами; фактическое число вернувшихся элементов по каждой фразе в этих записях не сохранено. Поэтому «не найден» здесь означает отсутствие среди проверенных элементов, а не точное место 101 или отсутствие работы во всём поиске Behance. Числовую разницу рангов мы не вычисляем.</p>
+      <p>Ручные проверки в интерфейсе Behance и поиск по названию бренда не включены в эту серию. Сеть и регион каждой точки не зафиксированы, их постоянство и отсутствие влияния персонализации не подтверждены.</p>
+      <p>Обновлённые название, обложка и содержание кейса подтверждены на публичной странице в 13:53 UTC+5; теги Behance оставлены прежними. Первая строка относится к предыдущей версии работы, поэтому условия сравнения не полностью одинаковы. После второй проверки также добавлялись внешние ссылки на кейс.</p>
+      <p><strong>Что следует из наблюдения.</strong> За один день три серии без ошибок не зафиксировали присутствие кейса по этим фразам. Они не показывают устойчивый тренд, причину отсутствия или отдельный эффект обложки, названия и ссылок. Для следующего замера нужно сохранить способ проверки и записать сопутствующие изменения. Хронология действий подробнее разобрана в <a href="https://dsgners.ru/vladkharin/561305-dnevnik-vidimosti-keysa-behance-chto-pokazali-proverki" target="_blank" rel="noopener noreferrer">полном дневнике на Dsgners</a>.</p>
+      <p>Для собственного наблюдения фиксируйте время, версию кейса, набор фраз, ошибки, присутствие и сопутствующие изменения. Начать можно с <a href="/guides/kak-pravilno-podbirat-tegi-na-behance#rank-check-journal">пустого CSV-журнала проверок</a>.</p>
       <h2 id="demo-example">Разбираем три строки существующего демо</h2>
       <p><strong>Это демонстрационные данные, не измерения.</strong> В <a href="/demo">интерактивном демо BeRanked</a> задан фиксированный набор из <strong>14 тегов</strong>. Числа и графики иллюстрируют интерфейс: они не подтверждают текущие позиции реального проекта, рост просмотров или эффект смены тегов. Обновляющееся время открытия демо не является временем реального скана.</p>
       <div class="overflow-x-auto" role="region" tabindex="0" aria-label="Пояснения к фиксированным данным демо">
@@ -874,7 +892,7 @@ export const GUIDES_ARTICLES: GuideArticle[] = [
       <p>Графики истории позиций доступны только в Pro Stream. Плановая проверка требует включённого мониторинга, активных тегов и достаточного баланса. Интервал не является обещанием завершения ровно в заданную минуту. Бесплатный аккаунт начинает с 90 кредитов; успешная проверка одной уникальной фразы расходует один кредит. Это стартовый баланс, а не автоматическое ежемесячное пополнение. Актуальные условия и баланс проверяйте на <a href="/plans">странице тарифов</a> и в своём аккаунте.</p>
       <p><strong>Следующий шаг:</strong> зарегистрируйтесь, подтвердите email, добавьте один свой публичный проект Behance и дождитесь первого успешного скана. До регистрации можно изучить подписанное демо выше; собственный результат появится после проверки вашего проекта.</p>
       <h2 id="sources">Источники и дата проверки</h2>
-      <p>Редакционная проверка — 11 декабря 2026 года. Описание Pro сверено с официальной справкой, а метод BeRanked — с реализацией сервиса и фиксированным демо. Собственных измерений Behance Pro в статье нет.</p>
+      <p>Редакционное обновление — 12 декабря 2026 года: добавлены собственные замеры BeRanked за этот день. Описание Pro опирается на официальную справку; реальный дневник отделён от фиксированного демо. Собственных измерений Behance Pro в статье нет.</p>
       <ul><li><a href="https://help.behance.net/hc/en-us/articles/23707509178011-Guide-Behance-Pro-Features" target="_blank" rel="noopener noreferrer">Behance: Pro Features, раздел Advanced Analytics</a></li><li><a href="https://help.behance.net/hc/en-us/articles/204483864-Guide-Search-Filter-Creative-Work" target="_blank" rel="noopener noreferrer">Behance: поиск, сортировки и фильтры</a></li><li><a href="https://help.behance.net/hc/en-us/articles/204483954-Guide-Project-Tags" target="_blank" rel="noopener noreferrer">Behance: Project Tags</a></li></ul>
     `,
     titleEn: "Behance Pro Statistics and Tag Rankings: What to Measure and Where",
@@ -885,6 +903,7 @@ export const GUIDES_ARTICLES: GuideArticle[] = [
       { id: "different-questions", title: "Views, clicks and positions" },
       { id: "pro-statistics", title: "Where to find Behance Pro statistics" },
       { id: "measurement-matrix", title: "Tasks, metrics and sources" },
+      { id: "real-rank-diary", title: "Real checks of our own case" },
       { id: "demo-example", title: "Reading the demonstration report" },
       { id: "measurement-method", title: "Comparing your own checks" },
       { id: "plans-and-start", title: "Plans and your first scan" },
@@ -909,6 +928,23 @@ export const GUIDES_ARTICLES: GuideArticle[] = [
           <tr><th scope="row">Did the work lead to a commission?</th><td>An actual enquiry and its source</td><td>Your own enquiry records</td><td>A position or a view alone does not confirm a commission.</td></tr>
         </tbody></table>
       </div>
+      <h2 id="real-rank-diary">Real observation: BeRanked, December 12, 2026</h2>
+      <p>Here is a real record without a found position, using <a href="https://www.behance.net/gallery/255061209/BeRanked-SaaS-Dashboard-UIUX-for-Behance-Search" target="_blank" rel="noopener noreferrer">our own BeRanked case</a>. The work was first published on Behance on August 31, 2026. These are completed checks, separate from the <a href="#demo-example">worked demo example below</a>.</p>
+      <p>The phrases were taken from the case's ten tags. All three measurements used the same set; the list uses the wording recorded for the checks. Each list item is one phrase, including <code>ui ux</code>:</p>
+      <ul><li><code>ui ux</code></li><li><code>dashboard</code></li><li><code>web app</code></li><li><code>data visualization</code></li><li><code>interaction design</code></li><li><code>product design</code></li><li><code>saas</code></li><li><code>web design</code></li><li><code>behance</code></li><li><code>portfolio analytics</code></li></ul>
+      <div class="overflow-x-auto" role="region" tabindex="0" aria-label="Real checks of the BeRanked case on December 12, 2026">
+        <p class="mb-3 text-xs sm:hidden">You can scroll this table horizontally.</p>
+        <table class="min-w-[720px] w-full"><caption>December 12, 2026: completion times in Yekaterinburg, UTC+5</caption><thead><tr><th scope="col">Measurement</th><th scope="col">Case version</th><th scope="col">Checks without errors</th><th scope="col">Presence in the checked results</th></tr></thead><tbody>
+          <tr><th scope="row"><time datetime="2026-12-12T00:58:30+05:00">00:58:30</time></th><td>Before the presentation update</td><td>10 of 10</td><td>Not found for any of the ten phrases</td></tr>
+          <tr><th scope="row"><time datetime="2026-12-12T14:06:12+05:00">14:06:12</time></th><td>After the presentation update</td><td>10 of 10</td><td>Not found for any of the ten phrases</td></tr>
+          <tr><th scope="row"><time datetime="2026-12-12T19:41:01+05:00">19:41:01</time></th><td>After the presentation update</td><td>10 of 10</td><td>Not found for any of the ten phrases</td></tr>
+        </tbody></table>
+      </div>
+      <p><strong>How the data were collected.</strong> Requests for public project results were sent from the BeRanked server without signing in to Behance, using the same parameters without an explicit sort. The request was limited to 100 results; the actual number of returned items for each phrase was not saved in these records. Here, “not found” means absent from the checked items, not an exact position of 101 or absence from all Behance search. We do not calculate a numerical rank difference.</p>
+      <p>Manual checks in the Behance interface and searches for the brand name are excluded from this series. The network and region were not recorded for each measurement; their consistency and the absence of personalization effects are unverified.</p>
+      <p>The updated title, cover and case content were confirmed on the public page at 13:53 UTC+5; the Behance tags were kept unchanged. The first row describes the previous version, so the comparison conditions are not identical. External links to the case were also added after the second check.</p>
+      <p><strong>What the observation establishes.</strong> Three error-free series in one day did not record the case for these phrases. They do not establish a sustained trend, the reason for absence or an isolated effect of the cover, title or links. Keep the checking method and note other changes alongside the next measurement. The <a href="https://dsgners.ru/vladkharin/561305-dnevnik-vidimosti-keysa-behance-chto-pokazali-proverki" target="_blank" rel="noopener noreferrer">full diary on Dsgners</a> provides the action timeline.</p>
+      <p>For your own record, note the time, case version, phrases, errors, presence and other changes. Start with the <a href="/guides/kak-pravilno-podbirat-tegi-na-behance#rank-check-journal">blank rank-check CSV journal</a>.</p>
       <h2 id="demo-example">Three annotated rows from the existing demo</h2>
       <p><strong>These are demonstration data, not measurements.</strong> The <a href="/demo">interactive BeRanked demo</a> uses a fixed set of <strong>14 tags</strong>. Its numbers and charts explain the interface; they do not establish a real project's current ranks, view growth or the effect of changing tags. A refreshed demo opening timestamp is not a real scan timestamp.</p>
       <div class="overflow-x-auto" role="region" tabindex="0" aria-label="Fixed demo data explained">
@@ -939,7 +975,7 @@ export const GUIDES_ARTICLES: GuideArticle[] = [
       <p>Rank history charts are available only on Pro Stream. Scheduled checks require monitoring to be enabled, active tags and sufficient credit balance. The interval does not promise completion at an exact minute. A free account starts with 90 credits; one successful check of a unique phrase costs one credit. This is a starting balance, not an automatic monthly refill. See <a href="/plans">plans</a> and your account for current terms and balance.</p>
       <p><strong>Next step:</strong> register, verify your email, add one of your own public Behance projects and wait for its first successful scan. You can explore the labelled demo beforehand; your own result requires a check of your project.</p>
       <h2 id="sources">Sources and review date</h2>
-      <p>Editorial review: December 11, 2026. Pro features were checked against official documentation, and BeRanked's method against its implementation and fixed demo. This article contains no first-hand measurements of Behance Pro.</p>
+      <p>Editorial update: December 12, 2026, adding our own BeRanked measurements from that day. Pro features are described using official documentation; the real diary is separate from the fixed demo. This article contains no first-hand measurements of Behance Pro.</p>
       <ul><li><a href="https://help.behance.net/hc/en-us/articles/23707509178011-Guide-Behance-Pro-Features" target="_blank" rel="noopener noreferrer">Behance: Pro Features, Advanced Analytics</a></li><li><a href="https://help.behance.net/hc/en-us/articles/204483864-Guide-Search-Filter-Creative-Work" target="_blank" rel="noopener noreferrer">Behance: search, sorts and filters</a></li><li><a href="https://help.behance.net/hc/en-us/articles/204483954-Guide-Project-Tags" target="_blank" rel="noopener noreferrer">Behance: Project Tags</a></li></ul>
     `,
   },
