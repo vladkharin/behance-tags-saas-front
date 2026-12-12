@@ -89,6 +89,14 @@ export const Footer: React.FC<FooterProps> = ({
         >
           📚 {t("footer.guides")}
         </Link>
+        <a
+          href="https://www.behance.net/gallery/255061209/BeRanked-SaaS-Dashboard-UIUX-for-Behance-Search"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-[11px] font-black uppercase tracking-[0.2em] text-behance-blue hover:underline pb-1"
+        >
+          {t("footer.behanceCase")}
+        </a>
         <LegalLink handleNav={handleNav} label={t("footer.legal.offer")} view="terms" />
         <LegalLink handleNav={handleNav} label={t("footer.legal.privacy")} view="privacy" />
         <LegalLink handleNav={handleNav} label={t("footer.legal.refund")} view="refund" />

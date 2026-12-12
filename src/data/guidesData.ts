@@ -502,7 +502,7 @@ export const GUIDES_ARTICLES: GuideArticle[] = [
     readTime: "7 мин",
     readTimeEn: "7 min",
     publishedAt: "2026-08-26",
-    updatedAt: "2026-12-11",
+    updatedAt: "2026-12-12",
     author: {
       name: "Влад Харин",
       nameEn: "Vlad Kharin",
@@ -563,16 +563,16 @@ export const GUIDES_ARTICLES: GuideArticle[] = [
       </div>
       <p>Попробуйте сформулировать подпись к каждому экрану: «Что здесь показано и почему это важно для задачи?». Если ответ повторяется, часть изображений можно убрать.</p>
       <h3 id="beranked-case-example">Реальный пример: как собран кейс BeRanked</h3>
-      <p>В <a href="https://www.behance.net/gallery/255061209/BeRanked-A-Search-Position-Dashboard-for-Designers" target="_blank" rel="noopener noreferrer">нашем опубликованном кейсе BeRanked</a> восемь панелей собраны в три изображения шириной 1400 px. Между ними размещены четыре отдельных текстовых блока редактора: введение, пояснение отчётов, помощник тегов и завершение со ссылкой на демо. Это проверяемый пример сборки презентации, а не исследование влияния оформления на просмотры.</p>
+      <p>Посмотрите <a href="https://www.behance.net/gallery/255061209/BeRanked-SaaS-Dashboard-UIUX-for-Behance-Search" target="_blank" rel="noopener noreferrer">кейс дизайна BeRanked на Behance</a>: семь панелей собраны в три изображения шириной 1400 px. Четыре отдельных текстовых блока редактора объясняют задачу, решения интерфейса и границы измерений, а завершающий блок ведёт на демо. Это проверяемый пример сборки презентации, а не исследование влияния оформления на просмотры.</p>
       <div class="overflow-x-auto" role="region" tabindex="0" aria-label="Структура опубликованного кейса BeRanked">
         <p class="mb-3 text-xs sm:hidden">Таблицу можно прокрутить по горизонтали.</p>
         <table class="min-w-[720px] w-full"><caption>Три изображения из нашего проекта</caption><thead><tr><th scope="col">Часть</th><th scope="col">Размер</th><th scope="col">Что объясняют панели</th></tr></thead><tbody>
-          <tr><th scope="row">1: панели 1–3</th><td>1400 × 4050 px</td><td>Продукт, сохранение ссылки при регистрации и явное добавление проекта.</td></tr>
-          <tr><th scope="row">2: панели 4–6</th><td>1400 × 4150 px</td><td>Состояния результата, история и мобильная версия интерфейса.</td></tr>
-          <tr><th scope="row">3: панели 7–8</th><td>1400 × 3230 px</td><td>Локальный помощник списка тегов и приоритеты интерфейса.</td></tr>
+          <tr><th scope="row">1: панели 1–3</th><td>1400 × 3800 px</td><td>Продукт, сохранение ссылки при регистрации и явное добавление проекта.</td></tr>
+          <tr><th scope="row">2: панели 4–5</th><td>1400 × 2700 px</td><td>Состояния результата, история и мобильная версия интерфейса.</td></tr>
+          <tr><th scope="row">3: панели 6–7</th><td>1400 × 3070 px</td><td>Первый реальный замер фиксированных десяти фраз и локальный помощник списка тегов.</td></tr>
         </tbody></table>
       </div>
-      <p>Разбиение следует темам: очередная часть начинает следующий этап истории. Эти высоты — параметры наших файлов, а не рекомендация Behance или обязательный размер чужого кейса. Данные отчётов, графики и даты на экранах явно учебные; они не являются живыми замерами, результатами теста Behance Pro или доказательством роста. Для своего кейса выберите разбиение по содержанию и проверьте чтение на телефоне.</p>
+      <p>Разбиение следует темам: очередная часть начинает следующий этап истории. Эти высоты — параметры наших файлов, а не рекомендация Behance или обязательный размер чужого кейса. Данные на экранах демо явно учебные. Отдельно подписан реальный замер от 12 декабря 2026 года: кейс не найден в ответах по всем десяти фразам при лимите 100 проектов. Это исходная точка сравнения, а не точная позиция за пределами выборки или доказательство роста. В кейсе нет собственных измерений Behance Pro. Для своего проекта выберите разбиение по содержанию и проверьте чтение на телефоне.</p>
       <h2 id="cover">Обложка Behance: размер и композиция</h2>
       <p>По <a href="https://help.behance.net/hc/en-us/articles/360033998134-Guide-Cover-Images" target="_blank" rel="noopener noreferrer">официальной справке Behance об обложках</a>, исходник должен быть не меньше <strong>808 × 632 px</strong>. Это минимальный размер загрузки, а не обязательный размер всех изображений кейса. Кадрирование настраивается в редакторе Behance.</p>
       <ul>
@@ -660,16 +660,16 @@ export const GUIDES_ARTICLES: GuideArticle[] = [
       </div>
       <p>For each screen, answer: “What does this show, and why does it matter to the brief?” Repeated answers can reveal images you do not need.</p>
       <h3 id="beranked-case-example">Real example: assembling the BeRanked case</h3>
-      <p>In <a href="https://www.behance.net/gallery/255061209/BeRanked-A-Search-Position-Dashboard-for-Designers" target="_blank" rel="noopener noreferrer">our published BeRanked case</a>, eight panels form three images, each 1400 px wide. Four separate editor text blocks introduce the work, explain the reports and helper, and close with a demo link. This is a verifiable presentation example, not a study of design's effect on views.</p>
+      <p>Explore the <a href="https://www.behance.net/gallery/255061209/BeRanked-SaaS-Dashboard-UIUX-for-Behance-Search" target="_blank" rel="noopener noreferrer">BeRanked design case on Behance</a>: seven panels form three images, each 1400 px wide. Four separate editor text blocks explain the brief, interface decisions and measurement limits, then close with a demo link. This is a verifiable presentation example, not a study of design's effect on views.</p>
       <div class="overflow-x-auto" role="region" tabindex="0" aria-label="Published BeRanked case structure">
         <p class="mb-3 text-xs sm:hidden">You can scroll this table horizontally.</p>
         <table class="min-w-[720px] w-full"><caption>Three images from our project</caption><thead><tr><th scope="col">Part</th><th scope="col">Dimensions</th><th scope="col">What the panels explain</th></tr></thead><tbody>
-          <tr><th scope="row">1: panels 1–3</th><td>1400 × 4050 px</td><td>The product, preserving a project link through registration, and explicitly adding it.</td></tr>
-          <tr><th scope="row">2: panels 4–6</th><td>1400 × 4150 px</td><td>Result states, history and the mobile interface.</td></tr>
-          <tr><th scope="row">3: panels 7–8</th><td>1400 × 3230 px</td><td>The local tag-list helper and interface priorities.</td></tr>
+          <tr><th scope="row">1: panels 1–3</th><td>1400 × 3800 px</td><td>The product, preserving a project link through registration, and explicitly adding it.</td></tr>
+          <tr><th scope="row">2: panels 4–5</th><td>1400 × 2700 px</td><td>Result states, history and the mobile interface.</td></tr>
+          <tr><th scope="row">3: panels 6–7</th><td>1400 × 3070 px</td><td>The first real baseline for the fixed ten phrases and the local tag-list helper.</td></tr>
         </tbody></table>
       </div>
-      <p>The split follows topics, with each part opening the next stage of the story. These heights describe our files; they are not Behance recommendations or mandatory sizes. Report data, charts and dates are explicitly illustrative, with no live measurements, first-hand Pro test or claimed growth. Divide your own case by its content and check phone readability.</p>
+      <p>The split follows topics, with each part opening the next stage of the story. These heights describe our files; they are not Behance recommendations or mandatory sizes. Demo screens are explicitly illustrative. A separately labelled real baseline from December 12, 2026 found the case absent from the returned results for all ten phrases with a request limit of 100 projects. This is a starting observation, not an exact position beyond the returned window or proof of growth. The case contains no first-hand Behance Pro measurements. Divide your own case by its content and check phone readability.</p>
       <h2 id="cover">Behance cover size and composition</h2>
       <p>The <a href="https://help.behance.net/hc/en-us/articles/360033998134-Guide-Cover-Images" target="_blank" rel="noopener noreferrer">official cover guide</a> specifies a minimum upload of <strong>808 × 632 px</strong>. This is a cover minimum, not the size for every project image. Check the crop in the Behance editor.</p>
       <ul><li>Use one clear subject rather than many tiny details.</li><li>Review the cover at thumbnail size; keep any text short.</li><li>Keep important details away from crop boundaries.</li><li>Make the cover representative of the actual work.</li></ul>
