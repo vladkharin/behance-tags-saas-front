@@ -7,6 +7,8 @@ const { post } = vi.hoisted(() => ({ post: vi.fn() }));
 vi.mock("../api/axios", () => ({ default: { post } }));
 const base = "https://beranked.domcraft.digital";
 const dsgnersQuery = "?utm_source=dsgners&utm_medium=article&utm_campaign=behance-stats-20261210";
+const diaryQuery = "?utm_source=dsgners&utm_medium=article&utm_campaign=behance-search-diary-20261212";
+const statsGuidePath = "/guides/statistika-behance-i-pozicii-po-tegam";
 const behanceQuery = "?utm_source=behance&utm_medium=portfolio&utm_campaign=beranked-uiux-20261210";
 const dprofileQuery = "?utm_source=dprofile&utm_medium=portfolio&utm_campaign=beranked-uiux-20261211";
 async function documentAt(path: string, referrer = "") {
@@ -89,6 +91,23 @@ describe("Source classification without service-subdomain inflation", () => {
   it("recognizes the exact Dsgners article marker even without a referrer", () => {
     expect(classifyAcquisition(`${base}/demo${dsgnersQuery}`, "")).toBe("dsgners");
   });
+  it("recognizes the separate search diary marker on the stats guide without needing a referrer", () => {
+    expect(classifyAcquisition(`${base}${statsGuidePath}${diaryQuery}`, "")).toBe("dsgners");
+    expect(classifyAcquisition(`${base}${statsGuidePath}?utm_campaign=behance-search-diary-20261212&utm_medium=article&utm_source=dsgners`, "https://www.google.com/")).toBe("dsgners");
+    expect(classifyAcquisition(`${base}${statsGuidePath}`, "https://dsgners.ru/fixture")).toBe("referral");
+  });
+  it.each([
+    "?utm_source=dsgners&utm_campaign=behance-search-diary-20261212",
+    diaryQuery.replace("utm_medium=article", "utm_medium=portfolio"),
+    diaryQuery.replace("utm_source=dsgners", "utm_source=Dsgners"),
+    diaryQuery.replace("behance-search-diary-20261212", "behance-search-diary-20261213"),
+    `${diaryQuery}&utm_source=dsgners`,
+    `${diaryQuery}&utm_medium=article`,
+    `${diaryQuery}&utm_campaign=behance-search-diary-20261212`,
+    `${diaryQuery}&utm_campaign=behance-stats-20261210`,
+  ])("does not grant the diary source to incomplete or ambiguous markers: %s", query => {
+    expect(classifyAcquisition(`${base}${statsGuidePath}${query}`, "https://www.google.com/")).toBe("campaign");
+  });
   it.each([
     "?utm_source=dsgners",
     "?utm_source=dsgners&utm_medium=article&utm_campaign=another-article",
@@ -145,6 +164,43 @@ describe("Source classification without service-subdomain inflation", () => {
 });
 
 describe("First-touch 30-day browser attribution", () => {
+  it("carries the diary landing and source through guide submission and registration without retaining UTM or project URLs", async () => {
+    const entry = await documentAt(`${statsGuidePath}${diaryQuery}&private=never-save-diary`);
+    await entry.recordVisit(statsGuidePath);
+    await entry.recordCtaClick(statsGuidePath, "guide_stats_project_submit");
+    const first = entry.acquisition();
+    const signup = await documentAt("/auth?mode=register");
+    expect(signup.acquisition()).toEqual(first);
+    const { authService } = await import("../api/auth.service");
+    await authService.register({ email: "fixture@example.test", password: "fixture-password" });
+    expect(post).toHaveBeenCalledWith("/events/visit", expect.objectContaining({ source: "dsgners", landingPath: statsGuidePath, path: statsGuidePath, visitorId: first.visitorId }));
+    expect(post).toHaveBeenCalledWith("/events/cta", expect.objectContaining({ source: "dsgners", landingPath: statsGuidePath, path: statsGuidePath, cta: "guide_stats_project_submit", visitorId: first.visitorId }));
+    expect(post).toHaveBeenLastCalledWith("/auth/register", expect.objectContaining({ acquisitionSource: "dsgners", acquisitionLandingPath: statsGuidePath, visitorId: first.visitorId }));
+    const telemetry = JSON.stringify(post.mock.calls.filter(([url]) => url !== "/auth/register"));
+    expect(telemetry).not.toMatch(/utm_|behance-search-diary|never-save-diary|fixture-password|fixture@example|gallery\//);
+    expect(localStorage.getItem("beranked:acquisition:v2")).not.toMatch(/utm_|behance-search-diary|never-save-diary|gallery\//);
+  });
+  it.each([
+    ["/", "", "direct"],
+    ["/guides/test", "https://www.google.com/", "google"],
+    [`/demo${dsgnersQuery}`, "", "dsgners"],
+  ])("preserves the prior %s first touch when the diary link is opened later", async (path, referrer, expectedSource) => {
+    const first = (await documentAt(path, referrer)).acquisition();
+    const later = await documentAt(`${statsGuidePath}${diaryQuery}`);
+    await later.recordVisit(statsGuidePath);
+    expect(later.acquisition()).toEqual(first);
+    expect(post).toHaveBeenLastCalledWith("/events/visit", expect.objectContaining({ source: expectedSource, visitorId: first.visitorId }));
+  });
+  it("keeps diary QA visits and submissions internal across documents", async () => {
+    const entry = await documentAt(`${statsGuidePath}${diaryQuery}&beranked_qa=1`);
+    await entry.recordVisit(statsGuidePath);
+    const first = entry.acquisition();
+    const returned = await documentAt(statsGuidePath);
+    await returned.recordCtaClick(statsGuidePath, "guide_stats_project_submit");
+    expect(returned.acquisition()).toEqual(first);
+    expect(first).toMatchObject({ acquisitionSource: "dsgners", acquisitionLandingPath: statsGuidePath, analyticsInternal: true });
+    for (const [, body] of post.mock.calls) expect(body).toMatchObject({ source: "dsgners", internal: true, visitorId: first.visitorId });
+  });
   it.each([
     ["/", "", "direct"],
     ["/guides/test", "https://www.google.com/", "google"],
