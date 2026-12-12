@@ -36,10 +36,10 @@ export const GUIDES_ARTICLES: GuideArticle[] = [
   {
     slug: "kak-pravilno-podbirat-tegi-na-behance",
     category: "tags",
-    readTime: "7 мин",
-    readTimeEn: "7 min",
+    readTime: "9 мин",
+    readTimeEn: "9 min",
     publishedAt: "2026-08-20",
-    updatedAt: "2026-12-10",
+    updatedAt: "2026-12-12",
     author: {
       name: "Влад Харин",
       nameEn: "Vlad Kharin",
@@ -71,6 +71,7 @@ export const GUIDES_ARTICLES: GuideArticle[] = [
     tableOfContents: [
       { id: "tag-list-helper", title: "Подготовить свой список тегов" },
       { id: "intro", title: "Что поиск Behance учитывает" },
+      { id: "add-project-tags", title: "Как добавить теги: шаги со скриншотами" },
       { id: "rule-of-10", title: "Как выбрать до 10 тегов" },
       { id: "strategy-pyramid", title: "Примеры тегов по направлениям" },
       { id: "format-rules", title: "Язык и формат тегов" },
@@ -84,6 +85,20 @@ export const GUIDES_ARTICLES: GuideArticle[] = [
       <h2 id="intro">Что поиск Behance учитывает</h2>
       <p>Теги помогают описать проект короткими поисковыми фразами. По справке Behance поиск сопоставляет запрос с названием проекта, Project Tags и Creative Fields. Поэтому начните с точного названия и подходящего творческого направления, затем заполните теги.</p>
       <p>Удачные ключевые слова не гарантируют просмотры или заказы. Позиция зависит также от запроса, сортировки и реакции аудитории. Отсутствие проекта в первых результатах по слову <code>design</code> ещё не означает, что он нигде не находится.</p>
+      <h2 id="add-project-tags">Как добавить теги в Behance: пошагово на своём проекте</h2>
+      <p>Покажем браузерный редактор опубликованного <a href="https://www.behance.net/gallery/255061209/BeRanked-SaaS-Dashboard-UIUX-for-Behance-Search" target="_blank" rel="noopener noreferrer">кейса BeRanked</a>. Кадры сняты 12 декабря 2026 года в русском интерфейсе; подписи в другой локали могут отличаться. Наши десять тегов сохранены для дневника позиций: это пример устройства поля, а не универсальный набор для копирования.</p>
+      <h3>1. Откройте редактор своей работы</h3>
+      <p>Войдите в свой аккаунт Behance, откройте нужный проект из профиля и нажмите <strong>«Редактировать проект»</strong> под названием. До изменения тегов запишите нынешние фразы и результат последней проверки; если замера ещё нет, отметьте это в журнале. В редакторе откройте <strong>«Настройки»</strong> справа — значок шестерёнки. Для нового проекта переход к настройкам описан в <a href="https://help.behance.net/hc/en-us/articles/204483684-Guide-Create-Publish-A-Project" target="_blank" rel="noopener noreferrer">инструкции Behance по публикации (на английском)</a>.</p>
+      <figure><a href="/images/guides/behance-project-tags/ru-open-editor.jpg" target="_blank" rel="noopener noreferrer"><img src="/images/guides/behance-project-tags/ru-open-editor.jpg" alt="Ссылка «Редактировать проект» под названием собственного кейса BeRanked" width="740" height="75" loading="lazy" decoding="async" class="max-w-full h-auto rounded-xl" /></a><figcaption>Вход в редактор опубликованного кейса. Снято 12.12.2026; откройте кадр в полном размере.</figcaption></figure>
+      <h3>2. Добавьте фразы в поле «Теги»</h3>
+      <p>В окне настроек найдите <strong>«Информация о проекте» → «Теги»</strong>. Добавляйте фразы по одной: каждая должна отображаться отдельной плашкой. Например, <code>ui ux</code> — одна фраза с пробелом, а не два тега. Теги проекта задаются в этом поле; хештеги в описании относятся к тексту кейса.</p>
+      <p>По <a href="https://help.behance.net/hc/en-us/articles/204483954-Guide-Project-Tags" target="_blank" rel="noopener noreferrer">справке Behance (на английском)</a>, можно добавить до <strong>10 Project Tags</strong>. Если десять мест уже заняты, сначала осознанно выберите, какую фразу заменить. Категории и инструменты находятся в отдельных полях. Подготовьте свои слова в <a href="#tag-list-helper">помощнике списка тегов</a>, затем перенесите в Behance только подходящие вашему проекту фразы.</p>
+      <figure><a href="/images/guides/behance-project-tags/ru-project-tags.jpg" target="_blank" rel="noopener noreferrer"><img src="/images/guides/behance-project-tags/ru-project-tags.jpg" alt="Поле «Теги» в настройках Behance: десять плашек, включая многословную фразу ui ux" width="530" height="235" loading="lazy" decoding="async" class="max-w-full h-auto rounded-xl" /></a><figcaption>Поле тегов нашего кейса; название находится отдельно над ним. Снято 12.12.2026; откройте кадр в полном размере.</figcaption></figure>
+      <h3>3. Сохраните изменения и проверьте публичный проект</h3>
+      <p>Проверьте выбранные слова и настройку видимости проекта. Для публикации правок уже существующего кейса нажмите <strong>«Обновить проект»</strong> внизу окна настроек. У нового проекта шаг публикации может отличаться. После возврата на публичную страницу убедитесь, что нужные теги появились под работой.</p>
+      <figure><a href="/images/guides/behance-project-tags/ru-update-project.jpg" target="_blank" rel="noopener noreferrer"><img src="/images/guides/behance-project-tags/ru-update-project.jpg" alt="Кнопка «Обновить проект» для публикации правок существующего кейса Behance" width="275" height="60" loading="lazy" decoding="async" class="max-w-full h-auto rounded-xl" /></a><figcaption>Кнопка сохранения правок опубликованной работы. Снято 12.12.2026; откройте кадр в полном размере.</figcaption></figure>
+      <h3>4. Запишите правку и сравните последующие замеры</h3>
+      <p>Запишите дату правки и точные фразы в <a href="#rank-check-journal">журнал проверок</a>. Для проверки видимости следуйте <a href="/guides/5-oshibok-v-tegakh-iz-za-kotorykh-kejs-ne-vidyat#visibility">диагностике поиска</a>; смена тегов не гарантирует появления в первых результатах. Для собственного отчёта BeRanked перейдите к <a href="#guide-project-title">форме ссылки на свой проект</a>. Ссылка переносится через регистрацию в кабинет; добавление проекта и запуск проверки требуют вашего действия.</p>
       <h2 id="rule-of-10">Как выбрать до 10 тегов для проекта</h2>
       <p>Behance позволяет добавить до 10 Project Tags. Это верхняя граница, а не требование заполнить все места любыми словами. Используйте только понятия, которые действительно относятся к показанной работе.</p>
       <ol>
@@ -145,6 +160,7 @@ export const GUIDES_ARTICLES: GuideArticle[] = [
     tableOfContentsEn: [
       { id: "tag-list-helper", title: "Prepare your tag list" },
       { id: "intro", title: "What Behance search considers" },
+      { id: "add-project-tags", title: "Adding project tags: illustrated steps" },
       { id: "rule-of-10", title: "Choosing up to 10 tags" },
       { id: "strategy-pyramid", title: "Example tag sets by discipline" },
       { id: "format-rules", title: "Language and formatting" },
@@ -158,6 +174,20 @@ export const GUIDES_ARTICLES: GuideArticle[] = [
       <h2 id="intro">What Behance search considers</h2>
       <p>Project tags describe your work with short search phrases. Behance documents matching against project titles, Project Tags and Creative Fields. Start with a clear title and appropriate creative field, then choose tags that accurately describe the work.</p>
       <p>Keywords do not guarantee views or enquiries. Search terms, sorting and audience engagement also affect the result. Missing from a broad query such as design does not mean a project is absent from every search.</p>
+      <h2 id="add-project-tags">How to add Behance tags: steps on your own project</h2>
+      <p>This example uses the browser editor for the published <a href="https://www.behance.net/gallery/255061209/BeRanked-SaaS-Dashboard-UIUX-for-Behance-Search" target="_blank" rel="noopener noreferrer">BeRanked case</a>. Images were captured on December 12, 2026, in the English interface; labels may differ in other languages. We kept our ten tags unchanged for the rank diary: they illustrate the field, not a universal list to copy.</p>
+      <h3>1. Open your project editor</h3>
+      <p>Sign in to your Behance account, open the relevant project from your profile and choose <strong>Edit Project</strong> below its title. Before changing tags, record the current phrases and latest check result; if there is no measurement yet, note that in your journal. In the editor, open <strong>Settings</strong> on the right, shown by a gear icon. For a new project, see the <a href="https://help.behance.net/hc/en-us/articles/204483684-Guide-Create-Publish-A-Project" target="_blank" rel="noopener noreferrer">Behance publishing guide</a> for the route to settings.</p>
+      <figure><a href="/images/guides/behance-project-tags/en-open-editor.jpg" target="_blank" rel="noopener noreferrer"><img src="/images/guides/behance-project-tags/en-open-editor.jpg" alt="Edit Project link below the title of our own BeRanked case" width="740" height="75" loading="lazy" decoding="async" class="max-w-full h-auto rounded-xl" /></a><figcaption>Opening a published project's editor. Captured December 12, 2026; open the full-size image.</figcaption></figure>
+      <h3>2. Add phrases to the Tags field</h3>
+      <p>Find <strong>Project Information → Tags</strong> in the settings window. Add phrases individually, so each appears as a separate chip. For example, <code>ui ux</code> is one phrase with a space, not two tags. Project tags belong in this field; hashtags in the description are part of the project text.</p>
+      <p>The <a href="https://help.behance.net/hc/en-us/articles/204483954-Guide-Project-Tags" target="_blank" rel="noopener noreferrer">Behance guide</a> allows up to <strong>10 Project Tags</strong>. If all ten slots are filled, decide which phrase to replace first. Categories and tools have separate fields. Prepare your words with the <a href="#tag-list-helper">tag-list helper</a>, then transfer only phrases that describe your project.</p>
+      <figure><a href="/images/guides/behance-project-tags/en-project-tags.jpg" target="_blank" rel="noopener noreferrer"><img src="/images/guides/behance-project-tags/en-project-tags.jpg" alt="Behance Tags field with ten separate chips, including the multiword phrase ui ux" width="530" height="235" loading="lazy" decoding="async" class="max-w-full h-auto rounded-xl" /></a><figcaption>Our case's tags; its title is a separate field above. Captured December 12, 2026; open the full-size image.</figcaption></figure>
+      <h3>3. Save and check the public project</h3>
+      <p>Review the phrases and the project's visibility setting. For an already published case, choose <strong>Update Project</strong> at the bottom of the settings window to publish your changes. A new project's publishing step may differ. Back on the public page, check that the intended tags appear below the work.</p>
+      <figure><a href="/images/guides/behance-project-tags/en-update-project.jpg" target="_blank" rel="noopener noreferrer"><img src="/images/guides/behance-project-tags/en-update-project.jpg" alt="Update Project button for publishing changes to an existing Behance case" width="275" height="60" loading="lazy" decoding="async" class="max-w-full h-auto rounded-xl" /></a><figcaption>Saving changes to a published project. Captured December 12, 2026; open the full-size image.</figcaption></figure>
+      <h3>4. Record the change and compare later measurements</h3>
+      <p>Record the change date and exact phrases in the <a href="#rank-check-journal">rank-check journal</a>. Follow the <a href="/guides/5-oshibok-v-tegakh-iz-za-kotorykh-kejs-ne-vidyat#visibility">search diagnostic guide</a> to check visibility; changing tags does not guarantee a place among the first results. For your own BeRanked report, use the <a href="#guide-project-title">project-link form</a>. Your link is carried through registration to the dashboard; adding the project and starting a check require your action.</p>
       <h2 id="rule-of-10">Choosing up to 10 tags</h2>
       <p>You can add up to 10 Project Tags. This is a maximum, not a reason to fill every slot with unrelated words. Describe the deliverable, its industry and any relevant technique or tool.</p>
       <ol><li>Name the actual output: logo, packaging, mobile application or 3D animation.</li><li>Specify its context, such as cosmetics packaging or banking app.</li><li>Add tools only when they were used and help describe the work.</li><li>Search each candidate phrase on Behance. Do the results resemble your project?</li><li>Remove duplicates and unrelated trends. There is no universal broad-to-niche ratio.</li></ol>

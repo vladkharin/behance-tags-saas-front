@@ -125,6 +125,20 @@
     },
     "matrix": {
       "title": "Tag Matrix",
+      "notFoundHelp": {
+        "title": "What to do when a position is not found",
+        "summary": "Phrases without a found position in the current list: {{count}}.",
+        "demoNotice": "Worked example: these are fixed demo data, not a check of your project.",
+        "projectScanDate": "Last successful project scan:",
+        "meaning": "For these phrases, the project was absent from the checked results. The request is limited to 100 results; the actual count may have been lower. This is not an exact position of 101 or absence from all Behance search.",
+        "visibility": "Check that the project is public and search for its exact title, checking the sort and filters.",
+        "visibilityLink": "Search visibility checklist",
+        "relevance": "Compare each phrase with the work shown and its title.",
+        "relevanceLink": "Choose relevant project tags",
+        "recordChanges": "Record the case version and changes, then compare the next measurement using the same method.",
+        "journalLink": "Blank rank-check journal — CSV",
+        "nextCheck": "Run the next check in the usual way, subject to your balance and plan limits. Appearance in search is not guaranteed."
+      },
       "tagListTitle": "Case Tags Matrix ({{count}})",
       "tagListSubtitle": "Positions from recorded Behance search checks",
       "searchPlaceholder": "Search tags...",
