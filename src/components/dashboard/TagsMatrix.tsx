@@ -3,8 +3,10 @@ import React, { useState, useMemo, useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "../../context/ThemeContextInstance";
 import { useToast } from "../../context/ToastContext";
-import type { TagMatrixItem } from "../../types/analytics.types";
+import type { AnalysisStatus, TagMatrixItem } from "../../types/analytics.types";
 import { HybridTagInput } from "../ui/HybridTagInput";
+import { getNotFoundHelp } from "../../utils/notFoundHelp";
+import { NotFoundHelp } from "./NotFoundHelp";
 
 interface TagsMatrixProps {
   tags: TagMatrixItem[];
@@ -16,6 +18,10 @@ interface TagsMatrixProps {
   hasTrends?: boolean;
   isDemoMode: boolean;
   isBusy: boolean;
+  isResultLoading?: boolean;
+  analysisStatus?: AnalysisStatus;
+  analysisError?: string | null;
+  lastAnalyzedAt?: string | null;
   getTrend?: (tag: string, rank: number | null) => number;
   onFilterChange?: (filter: "all" | "top10" | "potential" | "lost") => void;
   onToggleTag: (tagName: string) => void;
@@ -35,6 +41,11 @@ export const TagsMatrix: React.FC<TagsMatrixProps> = ({
   activeFilter,
   hasCustomTags,
   isBusy,
+  isDemoMode,
+  isResultLoading,
+  analysisStatus,
+  analysisError,
+  lastAnalyzedAt,
   getTrend,
   onFilterChange,
   onAddCustomTags,
@@ -130,6 +141,15 @@ export const TagsMatrix: React.FC<TagsMatrixProps> = ({
 
     return list;
   }, [tags, activeFilter, searchQuery, onlyRising, getTagTrend]);
+
+  const notFoundHelp = getNotFoundHelp(processedTags, {
+    isDemoMode,
+    isBusy,
+    isResultLoading,
+    analysisStatus,
+    analysisError,
+    lastAnalyzedAt,
+  });
 
   const handleCopyTag = (tag: string) => {
     copyText(tag).then((copied) => {
@@ -534,6 +554,8 @@ export const TagsMatrix: React.FC<TagsMatrixProps> = ({
           </div>
         </div>
       )}
+
+      {notFoundHelp && <NotFoundHelp result={notFoundHelp} />}
 
       {/* 4. TAGS CARDS LIST */}
       <div className="space-y-2">

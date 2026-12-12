@@ -84,6 +84,15 @@ describe("Guide navigation", () => {
             expect(link.getAttribute("download")).toBe(target.pathname.split("/").at(-1));
             continue;
           }
+          const image = link.querySelector("img");
+          if (image && target.pathname.startsWith("/images/")) {
+            expect(target.search).toBe("");
+            expect(target.hash).toBe("");
+            expect(image.getAttribute("src")).toBe(target.pathname);
+            expect(image.getAttribute("alt")?.trim()).toBeTruthy();
+            expect(target.pathname).toMatch(/^\/images\/guides\/[a-z0-9/-]+\.jpg$/);
+            continue;
+          }
           const routes = [...getSitemapEntries().map(entry => entry.path), "/demo", "/auth"];
           expect(routes, target.pathname).toContain(target.pathname);
           if (target.hash && target.pathname.startsWith("/guides/")) {

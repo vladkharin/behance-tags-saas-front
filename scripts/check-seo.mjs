@@ -34,6 +34,12 @@ for (const entry of entries) {
   const body = html.slice(html.indexOf("<body>")).replace(/<script\b[^>]*>[\s\S]*?<\/script>/g, "");
   assert.match(body, /<h1\b/, `${entry.path}: no heading without JavaScript`);
   assert.ok(body.length > 1000, `${entry.path}: empty public content`);
+  for (const [image] of body.matchAll(/<img\b[^>]*\ssrc="\/images\/guides\/[^\"]+"[^>]*>/g)) {
+    assert.match(image, /\salt="[^\"]+"/, `${entry.path}: guide image needs alternative text`);
+    assert.match(image, /\swidth="[1-9]\d*"/, `${entry.path}: guide image needs an explicit width`);
+    assert.match(image, /\sheight="[1-9]\d*"/, `${entry.path}: guide image needs an explicit height`);
+    assert.match(image, /\sloading="lazy"/, `${entry.path}: below-fold guide image must be lazy`);
+  }
   const helperIds = [...body.matchAll(/\sid="tag-list-helper"/g)];
   if (entry.path === tagGuidePath) {
     assert.equal(helperIds.length, 1, `${entry.path}: expected exactly one rendered helper ID`);
@@ -62,6 +68,16 @@ for (const entry of entries) {
 }
 assert.equal((sitemap.match(/<loc>/g) || []).length, entries.length);
 assert.ok(!sitemap.includes("/auth") && !sitemap.includes("/admin") && !sitemap.includes("/demo"));
+// Both localizations live in the source; only Russian is prerendered. Check
+// every referenced guide JPEG so an English-only broken link cannot pass CI.
+const guideSource = await readFile("src/data/guidesData.ts", "utf8");
+const guideImages = new Set([...guideSource.matchAll(/(?:src|href)="(\/images\/guides\/[a-z0-9/-]+\.jpg)"/g)].map(match => match[1]));
+for (const asset of guideImages) {
+  const built = await readFile(path.join("dist", asset.slice(1)));
+  assert.deepEqual([...built.subarray(0, 3)], [0xff, 0xd8, 0xff], `${asset}: expected a JPEG`);
+  assert.deepEqual(built, await readFile(path.join("public", asset.slice(1))), `${asset}: built image changed`);
+  assert.ok(!sitemap.includes(`<loc>https://beranked.domcraft.digital${asset}</loc>`), `${asset}: image is not an HTML route`);
+}
 for (const language of ["ru", "en"]) {
   const asset = `/downloads/behance-rank-check-journal-${language}.csv`;
   const bytes = await readFile(path.join("dist", asset.slice(1)));

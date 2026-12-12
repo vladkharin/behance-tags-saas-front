@@ -979,6 +979,10 @@ export const Dashboard: React.FC<DashboardProps> = ({
                   hasCustomTags={planLimits.hasCustomTags}
                   isDemoMode={isDemoMode}
                   isBusy={isSelectedProjectBusy}
+                  isResultLoading={detailsLoading || actionLoading || loading}
+                  analysisStatus={projectData.status}
+                  analysisError={projectData.analysisError}
+                  lastAnalyzedAt={projectData.lastAnalyzedAt}
                   onToggleTag={handleToggleTag}
                   onToggleAllTags={() => void handleToggleAllTags(visibleTags.length === 0)}
                   onAddCustomTags={handleAddCustomTags}
