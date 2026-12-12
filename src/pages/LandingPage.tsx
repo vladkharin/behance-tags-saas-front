@@ -692,6 +692,14 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           </div>
 
           <div className="flex flex-wrap items-center justify-center gap-5 font-medium">
+            <a
+              href="https://www.behance.net/gallery/255061209/BeRanked-SaaS-Dashboard-UIUX-for-Behance-Search"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hover:underline"
+            >
+              {t("footer.behanceCase")}
+            </a>
             <button
               onClick={() => onNavigateLegal("help")}
               type="button"
