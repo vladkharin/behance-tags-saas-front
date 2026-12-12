@@ -99,7 +99,7 @@
       "robotActive24h": "ACTIVE (24H)",
       "robotActive3d": "ACTIVE (3D)",
       "robotActive7d": "ACTIVE (7D)",
-      "fuel": "FUEL: {{count}} TAGS",
+      "fuel": "CHECKS: {{count}}",
       "topUp": "TOP UP",
       "viewOnBehance": "View on Behance",
       "shareReport": "Share Report",
@@ -244,8 +244,8 @@
       "demoAddProjectMsg": "You are currently viewing an interactive demo showcase. Create a free account to track your real Behance cases and keywords!",
       "demoAddProjectConfirm": "🚀 Create Free Account",
       "demoAddProjectCancel": "Stay in Demo",
-      "fuelTitle": "Insufficient Fuel Credits",
-      "fuelMessage": "Scanning requires {{required}} tags. Your current balance is {{balance}}. Top up your tag balance to continue!",
+      "fuelTitle": "Not enough checks",
+      "fuelMessage": "Checks needed: {{required}}. Available: {{balance}}. Top up, then start the check. Analyses run through a queue.",
       "fuelConfirm": "Top Up Fuel",
       "fuelCancel": "Cancel",
       "deleteTitle": "Delete Project",
@@ -451,11 +451,23 @@
       "freeAccess": "Free access",
       "openAccount": "Open account"
     },
+    "choice": {
+      "title": "Choose the right plan",
+      "free": "Start with Free to check your project's published tags. Signup checks are a starting balance, not an automatic monthly refill.",
+      "daily": "Daily Fresh — for additional projects and checking your own search phrases.",
+      "pro": "Pro Stream — for history charts and more frequent automatic checks.",
+      "fuelIntro": "Your plan has the features you need, but you need more checks?",
+      "fuelLink": "View Fuel packs ↓",
+      "payment": "Paid access is a one-off purchase. There is no automatic renewal charge."
+    },
     "fuel": {
       "title": "Out of limits?",
-      "desc": "Buy Fuel tag packs to resume instant rank tracking.",
+      "desc": "Add checks when your current plan already has the features you need.",
+      "usage": "Fuel only adds tag checks. Project slots, custom search phrases, automatic-check intervals and history charts remain determined by your current plan. One check covers one tag in a completed analysis, including when the project is not found for that tag.",
+      "scheduling": "Automatic checks require scheduling to be enabled and sufficient balance. Analyses run through a queue.",
       "pack": "{{amount}} Pack",
       "tags": "{{count}} tags",
+      "checks": "{{count}} tag checks",
       "buy": "Buy {{price}}"
     },
     "checkout": {

@@ -61,6 +61,7 @@ const normalizePlan = (rawPlan: string | undefined | null): PlanType => {
 
 interface DashboardProps {
   onNavigatePricing: () => void;
+  onNavigateFuel?: () => void;
   onNavigateLegal: (view: "help" | "plans" | "terms" | "privacy" | "refund") => void;
   onNavigateAdmin?: () => void;
   onNavigateAuth?: () => void;
@@ -70,6 +71,7 @@ interface DashboardProps {
 
 export const Dashboard: React.FC<DashboardProps> = ({
   onNavigatePricing,
+  onNavigateFuel,
   onNavigateLegal,
   onNavigateAdmin,
   onNavigateAuth,
@@ -615,7 +617,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
         }),
         confirmText: t("dashboard.dialogs.fuelConfirm"),
         cancelText: t("dashboard.dialogs.fuelCancel"),
-        onConfirm: () => onNavigatePricing(),
+        onConfirm: () => (onNavigateFuel ?? onNavigatePricing)(),
       });
       return;
     }
@@ -1033,6 +1035,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                   onReimportTags={selectedProjectInSidebar?.url ? () => void handleImport(selectedProjectInSidebar.url) : undefined}
                   onToggleSchedule={() => void toggleAutoUpdate(!selectedProjectInSidebar?.isScheduled)}
                   onNavigatePricing={onNavigatePricing}
+                  onNavigateFuel={onNavigateFuel}
                   onOpenMobileMenu={() => setIsMobileSidebarOpen(true)}
                   onOpenVideoTutorial={() => setIsVideoTutorialOpen(true)}
                   onOpenShareCard={() => setIsShareCardOpen(true)}
