@@ -1,3 +1,5 @@
+import type { ServerPendingProject } from "../types/auth.types";
+import { readLocalStorage } from "../utils/browserStorage";
 import { isBehanceProjectUrl } from "../utils/behanceUrl";
 
 const STORAGE_KEY = "beranked:pending-project:v1";
@@ -33,6 +35,9 @@ export function normalizeBehanceProjectUrl(value: string): string | null {
   if (
     typeof value !== "string" ||
     value.length > MAX_URL ||
+    // Reject raw control characters before WHATWG URL parsing can remove them.
+    // eslint-disable-next-line no-control-regex
+    /[\u0000-\u001f\u007f\\]/.test(value) ||
     !isBehanceProjectUrl(value)
   )
     return null;
@@ -256,4 +261,147 @@ export function clearPendingProjectIfMatches(
     return false;
   erase();
   return true;
+}
+
+/** A view of the current intent. Local and server generations are independent. */
+export interface AccountPendingProject extends PendingProject {
+  readonly localDraftId?: string;
+  readonly serverDraftId?: string;
+}
+
+interface ObservedServerProject {
+  url: string;
+  draftId: string;
+  expiresAt: number;
+}
+const observedServerProjects = new Map<string, ObservedServerProject>();
+let observationRequest = 0;
+let observationVersion = 0;
+let sessionEpoch = 0;
+
+/** Share ordering between AuthContext profile loads and a failed-CAS refresh. */
+export function beginPendingProjectObservation(): number {
+  return ++observationRequest;
+}
+// Ignore a stale in-flight profile response after its generation was resolved.
+const resolvedServerProjects = new Set<string>();
+const serverKey = (accountId: string, draftId: string) => `${accountId}:${draftId}`;
+
+/** Call only after a profile response has passed the active-session guards. */
+export function observeAccountPendingProject(
+  accountId: string,
+  value: ServerPendingProject | null | undefined,
+  request?: number,
+): void {
+  if (request !== undefined && request !== observationRequest) return;
+  if (!validAccountId(accountId)) return;
+  if (request === undefined) ++observationRequest;
+  ++observationVersion;
+  if (!value) {
+    observedServerProjects.delete(accountId);
+    return;
+  }
+  if (
+    typeof value !== "object" || Array.isArray(value) ||
+    Object.keys(value).length !== 3 ||
+    !Object.keys(value).every(key => ["url", "draftId", "expiresAt"].includes(key))
+  ) {
+    observedServerProjects.delete(accountId);
+    return;
+  }
+  const expiresAt = typeof value.expiresAt === "string" ? Date.parse(value.expiresAt) : NaN;
+  if (
+    !validDraftId(value.draftId) ||
+    normalizeBehanceProjectUrl(value.url) !== value.url ||
+    !Number.isSafeInteger(expiresAt) ||
+    new Date(expiresAt).toISOString() !== value.expiresAt ||
+    expiresAt <= Date.now() ||
+    resolvedServerProjects.has(serverKey(accountId, value.draftId))
+  ) {
+    observedServerProjects.delete(accountId);
+    return;
+  }
+  observedServerProjects.set(accountId, { url: value.url, draftId: value.draftId, expiresAt });
+}
+
+export function clearObservedPendingProjects(): void {
+  ++sessionEpoch;
+  ++observationRequest;
+  ++observationVersion;
+  observedServerProjects.clear();
+  resolvedServerProjects.clear();
+}
+
+export function readAccountPendingProject(accountId: string | null): AccountPendingProject | null {
+  if (!accountId || !validAccountId(accountId)) return null;
+  let server = observedServerProjects.get(accountId);
+  if (server && server.expiresAt <= Date.now()) {
+    observedServerProjects.delete(accountId);
+    server = undefined;
+  }
+  const local = readPendingProject();
+  if (local?.accountId === accountId) {
+    return {
+      ...local,
+      localDraftId: local.draftId,
+      ...(server ? { serverDraftId: server.draftId } : {}),
+    };
+  }
+  if (!server) return null;
+  return {
+    url: server.url,
+    accountId,
+    draftId: `server.${server.draftId}`,
+    serverDraftId: server.draftId,
+    createdAt: server.expiresAt - TTL,
+    expiresAt: server.expiresAt,
+  };
+}
+
+/** Resolve only the captured owner and generations; a replacement always survives. */
+export async function resolvePendingProject(
+  snapshot: AccountPendingProject,
+  accountId: string,
+): Promise<{ cleared: boolean }> {
+  const captured = { ...snapshot };
+  const epoch = sessionEpoch;
+  const token = readLocalStorage("token");
+  const isCurrent = () => epoch === sessionEpoch && !!token &&
+    readLocalStorage("token") === token && readLocalStorage("userId") === accountId;
+  if (!validAccountId(accountId) || captured.accountId !== accountId || !isCurrent()) return { cleared: false };
+  const current = readAccountPendingProject(accountId);
+  if (
+    !current || current.draftId !== captured.draftId || current.url !== captured.url ||
+    current.localDraftId !== captured.localDraftId || current.serverDraftId !== captured.serverDraftId
+  ) return { cleared: false };
+  if (captured.serverDraftId) {
+    if (observedServerProjects.get(accountId)?.draftId !== captured.serverDraftId) return { cleared: false };
+    const { authService } = await import("../api/auth.service");
+    if (!isCurrent()) return { cleared: false };
+    const result = await authService.clearPendingProjectServer(captured.serverDraftId);
+    if (!isCurrent()) return { cleared: false };
+    if (result.cleared !== true) {
+      // Another tab may already have resolved or replaced this generation.
+      // Refresh only the observed server side; explicit local intent survives.
+      const version = observationVersion;
+      const request = beginPendingProjectObservation();
+      const profile = await authService.getProfile();
+      if (
+        isCurrent() && observationVersion === version &&
+        profile.id === accountId && profile.isEmailVerified === true
+      ) {
+        observeAccountPendingProject(accountId, profile.pendingProject, request);
+      }
+      return { cleared: false };
+    }
+    resolvedServerProjects.add(serverKey(accountId, captured.serverDraftId));
+    if (observedServerProjects.get(accountId)?.draftId === captured.serverDraftId) {
+      observedServerProjects.delete(accountId);
+    }
+  }
+  if (!isCurrent()) return { cleared: false };
+  if (captured.localDraftId) {
+    return { cleared: clearPendingProjectIfMatches(captured.url, accountId, captured.localDraftId) };
+  }
+  return { cleared: !!captured.serverDraftId };
 }

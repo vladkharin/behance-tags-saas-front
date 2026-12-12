@@ -5,6 +5,7 @@ import api from "../api/axios";
 vi.mock("../api/axios", () => ({
   default: {
     post: vi.fn(),
+    delete: vi.fn(),
   },
 }));
 
@@ -36,6 +37,20 @@ describe("Frontend authService", () => {
       analyticsInternal: false,
     });
     expect(res).toEqual(mockData);
+  });
+
+  it("sends only the dedicated URL draft field with registration and no client generation metadata", async () => {
+    vi.mocked(api.post).mockResolvedValueOnce({ data: { requiresVerification: true } });
+    const pendingProject = { url: "https://www.behance.net/gallery/123456/Case" };
+    await authService.register({ email: "test@example.com", password: "Password123", pendingProject });
+    expect(vi.mocked(api.post).mock.calls[0][1]).toMatchObject({ pendingProject });
+    expect(JSON.stringify(vi.mocked(api.post).mock.calls[0][1])).not.toMatch(/draftId|expiresAt|createdAt/);
+  });
+
+  it("clears only the captured server generation without a caller-controlled owner", async () => {
+    vi.mocked(api.delete).mockResolvedValueOnce({ data: { cleared: false } });
+    await expect(authService.clearPendingProjectServer("server-generation")).resolves.toEqual({ cleared: false });
+    expect(api.delete).toHaveBeenCalledWith("/auth/pending-project", { data: { draftId: "server-generation" } });
   });
 
   it("login calls /auth/login with credentials", async () => {
@@ -125,6 +140,12 @@ describe("Registration during a backend-first rollout", () => {
     expect(api.post).toHaveBeenCalledTimes(2);
     expect(vi.mocked(api.post).mock.calls[0][1]).toHaveProperty("visitorId");
     expect(api.post).toHaveBeenNthCalledWith(2, "/auth/register", credentials);
+  });
+  it("preserves the dedicated draft during attribution-only compatibility retry", async () => {
+    vi.mocked(api.post).mockRejectedValueOnce({ response: { status: 400, data: { message: ["property analyticsInternal should not exist"] } } }).mockResolvedValueOnce({ data: { requiresVerification: true } });
+    const data = { email: "fixture@example.test", password: "fixture-password", pendingProject: { url: "https://www.behance.net/gallery/123456/Case" } };
+    await authService.register(data);
+    expect(api.post).toHaveBeenNthCalledWith(2, "/auth/register", data);
   });
   it.each([
     {

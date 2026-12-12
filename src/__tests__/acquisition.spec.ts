@@ -436,6 +436,24 @@ describe("First-touch 30-day browser attribution", () => {
 });
 
 describe("CTA observations without replacing acquisition", () => {
+  it("records a demo project submission only on the exact demo placement and separately from its banner", async () => {
+    const service = await documentAt("/demo?private=never-send", "https://www.google.com/search?q=never-send-query");
+    const before = service.acquisition();
+    for (const path of ["/", "/guides/other", "/demo/", "/demo?private=never-send", "/auth"]) {
+      await service.recordCtaClick(path, "demo_project_submit");
+    }
+    expect(post).not.toHaveBeenCalled();
+    await service.recordCtaClick("/demo", "demo_project_submit");
+    await service.recordCtaClick("/demo", "demo_project_submit");
+    await service.recordCtaClick("/demo", "demo_register");
+    expect(post).toHaveBeenCalledTimes(2);
+    expect(post).toHaveBeenCalledWith("/events/cta", {
+      visitorId: before.visitorId, path: "/demo", cta: "demo_project_submit", source: "google", landingPath: "/demo", internal: false,
+    });
+    expect(post).toHaveBeenLastCalledWith("/events/cta", expect.objectContaining({ cta: "demo_register" }));
+    expect(service.acquisition()).toEqual(before);
+    expect(JSON.stringify(post.mock.calls)).not.toMatch(/private|never-send|behance\.net/);
+  });
   it.each([
     ["/guides/kak-pravilno-podbirat-tegi-na-behance", "guide_tags_project_submit"],
     ["/guides/statistika-behance-i-pozicii-po-tegam", "guide_stats_project_submit"],

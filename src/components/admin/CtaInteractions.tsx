@@ -34,6 +34,7 @@ const labels: Record<CtaId, string> = {
   guide_tags_project_submit: "Гайд о тегах → ссылка на проект",
   guide_stats_project_submit: "Гайд о статистике → ссылка на проект",
   demo_register: "Демо → регистрация",
+  demo_project_submit: "Демо → ссылка на проект",
 };
 
 export function CtaInteractions({ report }: { report?: InteractionReport }) {

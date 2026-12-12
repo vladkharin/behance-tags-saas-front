@@ -33,6 +33,7 @@ export const CTA_IDS = [
   "guide_tags_project_submit",
   "guide_stats_project_submit",
   "demo_register",
+  "demo_project_submit",
 ] as const;
 export type CtaId = (typeof CTA_IDS)[number];
 export const TAG_HELPER_PATH = "/guides/kak-pravilno-podbirat-tegi-na-behance";
@@ -50,7 +51,7 @@ function validCtaPath(path: string, cta: CtaId): boolean {
   }
   if (cta.startsWith("landing_")) return path === "/";
   if (cta.startsWith("guide_")) return /^\/guides\/[a-z0-9-]+$/.test(path);
-  return cta === "demo_register" && path === "/demo";
+  return (cta === "demo_register" || cta === "demo_project_submit") && path === "/demo";
 }
 
 function validTouch(value: unknown): value is FirstTouch {

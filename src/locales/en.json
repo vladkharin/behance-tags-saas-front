@@ -25,6 +25,7 @@
     "prefilled": "This link came from the previous step. Review it before adding the project.",
     "notice": "Your link is saved for the next step.",
     "notPersisted": "Your link is saved only until the page is refreshed. Do not refresh the page until you finish signing in.",
+    "clearFailed": "Your saved link could not be removed. Please try again.",
     "cancel": "Cancel"
   },
   "sidebar": {
@@ -47,6 +48,9 @@
       "restricted": "In demo mode, analysis features are restricted. Add your own project for full access.",
       "bannerText": "You are exploring in interactive Demo Mode (Smart Watch UI/UX Case).",
       "sampleNotice": "The demo uses preset examples, not the project's current rankings. Try the filters, chart and tag copying.",
+      "sampleTitle": "Learning example: Smart Watch UI/UX",
+      "projectTitle": "Check your own project",
+      "projectDescription": "Enter the link to your public Behance project. The learning example stays the same; review your link in the dashboard and choose when to add the project.",
       "tagActionNotice": "The demo uses preset tags. Add your own project to check its rankings; custom phrases are available on paid plans."
     },
     "stats": {

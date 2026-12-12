@@ -32,7 +32,8 @@ export const AddProjectView: React.FC<AddProjectViewProps> = ({
   const { showToast } = useToast();
   const isDark = theme === "dark";
 
-  const [urlInput, setUrlInput] = useState(() => initialUrl);
+  const [editedUrl, setUrlInput] = useState<string | null>(null);
+  const urlInput = editedUrl ?? initialUrl;
   const [tagsInput, setTagsInput] = useState("");
   const [showTagsInput, setShowTagsInput] = useState(false);
 
@@ -154,7 +155,6 @@ export const AddProjectView: React.FC<AddProjectViewProps> = ({
               <p className="opacity-70">{t("pendingProject.prefilled")}</p>
               <button type="button" disabled={actionLoading} onClick={() => {
                 onClearPendingProject();
-                if (urlInput === initialUrl) setUrlInput("");
               }} className="text-behance-blue underline underline-offset-4 disabled:opacity-50">
                 {t("pendingProject.clear")}
               </button>
