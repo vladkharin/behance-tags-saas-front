@@ -3,7 +3,15 @@ import type { AuthCredentials, AuthResponse, UserProfile, RegisterResponse, Veri
 import { authService } from "../api/auth.service";
 import api from "../api/axios";
 import { AuthContext } from "./AuthContextInstance";
-import { bindPendingProject, clearPendingProject, clearPendingProjectOnAccountChange } from "../services/pendingProject";
+import {
+  beginPendingProjectObservation,
+  bindPendingProject,
+  clearPendingProject,
+  clearPendingProjectOnAccountChange,
+  clearObservedPendingProjects,
+  observeAccountPendingProject,
+  readPendingProject,
+} from "../services/pendingProject";
 import { readLocalStorage, writeLocalStorage, removeLocalStorage } from "../utils/browserStorage";
 import { useTranslation } from "react-i18next";
 
@@ -25,6 +33,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const activeSession = useRef({ user, authenticated: isAuthenticated });
   const authGeneration = useRef(0);
+  const profileGeneration = useRef(0);
   const mounted = useRef(false);
   const invalidateAuth = useCallback(() => { ++authGeneration.current; }, []);
 
@@ -44,6 +53,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     // Preserve a guest's link after a failed login, but clear an active account's.
     if (activeSession.current.authenticated || activeSession.current.user) clearPendingProject();
     else clearPendingProjectOnAccountChange(null);
+    clearObservedPendingProjects();
     activeSession.current = { user: null, authenticated: false };
     authService.logout();
     removeLocalStorage("userId");
@@ -61,12 +71,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   // Проверка профиля и прав администратора на бэкенде
   const verifyProfile = useCallback(async () => {
     const generation = authGeneration.current;
+    const profileRequest = ++profileGeneration.current;
     const token = readLocalStorage("token");
     if (!mounted.current || !token) return;
 
     try {
+      const pendingObservation = beginPendingProjectObservation();
       const res = await api.get<UserProfile>("/auth/me");
-      if (!mounted.current || generation !== authGeneration.current || readLocalStorage("token") !== token) return;
+      if (!mounted.current || generation !== authGeneration.current || profileRequest !== profileGeneration.current || readLocalStorage("token") !== token) return;
+      if (res.data.id) {
+        observeAccountPendingProject(res.data.id, res.data.isEmailVerified === true ? res.data.pendingProject : null, pendingObservation);
+      }
       setProfile(res.data);
       if (res.data.id) {
         clearPendingProjectOnAccountChange(res.data.id);
@@ -116,6 +131,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const nextUser = token ? readLocalStorage("userId") : null;
       ++authGeneration.current;
       clearPendingProjectOnAccountChange(nextUser);
+      clearObservedPendingProjects();
       activeSession.current = { user: nextUser, authenticated: !!token };
       setIsAuthenticated(!!token);
       setUser(nextUser);
@@ -142,6 +158,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
     // Only this successful authentication response can claim an unbound draft.
     // Existing tokens, profile refreshes and cross-tab account changes cannot.
+    clearObservedPendingProjects();
     bindPendingProject(fetchedUserId);
     activeSession.current = { user: fetchedUserId, authenticated: true };
     removeLocalStorage("userEmail");
@@ -180,7 +197,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     assertActiveAuth(generation);
     setIsLoading(true);
     try {
-      const res = await authService.register(data);
+      const draft = readPendingProject();
+      const { email, password, name } = data;
+      const res = await authService.register({
+        email,
+        ...(password !== undefined ? { password } : {}),
+        ...(name !== undefined ? { name } : {}),
+        ...(draft?.accountId === null ? { pendingProject: { url: draft.url } } : {}),
+      });
       assertActiveAuth(generation);
       if (res.access_token) {
         handleAuthResponse(res as AuthResponse);

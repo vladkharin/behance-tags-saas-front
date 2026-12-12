@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import urlFixtures from "./fixtures/behance-project-url.json";
 
 const KEY = "beranked:pending-project:v1";
 const URL_A = "https://www.behance.net/gallery/123456/My-Design-Case";
@@ -42,6 +43,11 @@ afterEach(() => {
 });
 
 describe("Pending Behance link validation and storage", () => {
+  it.each(urlFixtures)("matches the backend URL contract for $input", async ({ input, normalized }) => {
+    const api = await service();
+    expect(api.normalizeBehanceProjectUrl(input as string)).toBe(normalized);
+  });
+
   it("normalizes the host and removes query/fragment while preserving the whole project path", async () => {
     const api = await service();
     expect(
@@ -89,6 +95,13 @@ describe("Pending Behance link validation and storage", () => {
     const prefix = "https://behance.net/gallery/123456/";
     const input = prefix + "a".repeat(2048 - prefix.length);
     expect(input).toHaveLength(2048);
+    expect(api.normalizeBehanceProjectUrl(input)).toBeNull();
+  });
+
+  it("caps the canonical URL after Unicode pathname encoding", async () => {
+    const api = await service();
+    const input = `https://behance.net/gallery/123456/${"я".repeat(500)}`;
+    expect(input.length).toBeLessThan(2048);
     expect(api.normalizeBehanceProjectUrl(input)).toBeNull();
   });
 

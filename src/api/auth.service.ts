@@ -5,6 +5,7 @@ import type {
   AuthCredentials,
   AuthResponse,
   RegisterResponse,
+  RegisterCredentials,
   VerifyCodeCredentials,
   UserProfile,
 } from "../types/auth.types";
@@ -38,7 +39,7 @@ export const authService = {
     const response = await api.get<UserProfile>("/auth/me");
     return response.data;
   },
-  async register(data: AuthCredentials): Promise<RegisterResponse> {
+  async register(data: RegisterCredentials): Promise<RegisterResponse> {
     try {
       const response = await api.post<RegisterResponse>("/auth/register", {
         ...data,
@@ -69,6 +70,11 @@ export const authService = {
       "/auth/resend-code",
       { email },
     );
+    return response.data;
+  },
+
+  async clearPendingProjectServer(draftId: string): Promise<{ cleared: boolean }> {
+    const response = await api.delete<{ cleared: boolean }>("/auth/pending-project", { data: { draftId } });
     return response.data;
   },
 

@@ -9,6 +9,16 @@ export interface VerifyCodeCredentials {
   code: string;
 }
 
+export interface RegisterCredentials extends AuthCredentials {
+  pendingProject?: { url: string };
+}
+
+export interface ServerPendingProject {
+  url: string;
+  draftId: string;
+  expiresAt: string;
+}
+
 export interface RegisterResponse {
   requiresVerification?: boolean;
   email?: string;
@@ -33,4 +43,5 @@ export interface UserProfile {
   tagBalance?: number;
   isAdmin?: boolean;
   isEmailVerified?: boolean;
+  pendingProject?: ServerPendingProject | null;
 }

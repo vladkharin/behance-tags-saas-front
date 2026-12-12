@@ -47,6 +47,12 @@ beforeEach(async () => {
 afterEach(async () => { cleanup(); vi.restoreAllMocks(); clearPendingProject(); await i18n.changeLanguage("ru"); });
 
 describe("Contextual guide project forms", () => {
+  it("preserves the guide form anchors and accessible input identifiers", () => {
+    view();
+    expect(screen.getByRole("heading")).toHaveAttribute("id", "guide-project-title");
+    expect(screen.getByLabelText(i18n.t("landing.projectLink.label"))).toHaveAttribute("id", "guide-project-url");
+    expect(screen.getByLabelText(i18n.t("landing.projectLink.label"))).toHaveAttribute("aria-describedby", "guide-project-hint");
+  });
   for (const language of ["ru", "en"]) {
     it.each(paths)("normalizes and hands off a valid link with only its dedicated placement (%s, " + language + ")", async (path) => {
       await i18n.changeLanguage(language);

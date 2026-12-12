@@ -1,6 +1,6 @@
 import { recordReportViewed } from "../services/productEvents";
 import { recordCtaClick } from "../services/acquisition";
-import { clearPendingProjectIfMatches, getPendingProjectForAccount, readPendingProject, type PendingProject } from "../services/pendingProject";
+import { normalizeBehanceProjectUrl, readAccountPendingProject, resolvePendingProject, type AccountPendingProject } from "../services/pendingProject";
 import { useLocation } from "react-router-dom";
 import React, { useState, useEffect, useCallback, useMemo, useRef, useEffectEvent, useLayoutEffect } from "react";
 import { useTranslation } from "react-i18next";
@@ -17,6 +17,7 @@ import { DashboardHeader } from "../components/dashboard/DashboardHeader";
 import { AddProjectView } from "../components/dashboard/AddProjectView";
 import { ShareCardModal } from "../components/dashboard/ShareCardModal";
 import { EmptyProjectsView } from "../components/dashboard/EmptyProjectsView";
+import { DemoProjectLinkForm } from "../components/dashboard/DemoProjectLinkForm";
 import { WelcomeModal } from "../components/WelcomeModal";
 import { VideoTutorialModal } from "../components/ui/VideoTutorialModal";
 import { ProfileModal } from "../components/ui/ProfileModal";
@@ -58,12 +59,6 @@ const normalizePlan = (rawPlan: string | undefined | null): PlanType => {
   return "FREE";
 };
 
-const readAccountPendingProject = (accountId: string | null): PendingProject | null => {
-  if (!accountId || !getPendingProjectForAccount(accountId)) return null;
-  const draft = readPendingProject();
-  return draft?.accountId === accountId ? draft : null;
-};
-
 interface DashboardProps {
   onNavigatePricing: () => void;
   onNavigateLegal: (view: "help" | "plans" | "terms" | "privacy" | "refund") => void;
@@ -87,22 +82,26 @@ export const Dashboard: React.FC<DashboardProps> = ({
   const { user: accountId, profile: user, isAuthenticated, isAdmin } = useAuth();
   const refreshGeneration = useRef(0);
   const actionGeneration = useRef(0);
+  const pendingResolutionGeneration = useRef(0);
   const activeAccount = useRef(accountId);
   const mountedSession = useRef(false);
   const sessionToken = initialDemo ? null : readLocalStorage("token");
 
   const invalidateActions = useCallback(() => { ++actionGeneration.current; }, []);
+  const invalidatePendingResolution = useCallback(() => { ++pendingResolutionGeneration.current; }, []);
 
   // Invalidate even deferred confirmation callbacks before a new account commits.
   useLayoutEffect(() => {
     activeAccount.current = accountId;
     mountedSession.current = true;
+    invalidatePendingResolution();
     invalidateActions();
     return () => {
       mountedSession.current = false;
+      invalidatePendingResolution();
       invalidateActions();
     };
-  }, [accountId, sessionToken, invalidateActions]);
+  }, [accountId, sessionToken, invalidateActions, invalidatePendingResolution]);
 
   const captureAction = useCallback(() => {
     const generation = actionGeneration.current;
@@ -129,23 +128,78 @@ export const Dashboard: React.FC<DashboardProps> = ({
   const [activeFilter, setActiveFilter] = useState<"all" | "top10" | "potential" | "lost">("all");
   const [isShareCardOpen, setIsShareCardOpen] = useState(false);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
-  const [pendingProject, setPendingProject] = useState<PendingProject | null>(null);
-  const pendingProjectUrl = !initialDemo && !isDemoMode && isAuthenticated && pendingProject?.accountId === accountId
+  const [pendingProject, setPendingProject] = useState<AccountPendingProject | null>(null);
+  const [pendingResolveLoading, setPendingResolveLoading] = useState(false);
+  const duplicateResolutionAttempts = useRef(new Set<string>());
+  const recoveredPendingProject = useRef<AccountPendingProject | null>(null);
+  const pendingAlreadyImported = Boolean(pendingProject && projects.some((project) => normalizeBehanceProjectUrl(project.url) === pendingProject.url));
+  const pendingProjectUrl = !initialDemo && !isDemoMode && isAuthenticated && pendingProject?.accountId === accountId && !pendingAlreadyImported
     ? pendingProject.url
     : null;
 
+  // AuthContext observes only a guarded profile response before publishing it.
   useEffect(() => {
-    if (initialDemo || isDemoMode || !pendingProject || pendingProject.accountId !== accountId) return;
+    if (initialDemo || isDemoMode || !isAuthenticated) return;
+    const recovered = readAccountPendingProject(accountId);
+    recoveredPendingProject.current = recovered;
+    // Synchronize account-scoped browser intent after a guarded external profile response.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setPendingProject(recovered);
+  }, [initialDemo, isDemoMode, isAuthenticated, accountId, user?.pendingProject]);
+
+  // An existing project already fulfils this intent. Never offer or import it again.
+  useEffect(() => {
+    if (initialDemo || isDemoMode || loading || !accountId || !pendingProject || !pendingAlreadyImported) return;
+    // A late import response cannot resolve an explicit replacement made in flight.
+    const recovered = recoveredPendingProject.current;
+    if (recovered?.draftId !== pendingProject.draftId || recovered.serverDraftId !== pendingProject.serverDraftId) return;
+    const key = `${accountId}:${pendingProject.draftId}:${pendingProject.serverDraftId || ""}`;
+    if (duplicateResolutionAttempts.current.has(key)) return;
+    duplicateResolutionAttempts.current.add(key);
+    let active = true;
+    void resolvePendingProject(pendingProject, accountId).then(() => {
+      if (active) setPendingProject(readAccountPendingProject(accountId));
+    }).catch(() => {
+      // Keep the unresolved server intent for a later retry; its project is already present.
+      duplicateResolutionAttempts.current.delete(key);
+    });
+    return () => { active = false; };
+  }, [initialDemo, isDemoMode, loading, accountId, pendingProject, pendingAlreadyImported]);
+
+  const recoverExpiredPendingProject = useEffectEvent((expired: AccountPendingProject) => {
+    if (pendingProject?.draftId !== expired.draftId || pendingProject.serverDraftId !== expired.serverDraftId) return;
+    const recovered = readAccountPendingProject(accountId);
+    recoveredPendingProject.current = recovered;
+    setPendingProject(recovered);
+  });
+
+  useEffect(() => {
+    if (initialDemo || isDemoMode || pendingResolveLoading || !pendingProject || pendingProject.accountId !== accountId) return;
+    const generation = pendingResolutionGeneration.current;
     const timer = setTimeout(() => {
-      setPendingProject((current) => current?.draftId === pendingProject.draftId ? null : current);
+      if (!mountedSession.current || activeAccount.current !== accountId || sessionToken !== readLocalStorage("token") ||
+        generation !== pendingResolutionGeneration.current) return;
+      recoverExpiredPendingProject(pendingProject);
     }, Math.max(0, pendingProject.expiresAt - Date.now()));
     return () => clearTimeout(timer);
-  }, [initialDemo, isDemoMode, pendingProject, accountId]);
+  }, [initialDemo, isDemoMode, pendingResolveLoading, pendingProject, accountId, sessionToken]);
 
-  const handleClearPendingProject = () => {
+  const handleClearPendingProject = async () => {
     if (initialDemo || isDemoMode || !accountId || !pendingProjectUrl || !pendingProject) return;
-    clearPendingProjectIfMatches(pendingProject.url, accountId, pendingProject.draftId);
-    setPendingProject(readAccountPendingProject(accountId));
+    const generation = ++pendingResolutionGeneration.current;
+    const isCurrent = () => mountedSession.current && activeAccount.current === accountId &&
+      sessionToken === readLocalStorage("token") && generation === pendingResolutionGeneration.current;
+    setPendingResolveLoading(true);
+    try {
+      const { cleared } = await resolvePendingProject(pendingProject, accountId);
+      if (!isCurrent()) return;
+      setPendingProject(readAccountPendingProject(accountId));
+      if (!cleared) showToast(t("pendingProject.clearFailed"), "error");
+    } catch {
+      if (isCurrent()) showToast(t("pendingProject.clearFailed"), "error");
+    } finally {
+      if (isCurrent()) setPendingResolveLoading(false);
+    }
   };
 
   const handleNavigateAuth = () => {
@@ -386,6 +440,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
       setIsProfileModalOpen(false);
       setIsMobileSidebarOpen(false);
       setPendingProject(null);
+      setPendingResolveLoading(false);
       closeConfirm();
       if (initialDemo) {
         await handleTryDemo();
@@ -393,7 +448,11 @@ export const Dashboard: React.FC<DashboardProps> = ({
         return;
       }
 
-      if (isAuthenticated) setPendingProject(readAccountPendingProject(accountId));
+      if (isAuthenticated) {
+        const recovered = readAccountPendingProject(accountId);
+        recoveredPendingProject.current = recovered;
+        setPendingProject(recovered);
+      }
 
       try {
         const list = await analyticsService.getUserProjects();
@@ -507,7 +566,16 @@ export const Dashboard: React.FC<DashboardProps> = ({
       const newProj = await analyticsService.importCase(url, customTags);
       if (!isCurrent()) return;
       if (!initialDemo && accountId) {
-        if (pendingAtStart) clearPendingProjectIfMatches(url, accountId, pendingAtStart.draftId);
+        if (pendingAtStart && normalizeBehanceProjectUrl(url) === pendingAtStart.url) {
+          try {
+            const { cleared } = await resolvePendingProject(pendingAtStart, accountId);
+            if (!isCurrent()) return;
+            if (!cleared) showToast(t("pendingProject.clearFailed"), "error");
+          } catch {
+            if (!isCurrent()) return;
+            showToast(t("pendingProject.clearFailed"), "error");
+          }
+        }
         setPendingProject(readAccountPendingProject(accountId));
       }
       setProjects((prev) => [newProj, ...prev.filter(project => project.id !== newProj.id)]);
@@ -891,8 +959,8 @@ export const Dashboard: React.FC<DashboardProps> = ({
               <p className="break-all font-mono">{pendingProjectUrl}</p>
               <p className="opacity-70">{t("pendingProject.offerDescription")}</p>
               <div className="flex flex-wrap gap-4">
-                <button type="button" disabled={actionLoading} onClick={handleAddNewProjectClick} className="font-bold text-behance-blue underline underline-offset-4 disabled:opacity-50">{t("pendingProject.add")}</button>
-                <button type="button" disabled={actionLoading} onClick={handleClearPendingProject} className="text-behance-blue underline underline-offset-4 disabled:opacity-50">{t("pendingProject.clear")}</button>
+                <button type="button" disabled={actionLoading || pendingResolveLoading} onClick={handleAddNewProjectClick} className="font-bold text-behance-blue underline underline-offset-4 disabled:opacity-50">{t("pendingProject.add")}</button>
+                <button type="button" disabled={actionLoading || pendingResolveLoading} onClick={handleClearPendingProject} className="text-behance-blue underline underline-offset-4 disabled:opacity-50">{t("pendingProject.clear")}</button>
               </div>
             </section>
           )}
@@ -900,7 +968,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
             <AddProjectView
               key={accountId || "guest"}
               hasCustomTags={planLimits.hasCustomTags}
-              actionLoading={actionLoading}
+              actionLoading={actionLoading || pendingResolveLoading}
               onImport={handleImport}
               onTryDemo={handleTryDemo}
               onOpenMobileMenu={() => setIsMobileSidebarOpen(true)}
@@ -913,7 +981,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
               key={accountId || "guest"}
               onAddProject={handleImport}
               onLoadDemo={handleTryDemo}
-              isAdding={actionLoading}
+              isAdding={actionLoading || pendingResolveLoading}
               initialUrl={pendingProjectUrl || undefined}
               onClearPendingProject={pendingProjectUrl ? handleClearPendingProject : undefined}
             />
@@ -922,7 +990,22 @@ export const Dashboard: React.FC<DashboardProps> = ({
             projectData && (
               <div className="max-w-7xl mx-auto space-y-6 md:space-y-8 animate-in fade-in duration-300">
                 {isDemoMode && (
-                  <section className="p-4 rounded-2xl border border-behance-blue/20 bg-behance-blue/5 text-xs leading-relaxed">
+                  <>
+                  <DemoProjectLinkForm onAccountContinue={() => {
+                    if (initialDemo) return;
+                    setPendingProject(readAccountPendingProject(accountId));
+                    if (projects.length) {
+                      void handleProjectSelect(projects[0].id);
+                    } else {
+                      invalidateActions();
+                      setIsDemoMode(false);
+                      setIsAddingNew(true);
+                      setSelectedProjectId(null);
+                      setProjectData(null);
+                    }
+                  }} />
+                  <section aria-labelledby="demo-sample-title" className="p-4 rounded-2xl border border-behance-blue/20 bg-behance-blue/5 text-xs leading-relaxed">
+                    <h2 id="demo-sample-title" className="mb-2 font-bold">{t("dashboard.demo.sampleTitle")}</h2>
                     <p>{t("dashboard.demo.sampleNotice")}</p>
                     <details className="mt-2">
                       <summary className="cursor-pointer font-bold">{t("common.rankMethod.title")}</summary>
@@ -934,6 +1017,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                       </ul>
                     </details>
                   </section>
+                  </>
                 )}
                 {/* 1. PROJECT HEADER */}
                 <DashboardHeader

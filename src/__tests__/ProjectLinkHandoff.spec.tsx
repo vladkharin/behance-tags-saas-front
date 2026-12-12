@@ -7,7 +7,7 @@ import { MainApp } from "../App";
 import api from "../api/axios";
 import { AuthProvider } from "../context/AuthContext";
 import type { AuthContextType } from "../context/AuthContextInstance";
-import type { UserProfile } from "../types/auth.types";
+import type { ServerPendingProject, UserProfile } from "../types/auth.types";
 import { ThemeProvider } from "../context/ThemeContext";
 import { ToastProvider } from "../context/ToastContext";
 import { useAuth } from "../hooks/useAuth";
@@ -15,7 +15,7 @@ import { ConfirmModal } from "../components/ui/ConfirmModal";
 import { ToastContainer } from "../components/ui/ToastContainer";
 import { AddProjectView } from "../components/dashboard/AddProjectView";
 import { EmptyProjectsView } from "../components/dashboard/EmptyProjectsView";
-import { bindPendingProject, clearPendingProject, readPendingProject, savePendingProject } from "../services/pendingProject";
+import { bindPendingProject, clearPendingProject, clearObservedPendingProjects, readAccountPendingProject, readPendingProject, savePendingProject } from "../services/pendingProject";
 import type { BehanceProject } from "../types/analytics.types";
 import { i18n } from "../test/setup";
 
@@ -35,6 +35,9 @@ let failLogin: boolean;
 let pendingAuth: Promise<typeof authResponse> | null;
 let pendingImport: Promise<BehanceProject> | null;
 let pendingProfile: Promise<UserProfile> | null;
+let serverPending: ServerPendingProject | null;
+let failClear: boolean;
+let pendingClear: Promise<{ cleared: boolean }> | null;
 let adapter: ReturnType<typeof vi.fn<AxiosAdapter>>;
 
 function makeProject(url = projectUrl): BehanceProject {
@@ -106,6 +109,7 @@ beforeEach(async () => {
   localStorage.clear();
   sessionStorage.clear();
   clearPendingProject();
+  clearObservedPendingProjects();
   localStorage.setItem("onboarding_complete", "true");
   projects = [];
   plan = "FREE";
@@ -114,6 +118,9 @@ beforeEach(async () => {
   pendingAuth = null;
   pendingImport = null;
   pendingProfile = null;
+  serverPending = null;
+  failClear = false;
+  pendingClear = null;
   vi.spyOn(window, "scrollTo").mockImplementation(() => undefined);
   await i18n.changeLanguage("ru");
   adapter = vi.fn<AxiosAdapter>(async (config) => {
@@ -130,7 +137,14 @@ beforeEach(async () => {
     }
     if (config.url === "/auth/me") {
       const id = config.headers.Authorization === "Bearer fixture-session-b" ? accountB : accountA;
-      return response(config, pendingProfile ? await pendingProfile : { id, email: "fixture@example.test", plan, isAdmin: false, isEmailVerified: true, tagBalance: 90 });
+      return response(config, pendingProfile ? await pendingProfile : { id, email: "fixture@example.test", plan, isAdmin: false, isEmailVerified: true, tagBalance: 90, pendingProject: id === accountA ? serverPending : null });
+    }
+    if (config.url === "/auth/pending-project") {
+      if (failClear) return rejectHttp(config, 500, "Fixture clear failure");
+      if (pendingClear) return response(config, await pendingClear);
+      const cleared = serverPending?.draftId === data.draftId;
+      if (cleared) serverPending = null;
+      return response(config, { cleared });
     }
     if (config.url === "/scraper/projects") return response(config, projects);
     if (config.url === "/scraper/import-case") {
@@ -148,6 +162,7 @@ afterEach(async () => {
   cleanup();
   api.defaults.adapter = originalAdapter;
   clearPendingProject();
+  clearObservedPendingProjects();
   vi.restoreAllMocks();
   await i18n.changeLanguage("ru");
 });
@@ -156,12 +171,17 @@ describe("A project link through real authentication components", () => {
   it.each([
     "/guides/kak-pravilno-podbirat-tegi-na-behance",
     "/guides/statistika-behance-i-pozicii-po-tegam",
-  ])("carries a guide submission through registration and email verification without importing automatically: %s", async (path) => {
+    "/demo",
+  ])("carries a public form submission through registration and email verification without importing automatically: %s", async (path) => {
     view(path);
-    const formInput = screen.getByLabelText(i18n.t("landing.projectLink.label"));
+    const formInput = await screen.findByLabelText(i18n.t("landing.projectLink.label"));
     fireEvent.change(formInput, { target: { value: `${projectUrl}?private=never-send#secret` } });
     fireEvent.submit(formInput.closest("form")!);
     expect(readPendingProject()).toMatchObject({ url: projectUrl, accountId: null });
+    if (path === "/demo") {
+      await waitFor(() => expect(callsTo("/events/cta")).toHaveLength(1));
+      expect(JSON.parse(callsTo("/events/cta")[0][0].data).cta).toBe("demo_project_submit");
+    }
     expect(screen.getByText(projectUrl)).toBeInTheDocument();
     expect(callsTo("/auth/register")).toHaveLength(0);
     enterCredentials();
@@ -175,7 +195,8 @@ describe("A project link through real authentication components", () => {
     await screen.findByDisplayValue(projectUrl);
     expect(readPendingProject()).toMatchObject({ url: projectUrl, accountId: accountA });
     expect(callsTo("/scraper/import-case")).toHaveLength(0);
-    const beforeImport = adapter.mock.calls.map(([config]) => ({ url: config.url, data: config.data }));
+    expect(JSON.parse(callsTo("/auth/register")[0][0].data).pendingProject).toEqual({ url: projectUrl });
+    const beforeImport = adapter.mock.calls.filter(([config]) => config.url !== "/auth/register").map(([config]) => ({ url: config.url, data: config.data }));
     expect(JSON.stringify(beforeImport)).not.toMatch(/123456789|Private-Case|private=|never-send|secret/);
     fireEvent.click(screen.getByRole("button", { name: i18n.t("modals.addProject.submitBtn") }));
     await waitFor(() => expect(callsTo("/scraper/import-case")).toHaveLength(1));
@@ -185,12 +206,14 @@ describe("A project link through real authentication components", () => {
   it.each([
     "/guides/kak-pravilno-podbirat-tegi-na-behance",
     "/guides/statistika-behance-i-pozicii-po-tegam",
-  ])("takes a signed-in guide reader to the existing review and plan-limit flow: %s", async (path) => {
+    "/demo",
+  ])("takes a signed-in public reader to the existing review and plan-limit flow: %s", async (path) => {
     projects = [makeProject(otherUrl)];
     seedAccount();
     view(path);
     await waitFor(() => expect(callsTo("/auth/me")).toHaveLength(1));
     const input = screen.getByLabelText(i18n.t("landing.projectLink.label"));
+    await waitFor(() => expect(input).not.toBeDisabled());
     fireEvent.change(input, { target: { value: projectUrl } });
     fireEvent.submit(input.closest("form")!);
     await screen.findByRole("region", { name: i18n.t("pendingProject.offerTitle") });
@@ -235,7 +258,7 @@ describe("A project link through real authentication components", () => {
     expect(input).toHaveAttribute("id", "new-project-url");
     expect(readPendingProject()?.accountId).toBe(accountA);
     expect(callsTo("/scraper/import-case")).toHaveLength(0);
-    expect(callsTo("/auth/register")[0][0].data).not.toContain("behance.net");
+    expect(JSON.parse(callsTo("/auth/register")[0][0].data).pendingProject).toEqual({ url: projectUrl });
     expect(callsTo("/auth/verify-code")[1][0].data).not.toContain("behance.net");
     failImport = true;
     fireEvent.click(screen.getByRole("button", { name: i18n.t("modals.addProject.submitBtn") }));
@@ -415,6 +438,157 @@ describe("A project link through real authentication components", () => {
 });
 
 describe("Safe cabinet handoff", () => {
+  const serverDraftId = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
+  function serverDraft(url = projectUrl): ServerPendingProject {
+    return { url, draftId: serverDraftId, expiresAt: new Date(Date.now() + 60_000).toISOString() };
+  }
+
+  it("keeps the existing guest demo banner on its registration placement", async () => {
+    view("/demo");
+    await screen.findByRole("heading", { name: i18n.t("dashboard.demo.sampleTitle") });
+    fireEvent.click(screen.getAllByRole("button", { name: new RegExp(i18n.t("landing.nav.startFree")) })[0]);
+    await screen.findByRole("button", { name: "Зарегистрироваться" });
+    expect(callsTo("/events/cta")).toHaveLength(1);
+    expect(JSON.parse(callsTo("/events/cta")[0][0].data).cta).toBe("demo_register");
+    expect(callsTo("/scraper/import-case")).toHaveLength(0);
+    expect(readPendingProject()).toBeNull();
+  });
+
+  it("recovers a verified owner's server link in a fresh document without importing it", async () => {
+    serverPending = serverDraft();
+    seedAccount();
+    view();
+    await screen.findByDisplayValue(projectUrl);
+    expect(readPendingProject()).toBeNull();
+    expect(readAccountPendingProject(accountA)).toMatchObject({ url: projectUrl, serverDraftId });
+    expect(callsTo("/scraper/import-case")).toHaveLength(0);
+    expect(callsTo("/auth/pending-project")).toHaveLength(0);
+  });
+
+  it("falls back to the server link after local expiry and keeps its original server deadline", async () => {
+    const now = Date.now();
+    const ttl = 24 * 60 * 60 * 1000;
+    vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout"] });
+    try {
+      vi.setSystemTime(now - ttl + 1_000);
+      savePendingProject(projectUrl);
+      bindPendingProject(accountA);
+      vi.setSystemTime(now);
+      const serverExpiresAt = now + 5_000;
+      serverPending = { ...serverDraft(otherUrl), expiresAt: new Date(serverExpiresAt).toISOString() };
+      seedAccount();
+      await act(async () => { view(); });
+      expect(screen.getByDisplayValue(projectUrl)).toBeInTheDocument();
+      expect(readAccountPendingProject(accountA)).toMatchObject({ url: projectUrl, expiresAt: now + 1_000 });
+
+      await act(async () => { await vi.advanceTimersByTimeAsync(1_000); });
+      expect(readPendingProject()).toBeNull();
+      expect(screen.getByDisplayValue(otherUrl)).toBeInTheDocument();
+      expect(readAccountPendingProject(accountA)).toMatchObject({ url: otherUrl, serverDraftId, expiresAt: serverExpiresAt });
+      expect(callsTo("/auth/me")).toHaveLength(1);
+      expect(callsTo("/scraper/import-case")).toHaveLength(0);
+      expect(callsTo("/auth/pending-project")).toHaveLength(0);
+
+      await act(async () => { await vi.advanceTimersByTimeAsync(4_000); });
+      expect(readAccountPendingProject(accountA)).toBeNull();
+      expect(screen.queryByDisplayValue(otherUrl)).not.toBeInTheDocument();
+      expect(callsTo("/auth/me")).toHaveLength(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("removes a recovered server link only through its owner and generation", async () => {
+    serverPending = serverDraft();
+    seedAccount();
+    view();
+    await screen.findByDisplayValue(projectUrl);
+    fireEvent.click(screen.getByRole("button", { name: i18n.t("pendingProject.clear") }));
+    await waitFor(() => expect(readAccountPendingProject(accountA)).toBeNull());
+    expect(callsTo("/auth/pending-project")).toHaveLength(1);
+    const config = callsTo("/auth/pending-project")[0][0];
+    expect(config.method).toBe("delete");
+    expect(JSON.parse(config.data)).toEqual({ draftId: serverDraftId });
+    expect(config.data).not.toMatch(/behance|userId/);
+    expect(callsTo("/scraper/import-case")).toHaveLength(0);
+  });
+
+  it("keeps explicit local intent and reports a failed server removal", async () => {
+    serverPending = serverDraft(otherUrl);
+    savePendingProject(projectUrl);
+    bindPendingProject(accountA);
+    seedAccount();
+    failClear = true;
+    view();
+    await screen.findByDisplayValue(projectUrl);
+    fireEvent.click(screen.getByRole("button", { name: i18n.t("pendingProject.clear") }));
+    await screen.findByText(i18n.t("pendingProject.clearFailed"));
+    expect(readAccountPendingProject(accountA)).toMatchObject({ url: projectUrl, serverDraftId });
+    expect(screen.getByDisplayValue(projectUrl)).toBeInTheDocument();
+    expect(callsTo("/scraper/import-case")).toHaveLength(0);
+  });
+
+  it("clears the observed older server link when the explicit local link is imported", async () => {
+    serverPending = serverDraft(otherUrl);
+    savePendingProject(projectUrl);
+    bindPendingProject(accountA);
+    seedAccount();
+    view();
+    await screen.findByDisplayValue(projectUrl);
+    expect(callsTo("/scraper/import-case")).toHaveLength(0);
+    fireEvent.click(screen.getByRole("button", { name: i18n.t("modals.addProject.submitBtn") }));
+    await waitFor(() => expect(readAccountPendingProject(accountA)).toBeNull());
+    expect(callsTo("/scraper/import-case")).toHaveLength(1);
+    expect(JSON.parse(callsTo("/auth/pending-project")[0][0].data)).toEqual({ draftId: serverDraftId });
+  });
+
+  it("quietly resolves a recovered link that is already imported without offering it again", async () => {
+    serverPending = serverDraft();
+    projects = [makeProject()];
+    seedAccount();
+    view();
+    await screen.findByRole("heading", { name: "Fixture project", level: 1 });
+    await waitFor(() => expect(readAccountPendingProject(accountA)).toBeNull());
+    expect(screen.queryByRole("region", { name: i18n.t("pendingProject.offerTitle") })).not.toBeInTheDocument();
+    expect(callsTo("/auth/pending-project")).toHaveLength(1);
+    expect(callsTo("/scraper/import-case")).toHaveLength(0);
+  });
+
+  it("preserves a replacement draft when a previous server removal finishes later", async () => {
+    serverPending = serverDraft();
+    seedAccount();
+    const waiting = deferred<{ cleared: boolean }>();
+    pendingClear = waiting.promise;
+    view();
+    await screen.findByDisplayValue(projectUrl);
+    fireEvent.click(screen.getByRole("button", { name: i18n.t("pendingProject.clear") }));
+    await waitFor(() => expect(callsTo("/auth/pending-project")).toHaveLength(1));
+    savePendingProject(otherUrl);
+    bindPendingProject(accountA);
+    const replacement = readPendingProject();
+    await act(async () => waiting.resolve({ cleared: true }));
+    expect(readPendingProject()).toEqual(replacement);
+    expect(readAccountPendingProject(accountA)?.url).toBe(otherUrl);
+  });
+
+  it("preserves the next account's draft when the previous owner's removal finishes", async () => {
+    serverPending = serverDraft();
+    seedAccount();
+    const waiting = deferred<{ cleared: boolean }>();
+    pendingClear = waiting.promise;
+    view();
+    await screen.findByDisplayValue(projectUrl);
+    fireEvent.click(screen.getByRole("button", { name: i18n.t("pendingProject.clear") }));
+    await waitFor(() => expect(callsTo("/auth/pending-project")).toHaveLength(1));
+    await switchAccount(accountB);
+    savePendingProject(otherUrl);
+    bindPendingProject(accountB);
+    const replacement = readPendingProject();
+    await act(async () => waiting.resolve({ cleared: true }));
+    expect(readPendingProject()).toEqual(replacement);
+    expect(localStorage.getItem("token")).toBe("fixture-session-b");
+  });
+
   it("offers the link beside existing projects and enforces the current plan's project limit", async () => {
     projects = [makeProject(otherUrl)];
     savePendingProject(projectUrl);
@@ -489,5 +663,18 @@ describe("Safe cabinet handoff", () => {
     expect(input).toHaveValue(otherUrl);
     fireEvent.submit(input.closest("form")!);
     expect(add).toHaveBeenCalledWith(otherUrl, ...(kind === "add" ? [undefined] : []));
+  });
+
+  it.each(["add", "empty"] as const)("prefills a late recovered link only while the %s form has no user edits", (kind) => {
+    const form = (initialUrl: string) => kind === "add"
+      ? <AddProjectView hasCustomTags={false} actionLoading={false} onImport={vi.fn()} onTryDemo={vi.fn()} onOpenMobileMenu={vi.fn()} initialUrl={initialUrl} />
+      : <EmptyProjectsView onAddProject={vi.fn()} onLoadDemo={vi.fn()} initialUrl={initialUrl} />;
+    const element = (initialUrl: string) => <ThemeProvider><ToastProvider>{form(initialUrl)}</ToastProvider></ThemeProvider>;
+    const rendered = render(element(""));
+    rendered.rerender(element(projectUrl));
+    const input = screen.getByDisplayValue(projectUrl);
+    fireEvent.change(input, { target: { value: otherUrl } });
+    rendered.rerender(element(""));
+    expect(input).toHaveValue(otherUrl);
   });
 });

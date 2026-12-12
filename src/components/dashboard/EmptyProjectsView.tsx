@@ -21,7 +21,8 @@ export const EmptyProjectsView: React.FC<EmptyProjectsViewProps> = ({
   const { t } = useTranslation();
   const { theme } = useTheme();
   const isDark = theme === "dark";
-  const [urlInput, setUrlInput] = useState(() => initialUrl);
+  const [editedUrl, setUrlInput] = useState<string | null>(null);
+  const urlInput = editedUrl ?? initialUrl;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -87,7 +88,6 @@ export const EmptyProjectsView: React.FC<EmptyProjectsViewProps> = ({
               <p className="opacity-70">{t("pendingProject.prefilled")}</p>
               <button type="button" disabled={isAdding} onClick={() => {
                 onClearPendingProject();
-                if (urlInput === initialUrl) setUrlInput("");
               }} className="text-behance-blue underline underline-offset-4 disabled:opacity-50">
                 {t("pendingProject.clear")}
               </button>
