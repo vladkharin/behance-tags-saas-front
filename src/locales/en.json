@@ -22,7 +22,7 @@
     "offerTitle": "Your link is ready to add",
     "offerDescription": "Open the form to review the link and add your project. Your plan limits apply.",
     "add": "Add this project",
-    "prefilled": "This link came from the homepage. Review it before adding the project.",
+    "prefilled": "This link came from the previous step. Review it before adding the project.",
     "notice": "Your link is saved for the next step.",
     "notPersisted": "Your link is saved only until the page is refreshed. Do not refresh the page until you finish signing in.",
     "cancel": "Cancel"
@@ -811,6 +811,17 @@
     "shareBtn": "🔗 Share",
     "copiedToast": "Article link copied to clipboard!",
     "tocTitle": "📑 Table of Contents:",
+    "projectLink": {
+      "tagsTitle": "Check your project's tag rankings",
+      "tagsDescription": "Start with a public project link. The list from the helper above is not transferred automatically: review your project in the dashboard before adding it.",
+      "statsTitle": "From project statistics to search positions",
+      "statsDescription": "Views and search positions measure different things. Add your public project to check its tag rankings within the first 100 Behance results.",
+      "guestHint": "Next, register or sign in and verify your email if needed. Your link will appear in the dashboard. A check starts only after you choose Add project; plan limits apply.",
+      "accountHint": "Your link will open in your dashboard for review and adding. No scan starts here; your plan limits apply.",
+      "accountLoading": "Wait for your account to load, then continue to the dashboard.",
+      "guestButton": "Continue with this project",
+      "accountButton": "Review the link in my dashboard"
+    },
     "checkCaseBadge": "Check your project visibility",
     "checkCaseTitle": "Can people find your project by its tags?",
     "checkCaseDesc": "Register, add your Behance project URL and check its tag rankings within the top 100. Preview the report in the demo.",

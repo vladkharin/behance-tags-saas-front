@@ -380,6 +380,25 @@ describe("First-touch 30-day browser attribution", () => {
 });
 
 describe("CTA observations without replacing acquisition", () => {
+  it.each([
+    ["/guides/kak-pravilno-podbirat-tegi-na-behance", "guide_tags_project_submit"],
+    ["/guides/statistika-behance-i-pozicii-po-tegam", "guide_stats_project_submit"],
+  ] as const)("records the fixed valid form placement only on its exact guide: %s", async (path, cta) => {
+    const service = await documentAt(`${path}?private=never-send`, "https://www.google.com/search?q=never-send-query");
+    const before = service.acquisition();
+    await service.recordCtaClick("/guides/other", cta);
+    await service.recordCtaClick(`${path}/`, cta);
+    await service.recordCtaClick(`${path}?private=never-send`, cta);
+    await service.recordCtaClick(path, cta === "guide_tags_project_submit" ? "guide_stats_project_submit" : "guide_tags_project_submit");
+    expect(post).not.toHaveBeenCalled();
+    await service.recordCtaClick(path, cta);
+    await service.recordCtaClick(path, cta);
+    expect(post).toHaveBeenCalledExactlyOnceWith("/events/cta", {
+      visitorId: before.visitorId, path, cta, source: "google", landingPath: path, internal: false,
+    });
+    expect(service.acquisition()).toEqual(before);
+    expect(JSON.stringify(post.mock.calls)).not.toMatch(/private|never-send|behance\.net/);
+  });
   it("keeps the first landing/source and records clicks separately from visits", async () => {
     const service = await documentAt(
       "/guides/test?utm_source=private-campaign",

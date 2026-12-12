@@ -7,6 +7,7 @@ import { getSitemapEntries } from "../seo/metadata";
 import { getLegacyGuideRedirect, LEGACY_GUIDE_REDIRECTS } from "../seo/legacyGuides";
 import { GuideDetailPage } from "../pages/GuideDetailPage";
 import { ThemeProvider } from "../context/ThemeContext";
+import { AuthProvider } from "../context/AuthContext";
 import { ToastProvider } from "../context/ToastContext";
 import { i18n } from "../test/setup";
 
@@ -23,11 +24,13 @@ async function renderedGuide(slug: string, language: string) {
     <I18nextProvider i18n={i18n}>
       <MemoryRouter initialEntries={[`/guides/${slug}`]}>
         <ThemeProvider>
+          <AuthProvider>
           <ToastProvider>
             <Routes>
               <Route path="/guides/:slug" element={<GuideDetailPage />} />
             </Routes>
           </ToastProvider>
+          </AuthProvider>
         </ThemeProvider>
       </MemoryRouter>
     </I18nextProvider>,

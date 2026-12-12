@@ -22,7 +22,20 @@ describe("CTA reporting boundaries", () => {
     expect(within(row).getByText("12")).toBeInTheDocument();
     expect(within(row).getByText("4")).toBeInTheDocument();
     expect(within(row).getByText("2")).toBeInTheDocument();
+    expect(within(row).getAllByText("—")).toHaveLength(6);
     expect(screen.getByText(/строки нельзя складывать/)).toBeInTheDocument();
     expect(screen.getByText(/а не A\/B-тест/)).toBeInTheDocument();
+  });
+
+  it("shows the distinct guide submissions and post-scan payment/return stages without treating them as page visits", () => {
+    render(<CtaInteractions report={{
+      model: "unique-browser-cta", trackingSince: "2026-12-12T10:00:00Z",
+      rows: [{ cta: "guide_tags_project_submit", path: "/guides/kak-pravilno-podbirat-tegi-na-behance", visitors: 15, registered: 12, verified: 11, projectAdded: 10, firstScan: 9, reportViewed: 8, returnedToReport: 7, paid: 6, paidAfterFirstScan: 5 }],
+    }} />);
+    const row = screen.getByRole("row", { name: /Гайд о тегах → ссылка на проект/ });
+    expect(within(row).getAllByRole("cell").map(cell => cell.textContent)).toEqual(["15", "12", "11", "10", "9", "8", "7", "6", "5"]);
+    expect(screen.getByRole("columnheader", { name: "Оплатили после первого скана" })).toBeInTheDocument();
+    expect(screen.getByText(/только отправка допустимой ссылки/)).toBeInTheDocument();
+    expect(screen.getByText(/поздний день по UTC/)).toBeInTheDocument();
   });
 });
