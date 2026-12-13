@@ -9,6 +9,11 @@ const base = "https://beranked.domcraft.digital";
 const dsgnersQuery = "?utm_source=dsgners&utm_medium=article&utm_campaign=behance-stats-20261210";
 const diaryQuery = "?utm_source=dsgners&utm_medium=article&utm_campaign=behance-search-diary-20261212";
 const controlSearchQuery = "?utm_source=dsgners&utm_medium=article&utm_campaign=behance-control-search-20261213";
+const postingMarkers = [
+  { source: "dsgners-case-presentation", campaign: "beranked-case-presentation-202612", path: "/demo" },
+  { source: "dsgners-uiux-query-selection", campaign: "beranked-uiux-query-selection-202612", path: "/tags/ui-ux-design" },
+] as const;
+const postingQuery = (campaign: string) => `?utm_source=dsgners&utm_medium=article&utm_campaign=${campaign}`;
 const statsGuidePath = "/guides/statistika-behance-i-pozicii-po-tegam";
 const tagGuidePath = "/guides/kak-pravilno-podbirat-tegi-na-behance";
 const behanceQuery = "?utm_source=behance&utm_medium=portfolio&utm_campaign=beranked-uiux-20261210";
@@ -47,6 +52,28 @@ afterEach(() => {
 });
 
 describe("Source classification without service-subdomain inflation", () => {
+  it.each(postingMarkers)("keeps the exact $source publication distinct, with or without a referrer", ({ source, campaign, path }) => {
+    expect(classifyAcquisition(`${base}${path}${postingQuery(campaign)}`, "")).toBe(source);
+    expect(classifyAcquisition(`${base}${path}?utm_campaign=${campaign}&utm_medium=article&utm_source=dsgners`, "https://www.google.com/")).toBe(source);
+    expect(classifyAcquisition(`${base}${path}`, "https://dsgners.ru/fixture")).toBe("referral");
+  });
+  it.each(postingMarkers)("does not classify partial, decorated, wrong-case or duplicated $source markers as that publication", ({ campaign, path }) => {
+    const query = postingQuery(campaign);
+    for (const candidate of [
+      "?utm_source=dsgners&utm_medium=article",
+      `?utm_source=dsgners&utm_campaign=${campaign}`,
+      `?utm_medium=article&utm_campaign=${campaign}`,
+      query.replace("utm_source=dsgners", "utm_source=Dsgners"),
+      query.replace("utm_medium=article", "utm_medium=Article"),
+      query.replace("utm_medium=article", "utm_medium=portfolio"),
+      query.replace(campaign, campaign.toUpperCase()),
+      query.replace(campaign, `prefix-${campaign}`),
+      query.replace(campaign, `${campaign}-suffix`),
+      `${query}&utm_source=dsgners`,
+      `${query}&utm_medium=article`,
+      `${query}&utm_campaign=${campaign}`,
+    ]) expect(classifyAcquisition(`${base}${path}${candidate}`, "https://www.google.com/")).toBe("campaign");
+  });
   it("recognizes only the fixed Dprofile case marker, including with a missing referrer", () => {
     expect(classifyAcquisition(`${base}/demo${dprofileQuery}`, "")).toBe("dprofile");
     expect(classifyAcquisition(`${base}/demo?utm_campaign=beranked-uiux-20261211&utm_medium=portfolio&utm_source=dprofile`, "https://www.google.com/")).toBe("dprofile");
@@ -179,6 +206,58 @@ describe("Source classification without service-subdomain inflation", () => {
 });
 
 describe("First-touch 30-day browser attribution", () => {
+  it.each(postingMarkers)("persists $source through documents, visit, CTA, helper and signup without raw UTM", async ({ source, campaign, path }) => {
+    const entry = await documentAt(`${path}${postingQuery(campaign)}&private=never-save-post#private-fragment`);
+    await entry.recordVisit(path);
+    const first = entry.acquisition();
+    const demo = await documentAt("/demo");
+    await demo.recordCtaClick("/demo", "demo_register");
+    const helper = await documentAt(tagGuidePath);
+    await helper.recordTagHelperAction(tagGuidePath, "prepare");
+    const signup = await documentAt("/auth?mode=register");
+    expect(signup.acquisition()).toEqual(first);
+    expect(first).toMatchObject({ acquisitionSource: source, acquisitionLandingPath: path });
+    const { authService } = await import("../api/auth.service");
+    await authService.register({ email: "fixture@example.test", password: "fixture-password" });
+    for (const endpoint of ["/events/visit", "/events/cta", "/events/tag-helper"]) {
+      expect(post).toHaveBeenCalledWith(endpoint, expect.objectContaining({ source, landingPath: path, visitorId: first.visitorId, internal: false }));
+    }
+    expect(post).toHaveBeenLastCalledWith("/auth/register", expect.objectContaining({ acquisitionSource: source, acquisitionLandingPath: path, visitorId: first.visitorId }));
+    const telemetry = JSON.stringify(post.mock.calls.filter(([url]) => url !== "/auth/register"));
+    const stored = localStorage.getItem("beranked:acquisition:v2")!;
+    for (const value of [telemetry, stored]) {
+      expect(value).not.toContain(campaign);
+      expect(value).not.toMatch(/utm_|never-save-post|private-fragment|fixture-password|fixture@example/);
+    }
+  });
+  it.each(postingMarkers)("preserves the original 30-day first touch before a later $source visit", async ({ source, campaign, path }) => {
+    vi.useFakeTimers();
+    const capturedAt = Date.now();
+    const first = (await documentAt("/", "https://www.google.com/")).acquisition();
+    vi.setSystemTime(capturedAt + 29 * 86400000);
+    const later = await documentAt(`${path}${postingQuery(campaign)}`);
+    await later.recordVisit(path);
+    expect(later.acquisition()).toEqual(first);
+    expect(post).toHaveBeenLastCalledWith("/events/visit", expect.objectContaining({ source: "google", visitorId: first.visitorId, landingPath: "/" }));
+    vi.setSystemTime(capturedAt + 30 * 86400000);
+    const expired = (await documentAt(`${path}${postingQuery(campaign)}`)).acquisition();
+    expect(expired.visitorId).not.toBe(first.visitorId);
+    expect(expired).toMatchObject({ acquisitionSource: source, acquisitionLandingPath: path });
+  });
+  it.each(postingMarkers)("keeps documented QA exclusion sticky for $source without replacing its source", async ({ source, campaign, path }) => {
+    localStorage.setItem("token", "fixture-session");
+    const entry = await documentAt(`${path}${postingQuery(campaign)}&beranked_qa=1`);
+    await entry.recordVisit(path);
+    const first = entry.acquisition();
+    const demo = await documentAt("/demo");
+    await demo.recordCtaClick("/demo", "demo_register");
+    const helper = await documentAt(tagGuidePath);
+    await helper.recordTagHelperAction(tagGuidePath, "copy");
+    expect(first).toMatchObject({ acquisitionSource: source, acquisitionLandingPath: path, analyticsInternal: true });
+    expect(helper.acquisition()).toEqual(first);
+    expect(post).toHaveBeenCalledTimes(3);
+    for (const [, body] of post.mock.calls) expect(body).toMatchObject({ source, internal: true, visitorId: first.visitorId });
+  });
   it("carries the control-search guide source into registration without retaining raw campaign values", async () => {
     const entry = await documentAt(`${tagGuidePath}${controlSearchQuery}&private=never-save-control#rank-check-journal`);
     await entry.recordVisit(tagGuidePath);

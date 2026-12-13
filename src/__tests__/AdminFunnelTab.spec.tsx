@@ -26,7 +26,7 @@ beforeEach(() => {
   );
 });
 describe("Admin browser exclusions", () => {
-  it.each([["behance", "Behance: UI/UX-кейс BeRanked"], ["dprofile", "Dprofile: UI/UX-кейс BeRanked"]])("recognizes the %s case label in the separate legacy observation slice", async (source, label) => {
+  it.each([["dsgners-case-presentation", "Dsgners: оформление SaaS-кейса"], ["dsgners-uiux-query-selection", "Dsgners: подбор UI/UX-фраз"], ["behance", "Behance: UI/UX-кейс BeRanked"], ["dprofile", "Dprofile: UI/UX-кейс BeRanked"]])("recognizes the %s case label in the separate legacy observation slice", async (source, label) => {
     vi.mocked(api.get).mockImplementation(path => path === "/admin/funnel"
       ? Promise.resolve({ data: { ...oldFunnel, traffic: [{ source, sessions: 2 }] } })
       : Promise.reject(new Error("unavailable")));

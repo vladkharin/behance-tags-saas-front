@@ -198,6 +198,8 @@ export function AdminFunnelTab() {
                           referral: "Другие сайты",
                           campaign: "Кампании",
                           dsgners: "Dsgners: статья о статистике Behance",
+                          "dsgners-case-presentation": "Dsgners: оформление SaaS-кейса",
+                          "dsgners-uiux-query-selection": "Dsgners: подбор UI/UX-фраз",
                           behance: "Behance: UI/UX-кейс BeRanked",
                           dprofile: "Dprofile: UI/UX-кейс BeRanked",
                         } as Record<string, string>

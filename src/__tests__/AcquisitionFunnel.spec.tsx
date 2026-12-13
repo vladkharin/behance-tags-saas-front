@@ -67,7 +67,7 @@ describe("A coherent first-touch funnel", () => {
 
   it.each([
     ["dsgners", "Dsgners: статья о статистике Behance"],
-    ["behance", "Behance: UI/UX-кейс BeRanked"],
+    ["dsgners-case-presentation", "Dsgners: оформление SaaS-кейса"], ["dsgners-uiux-query-selection", "Dsgners: подбор UI/UX-фраз"], ["behance", "Behance: UI/UX-кейс BeRanked"],
     ["dprofile", "Dprofile: UI/UX-кейс BeRanked"],
   ])("identifies the marked %s cohort and keeps conversion counts visible", (source, label) => {
     render(view({ ...report, groups: [{ ...metrics, source, landingPath: "/demo" }] }));
