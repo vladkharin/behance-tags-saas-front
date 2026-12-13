@@ -5,6 +5,8 @@ export type AcquisitionSource =
   | "referral"
   | "campaign"
   | "dsgners"
+  | "dsgners-case-presentation"
+  | "dsgners-uiux-query-selection"
   | "behance"
   | "dprofile";
 export const PUBLIC_ACQUISITION_PATH =
@@ -62,6 +64,16 @@ const DSGNERS_CONTROL_SEARCH = {
   utm_medium: "article",
   utm_campaign: "behance-control-search-20261213",
 };
+const DSGNERS_CASE_PRESENTATION = {
+  utm_source: "dsgners",
+  utm_medium: "article",
+  utm_campaign: "beranked-case-presentation-202612",
+};
+const DSGNERS_UIUX_QUERY_SELECTION = {
+  utm_source: "dsgners",
+  utm_medium: "article",
+  utm_campaign: "beranked-uiux-query-selection-202612",
+};
 const BEHANCE_CASE = {
   utm_source: "behance",
   utm_medium: "portfolio",
@@ -79,7 +91,15 @@ export function classifyAcquisition(
 ): AcquisitionSource {
   try {
     const entry = new URL(entryUrl);
-    for (const [source, marker] of [["dsgners", DSGNERS_ARTICLE], ["dsgners", DSGNERS_SEARCH_DIARY], ["dsgners", DSGNERS_CONTROL_SEARCH], ["behance", BEHANCE_CASE], ["dprofile", DPROFILE_CASE]] as const) {
+    for (const [source, marker] of [
+      ["dsgners", DSGNERS_ARTICLE],
+      ["dsgners", DSGNERS_SEARCH_DIARY],
+      ["dsgners", DSGNERS_CONTROL_SEARCH],
+      ["dsgners-case-presentation", DSGNERS_CASE_PRESENTATION],
+      ["dsgners-uiux-query-selection", DSGNERS_UIUX_QUERY_SELECTION],
+      ["behance", BEHANCE_CASE],
+      ["dprofile", DPROFILE_CASE],
+    ] as const) {
       if (
         Object.entries(marker).every(
           ([key, value]) =>
