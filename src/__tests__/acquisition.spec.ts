@@ -8,7 +8,9 @@ vi.mock("../api/axios", () => ({ default: { post } }));
 const base = "https://beranked.domcraft.digital";
 const dsgnersQuery = "?utm_source=dsgners&utm_medium=article&utm_campaign=behance-stats-20261210";
 const diaryQuery = "?utm_source=dsgners&utm_medium=article&utm_campaign=behance-search-diary-20261212";
+const controlSearchQuery = "?utm_source=dsgners&utm_medium=article&utm_campaign=behance-control-search-20261213";
 const statsGuidePath = "/guides/statistika-behance-i-pozicii-po-tegam";
+const tagGuidePath = "/guides/kak-pravilno-podbirat-tegi-na-behance";
 const behanceQuery = "?utm_source=behance&utm_medium=portfolio&utm_campaign=beranked-uiux-20261210";
 const dprofileQuery = "?utm_source=dprofile&utm_medium=portfolio&utm_campaign=beranked-uiux-20261211";
 async function documentAt(path: string, referrer = "") {
@@ -97,6 +99,19 @@ describe("Source classification without service-subdomain inflation", () => {
     expect(classifyAcquisition(`${base}${statsGuidePath}`, "https://dsgners.ru/fixture")).toBe("referral");
   });
   it.each([
+    `/demo${controlSearchQuery}`,
+    `${tagGuidePath}${controlSearchQuery}#rank-check-journal`,
+  ])("recognizes the published control-search link as Dsgners without a referrer: %s", path => {
+    expect(classifyAcquisition(`${base}${path}`, "")).toBe("dsgners");
+  });
+  it.each([
+    controlSearchQuery.replace("utm_medium=article", "utm_medium=portfolio"),
+    controlSearchQuery.replace("behance-control-search-20261213", "behance-control-search-20261214"),
+    `${controlSearchQuery}&utm_campaign=behance-control-search-20261213`,
+  ])("keeps unrelated or ambiguous control-search markers as generic campaigns: %s", query => {
+    expect(classifyAcquisition(`${base}/demo${query}`, "https://www.google.com/")).toBe("campaign");
+  });
+  it.each([
     "?utm_source=dsgners&utm_campaign=behance-search-diary-20261212",
     diaryQuery.replace("utm_medium=article", "utm_medium=portfolio"),
     diaryQuery.replace("utm_source=dsgners", "utm_source=Dsgners"),
@@ -164,6 +179,27 @@ describe("Source classification without service-subdomain inflation", () => {
 });
 
 describe("First-touch 30-day browser attribution", () => {
+  it("carries the control-search guide source into registration without retaining raw campaign values", async () => {
+    const entry = await documentAt(`${tagGuidePath}${controlSearchQuery}&private=never-save-control#rank-check-journal`);
+    await entry.recordVisit(tagGuidePath);
+    await entry.recordCtaClick(tagGuidePath, "guide_tags_project_submit");
+    const first = entry.acquisition();
+    const signup = await documentAt("/auth?mode=register");
+    expect(signup.acquisition()).toEqual(first);
+    const { authService } = await import("../api/auth.service");
+    await authService.register({ email: "fixture@example.test", password: "fixture-password" });
+    expect(post).toHaveBeenLastCalledWith("/auth/register", expect.objectContaining({ acquisitionSource: "dsgners", acquisitionLandingPath: tagGuidePath, visitorId: first.visitorId }));
+    const telemetry = JSON.stringify(post.mock.calls.filter(([url]) => url !== "/auth/register"));
+    expect(telemetry).not.toMatch(/utm_|behance-control-search|never-save-control|rank-check-journal|fixture-password|fixture@example|gallery\//);
+    expect(localStorage.getItem("beranked:acquisition:v2")).not.toMatch(/utm_|behance-control-search|never-save-control|rank-check-journal/);
+  });
+  it("does not replace an earlier first touch when the control-search article is opened", async () => {
+    const first = (await documentAt("/", "https://www.google.com/")).acquisition();
+    const later = await documentAt(`/demo${controlSearchQuery}`);
+    await later.recordVisit("/demo");
+    expect(later.acquisition()).toEqual(first);
+    expect(post).toHaveBeenLastCalledWith("/events/visit", expect.objectContaining({ source: "google", visitorId: first.visitorId }));
+  });
   it("carries the diary landing and source through guide submission and registration without retaining UTM or project URLs", async () => {
     const entry = await documentAt(`${statsGuidePath}${diaryQuery}&private=never-save-diary`);
     await entry.recordVisit(statsGuidePath);

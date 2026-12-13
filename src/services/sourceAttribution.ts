@@ -57,6 +57,11 @@ const DSGNERS_SEARCH_DIARY = {
   utm_medium: "article",
   utm_campaign: "behance-search-diary-20261212",
 };
+const DSGNERS_CONTROL_SEARCH = {
+  utm_source: "dsgners",
+  utm_medium: "article",
+  utm_campaign: "behance-control-search-20261213",
+};
 const BEHANCE_CASE = {
   utm_source: "behance",
   utm_medium: "portfolio",
@@ -74,7 +79,7 @@ export function classifyAcquisition(
 ): AcquisitionSource {
   try {
     const entry = new URL(entryUrl);
-    for (const [source, marker] of [["dsgners", DSGNERS_ARTICLE], ["dsgners", DSGNERS_SEARCH_DIARY], ["behance", BEHANCE_CASE], ["dprofile", DPROFILE_CASE]] as const) {
+    for (const [source, marker] of [["dsgners", DSGNERS_ARTICLE], ["dsgners", DSGNERS_SEARCH_DIARY], ["dsgners", DSGNERS_CONTROL_SEARCH], ["behance", BEHANCE_CASE], ["dprofile", DPROFILE_CASE]] as const) {
       if (
         Object.entries(marker).every(
           ([key, value]) =>
