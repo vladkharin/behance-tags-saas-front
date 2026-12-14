@@ -5,6 +5,7 @@ import { writeLocalStorage } from "../utils/browserStorage";
 
 interface WelcomeModalProps {
   isOpen?: boolean;
+  hasPendingProject?: boolean;
   onClose: () => void;
   onOpenTutorial?: () => void;
   onOpenVideoTutorial?: () => void;
@@ -12,6 +13,7 @@ interface WelcomeModalProps {
 
 export const WelcomeModal: React.FC<WelcomeModalProps> = ({
   isOpen = true,
+  hasPendingProject = false,
   onClose,
   onOpenTutorial,
   onOpenVideoTutorial,
@@ -78,7 +80,7 @@ export const WelcomeModal: React.FC<WelcomeModalProps> = ({
                   {t(`onboarding.step${num}.h`)}
                 </h4>
                 <p className="text-xs sm:text-sm opacity-60 leading-relaxed">
-                  {t(`onboarding.step${num}.p`)}
+                  {t(num === 1 && hasPendingProject ? "onboarding.step1.prefilled" : `onboarding.step${num}.p`)}
                 </p>
               </div>
             </div>
