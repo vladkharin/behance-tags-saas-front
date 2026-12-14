@@ -54,6 +54,22 @@ describe("Guide navigation", () => {
         contentsLinks.forEach((link, index) => {
           expect(link.textContent).toContain(article.tableOfContents[index].title);
         });
+        const shortcuts = document.querySelector('nav[aria-label="' +
+          (language === "en" ? "Tag guide shortcuts" : "Быстрые действия с тегами") + '"]');
+        if (guide.slug === TAG_GUIDE_SLUG) {
+          expect(shortcuts).not.toBeNull();
+          const subtitle = document.querySelector("h1 + p")!;
+          expect(subtitle.textContent).toContain(language === "en"
+            ? "Settings → Project Information → Tags"
+            : "«Настройки» → «Информация о проекте» → «Теги»");
+          expect(subtitle.nextElementSibling).toBe(shortcuts);
+          expect([...shortcuts!.querySelectorAll("a")].map(link => link.getAttribute("href")))
+            .toEqual(["#add-project-tags", "#guide-project-title"]);
+          expect(document.querySelector("article #add-project-tags")).not.toBeNull();
+          expect(document.querySelector('section[aria-labelledby="guide-project-title"] input[type="url"]')).not.toBeNull();
+        } else {
+          expect(shortcuts).toBeNull();
+        }
         const helper = document.querySelectorAll("section#tag-list-helper");
         expect(helper).toHaveLength(guide.slug === TAG_GUIDE_SLUG ? 1 : 0);
         if (guide.slug === TAG_GUIDE_SLUG) {
