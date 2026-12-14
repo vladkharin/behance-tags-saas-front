@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AuthForm } from "../components/AuthForm";
 import { WelcomeModal } from "../components/WelcomeModal";
@@ -16,6 +16,7 @@ vi.mock("../hooks/useAuth", () => ({
 vi.mock("../context/ToastContext", () => ({ useToast: () => ({ showToast: vi.fn() }) }));
 
 afterEach(async () => {
+  cleanup();
   vi.useRealTimers();
   vi.clearAllMocks();
   await i18n.changeLanguage("ru");
