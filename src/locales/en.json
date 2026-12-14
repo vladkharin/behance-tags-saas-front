@@ -109,6 +109,10 @@
       "robotActive24h": "ACTIVE (24H)",
       "robotActive3d": "ACTIVE (3D)",
       "robotActive7d": "ACTIVE (7D)",
+      "robotLowBalance": "LOW BALANCE",
+      "robotNoTags": "NO ACTIVE TAGS",
+      "scheduleNoTags": "The schedule is on. Add tags or reload them from the project to resume automatic scans.",
+      "scheduleBalance": "This automatic scan needs {{needed}} checks. You have {{available}}. The schedule is on, but the scan will be skipped if the balance stays below {{needed}}.",
       "fuel": "CHECKS: {{count}}",
       "topUp": "TOP UP",
       "viewOnBehance": "View on Behance",
@@ -269,6 +273,12 @@
       "scraping": "Fetching...",
       "checking": "Checking...",
       "idle": "Ready",
+      "previousResult": "The latest scan failed. Showing results from",
+      "denied403": {
+        "session": "Access denied when opening search (HTTP 403). No checks were deducted. Automatic retries for this task have stopped.",
+        "metadata": "Access denied when loading project data (HTTP 403). No checks were deducted. Automatic retries for this task have stopped.",
+        "search": "Access denied when checking rankings (HTTP 403). No checks were deducted. Automatic retries for this task have stopped."
+      },
       "failed": "Update failed"
     },
     "share": {

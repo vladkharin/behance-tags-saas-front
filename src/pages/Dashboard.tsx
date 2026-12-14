@@ -5,6 +5,7 @@ import { useLocation } from "react-router-dom";
 import React, { useState, useEffect, useCallback, useMemo, useRef, useEffectEvent, useLayoutEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { apiErrorMessage } from "../utils/apiErrorMessage";
+import { scanFailureMessage } from "../utils/scanFailureMessage";
 import { readLocalStorage } from "../utils/browserStorage";
 import { analyticsService } from "../services/analyticsService";
 import { useToast } from "../context/ToastContext";
@@ -79,7 +80,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
   logout,
   initialDemo = false,
 }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { pathname } = useLocation();
   const { showToast, confirm, closeConfirm } = useToast();
   const { user: accountId, profile: user, isAuthenticated, isAdmin } = useAuth();
@@ -258,6 +259,13 @@ export const Dashboard: React.FC<DashboardProps> = ({
     return ["PENDING", "PROCESSING"].includes(selectedProjectInSidebar.analysisStatus) || projectData?.status === "PROCESSING";
   }, [selectedProjectInSidebar, projectData?.status]);
 
+  const hasCurrentDetails = !isDemoMode && !detailsLoading && !loading && Boolean(selectedProjectId) &&
+    selectedProjectInSidebar?.id === selectedProjectId && projectData?.activeProject?.id === selectedProjectId;
+  const previousScan = hasCurrentDetails && !isSelectedProjectBusy &&
+    projectData?.status === "FAILED" && projectData.lastAnalyzedAt && Number.isFinite(Date.parse(projectData.lastAnalyzedAt))
+    ? projectData.lastAnalyzedAt
+    : null;
+
   const stats = useMemo(() => {
     if (!projectData || !projectData.tagsMatrix) {
       return { top10: 0, potential: 0, total: 0, lost: 0, visibility: 0 };
@@ -389,7 +397,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
         }
 
         if (detailsRes.status === "FAILED" && prevStatus !== "FAILED") {
-          showToast(detailsRes.analysisError || t("dashboard.status.failed"), "error");
+          showToast(scanFailureMessage(detailsRes.analysisError, t), "error");
         }
         setProjects(listRes || []);
         setProjectData(detailsRes);
@@ -1050,7 +1058,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                 <DashboardHeader
                   project={selectedProjectInSidebar ?? null}
                   tagBalance={projectData.tagBalance}
-                  hasEnoughBalance={hasEnoughBalance}
+                  scheduledTagCount={hasCurrentDetails ? projectData.tagsMatrix.length : null}
                   isDemoMode={isDemoMode}
                   isBusy={isSelectedProjectBusy}
                   actionLoading={actionLoading}
@@ -1066,6 +1074,17 @@ export const Dashboard: React.FC<DashboardProps> = ({
                   onOpenShareCard={() => setIsShareCardOpen(true)}
                   onDeleteProject={handleDeleteProject}
                 />
+
+                {previousScan && (
+                  <p role="status" className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm leading-relaxed text-amber-800 dark:text-amber-300">
+                    {t("dashboard.status.previousResult")}{" "}
+                    <time dateTime={previousScan}>
+                      {new Date(previousScan).toLocaleString(i18n.language.startsWith("en") ? "en-US" : "ru-RU", {
+                        year: "numeric", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", timeZoneName: "shortOffset",
+                      })}
+                    </time>
+                  </p>
+                )}
 
                 {/* 2. VERDICT STATUS & TRAFFIC LIGHT */}
                 <MetricsGrid
