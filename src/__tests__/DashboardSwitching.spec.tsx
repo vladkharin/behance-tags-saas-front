@@ -16,6 +16,7 @@ vi.mock('../services/analyticsService', () => ({
     analyzeProject: vi.fn(),
     getProjectDetails: vi.fn(),
     getProjectHistory: vi.fn(),
+    toggleAutoUpdate: vi.fn().mockResolvedValue({}),
     toggleAllTagsOnChart: vi.fn().mockResolvedValue({}),
   },
 }));
@@ -147,6 +148,7 @@ describe('Dashboard Demo to Real Project Switching', () => {
         const retry = await screen.findByRole('button', { name: language === 'ru' ? 'Повторить загрузку' : 'Retry import' });
         expect(screen.getByRole('heading', { name: /Не удалось загрузить|Could not load/ })).toBeInTheDocument();
         expect(screen.queryByText('Importing...')).toBeNull();
+        expect(screen.queryByText(/Ниже показаны результаты|Showing results from/)).toBeNull();
         expect(screen.queryByText(/Вне ТОП-100|Outside Top 100/i)).toBeNull();
         expect(screen.queryByText('У этого кейса пока нет тегов')).toBeNull();
         expect(analyticsService.importCase).not.toHaveBeenCalled();
@@ -171,7 +173,80 @@ describe('Dashboard Demo to Real Project Switching', () => {
     it('preserves previous measurements when a later attempt fails', async () => {
       showImport('FAILED', true);
       expect(await screen.findByText('#perfume')).toBeInTheDocument();
+      expect((await screen.findByText(/Ниже показаны результаты/)).querySelector('time'))
+        .toHaveAttribute('datetime', mockProjectA.lastAnalyzedAt);
       expect(screen.queryByText('Повторить загрузку')).toBeNull();
+    });
+  });
+
+  describe('automatic scan availability', () => {
+    function showSchedule(balance: number, options: {
+      scheduled?: boolean; empty?: boolean; stale?: boolean; status?: 'IDLE' | 'FAILED' | 'PROCESSING'; date?: string;
+    } = {}) {
+      const status = options.status ?? 'IDLE';
+      const project = { ...mockProjectA, isScheduled: options.scheduled ?? true, analysisStatus: status };
+      (analyticsService.getUserProjects as Mock).mockResolvedValue([project]);
+      (analyticsService.getProjectDetails as Mock).mockResolvedValue({
+        ...mockDetailsA, status, activeProject: options.stale ? mockProjectB : project, tagBalance: balance,
+        lastAnalyzedAt: options.date ?? mockDetailsA.lastAnalyzedAt,
+        tagsMatrix: options.empty ? [] : mockDetailsA.tagsMatrix.map((row, i) => ({ ...row, onChart: i === 0 })),
+      });
+      render(
+        <MemoryRouter>
+          <ThemeContext.Provider value={{ theme: 'dark', toggleTheme: vi.fn() }}>
+            <AuthContext.Provider value={mockAuthContextValue}>
+              <ToastProvider>
+                <Dashboard onNavigatePricing={vi.fn()} onNavigateLegal={vi.fn()} logout={vi.fn()} />
+              </ToastProvider>
+            </AuthContext.Provider>
+          </ThemeContext.Provider>
+        </MemoryRouter>
+      );
+    }
+
+    it('counts hidden active tags and leaves the schedule on until the owner toggles it', async () => {
+      showSchedule(1);
+      const toggle = await screen.findByRole('button', { name: /РОБОТ.*НЕ ХВАТАЕТ/ });
+      expect(toggle).toHaveAttribute('aria-pressed', 'true');
+      expect(toggle).toHaveAccessibleDescription(/нужно 2, доступно 1/);
+      expect(analyticsService.toggleAutoUpdate).not.toHaveBeenCalled();
+      expect(analyticsService.analyzeProject).not.toHaveBeenCalled();
+      fireEvent.click(toggle);
+      await waitFor(() => expect(toggle).toHaveAttribute('aria-pressed', 'false'));
+      expect(analyticsService.toggleAutoUpdate).toHaveBeenCalledExactlyOnceWith(mockProjectA.id, false);
+      expect(toggle).not.toHaveAttribute('aria-describedby');
+      expect(screen.queryByText(/робот пропустит запуск/)).toBeNull();
+    });
+
+    it('keeps an existing report visible when a later scan failed and balance is low', async () => {
+      showSchedule(0, { status: 'FAILED' });
+      expect(await screen.findByText(/нужно 2, доступно 0/)).toBeInTheDocument();
+      expect(screen.getByText('#perfume')).toBeInTheDocument();
+    });
+
+    it('explains why a measured project without active tags is skipped', async () => {
+      showSchedule(0, { empty: true });
+      const toggle = await screen.findByRole('button', { name: /РОБОТ.*НЕТ АКТИВНЫХ ТЕГОВ/ });
+      expect(toggle).toHaveAccessibleDescription(/загрузите.*из проекта/);
+    });
+
+    it('does not present an invalid date as the previous result', async () => {
+      showSchedule(2, { status: 'FAILED', date: 'invalid' });
+      await screen.findByText('#perfume');
+      expect(screen.queryByText(/Ниже показаны результаты|Invalid Date/)).toBeNull();
+    });
+
+    it.each([
+      { balance: 2, options: {}, reason: 'exact balance' },
+      { balance: 0, options: { scheduled: false }, reason: 'disabled' },
+      { balance: 0, options: { stale: true, status: 'FAILED' as const }, reason: 'mismatched project details' },
+      { balance: 0, options: { status: 'PROCESSING' as const }, reason: 'running' },
+    ])('avoids a false warning for $reason', async ({ balance, options }) => {
+      showSchedule(balance, options);
+      await screen.findByText('#perfume');
+      expect(screen.queryByText(/робот пропустит запуск/)).toBeNull();
+      expect(screen.queryByText(/Ниже показаны результаты/)).toBeNull();
+      expect(screen.getByRole('button', { name: /РОБОТ:/ })).not.toHaveAttribute('aria-describedby');
     });
   });
 

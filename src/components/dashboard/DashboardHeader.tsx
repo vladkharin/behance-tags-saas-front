@@ -6,7 +6,7 @@ import type { BehanceProject, PlanType } from "../../types/analytics.types";
 interface DashboardHeaderProps {
   project: BehanceProject | null;
   tagBalance: number;
-  hasEnoughBalance: boolean;
+  scheduledTagCount: number | null;
   isDemoMode: boolean;
   isBusy: boolean;
   actionLoading: boolean;
@@ -26,6 +26,7 @@ interface DashboardHeaderProps {
 export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
   project,
   tagBalance,
+  scheduledTagCount,
   isDemoMode,
   isBusy,
   actionLoading,
@@ -45,8 +46,17 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
   const { theme } = useTheme();
   const isDark = theme === "dark";
 
+  // The scheduler checks all active tags before enqueueing, including those hidden from the chart.
+  const canCheckSchedule = project?.isScheduled && !isDemoMode && scheduledTagCount !== null &&
+    !isBusy && status !== "PENDING" && status !== "PROCESSING";
+  const needsChecks = canCheckSchedule && scheduledTagCount > 0 && tagBalance < scheduledTagCount;
+  const needsTags = canCheckSchedule && scheduledTagCount === 0 && Boolean(project?.lastAnalyzedAt);
+  const blocked = needsChecks || needsTags;
+
   const getRobotStatusText = () => {
     if (!project?.isScheduled) return t("dashboard.header.robotOff");
+    if (needsChecks) return t("dashboard.header.robotLowBalance");
+    if (needsTags) return t("dashboard.header.robotNoTags");
     if (userPlan === "PRO_STREAM" || isDemoMode) return t("dashboard.header.robotActive24h");
     if (userPlan === "DAILY_FRESH") return t("dashboard.header.robotActive3d");
     return t("dashboard.header.robotActive7d");
@@ -97,15 +107,19 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
             onClick={onToggleSchedule}
             type="button"
             disabled={isDemoMode}
+            aria-pressed={Boolean(project?.isScheduled)}
+            aria-describedby={blocked ? "schedule-warning" : undefined}
             className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase transition-all cursor-pointer ${
-              project?.isScheduled
+              blocked
+                ? "bg-amber-500/10 text-amber-800 dark:text-amber-300 border border-amber-500/30"
+                : project?.isScheduled
                 ? "bg-green-500/10 text-green-500 border border-green-500/20"
                 : "bg-zinc-100 dark:bg-white/5 text-zinc-400"
             }`}
           >
             <span
               className={`w-1.5 h-1.5 rounded-full ${
-                project?.isScheduled ? "bg-green-500 animate-pulse" : "bg-zinc-400"
+                blocked ? "bg-amber-500" : project?.isScheduled ? "bg-green-500 animate-pulse" : "bg-zinc-400"
               }`}
             />
             <span>
@@ -133,6 +147,13 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
             </button>
           )}
         </div>
+        {blocked && (
+          <p id="schedule-warning" role="status" className="text-xs leading-relaxed text-amber-800 dark:text-amber-300">
+            {needsTags
+              ? t("dashboard.header.scheduleNoTags")
+              : t("dashboard.header.scheduleBalance", { needed: scheduledTagCount, available: tagBalance })}
+          </p>
+        )}
       </div>
 
       {/* RIGHT: ACTIONS */}
