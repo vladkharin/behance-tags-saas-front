@@ -19,6 +19,7 @@ import { GuidesListPage } from "./pages/GuidesListPage";
 import { GuideDetailPage } from "./pages/GuideDetailPage";
 import { TagsCatalogPage } from "./pages/TagsCatalogPage";
 import { NicheTagDetailPage } from "./pages/NicheTagDetailPage";
+import { TagGeneratorPage } from "./pages/TagGeneratorPage";
 import { AdminDashboard } from "./pages/AdminDashboard";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 import { PageMetadata } from "./components/PageMetadata";
@@ -115,6 +116,7 @@ export const MainApp: React.FC = () => {
         {/* Каталог примеров тегов по направлениям */}
         <Route path="/tags" element={<TagsCatalogPage />} />
         <Route path="/tags/:slug" element={<NicheTagDetailPage />} />
+        <Route path="/behance-tag-generator" element={<TagGeneratorPage />} />
 
         {/* Публичные страницы (доступны всем) */}
         <Route

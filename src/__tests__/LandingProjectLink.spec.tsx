@@ -56,6 +56,18 @@ afterEach(async () => {
 });
 
 describe("Landing project link handoff", () => {
+  it.each(["ru", "en"])("offers a public generator outside the project form (%s)", async language => {
+    await i18n.changeLanguage(language);
+    const { onNavigateAuth } = view();
+    const link = screen.getByRole("link", { name: language === "en" ? /Find tags for Behance/ : /Подобрать теги для Behance/ });
+    expect(link).toHaveAttribute("href", "/behance-tag-generator");
+    expect(link.closest("form")).toBeNull();
+    fireEvent.click(link);
+    expect(onNavigateAuth).not.toHaveBeenCalled();
+    expect(recordCtaClick).not.toHaveBeenCalled();
+    expect(savePendingProject).not.toHaveBeenCalled();
+  });
+
   it.each(["ru", "en"])("saves a cleaned project link before registration without waiting for analytics (%s)", async (language) => {
     await i18n.changeLanguage(language);
     vi.mocked(recordCtaClick).mockImplementationOnce(() => new Promise(() => undefined));

@@ -6,6 +6,7 @@ import { OfferPage } from "../pages/OfferPage";
 import { RefundPage } from "../pages/RefundPage";
 import { NicheTagDetailPage } from "../pages/NicheTagDetailPage";
 import { TagsCatalogPage } from "../pages/TagsCatalogPage";
+import { NICHE_TAGS_DATA } from "../data/nicheTagsData";
 import { ThemeProvider } from "../context/ThemeContext";
 import { ToastContainer } from "../components/ui/ToastContainer";
 import { ToastProvider } from "../context/ToastContext";
@@ -21,6 +22,20 @@ afterEach(async () => {
 });
 
 describe("Public audit regressions", () => {
+  it.each(["ru", "en"])("links the catalogue and its niches to the generator in %s", async language => {
+    await i18n.changeLanguage(language);
+    const catalogue = renderPublic(<TagsCatalogPage />, "/tags");
+    const link = screen.getByRole("link", { name: language === "en" ? "Build your own tag list for free" : "Собрать свой список тегов бесплатно" });
+    expect(link).toHaveAttribute("href", "/behance-tag-generator");
+    catalogue.unmount();
+    for (const { slug } of NICHE_TAGS_DATA) {
+      const niche = renderPublic(<Routes><Route path="/tags/:slug" element={<NicheTagDetailPage />} /></Routes>, `/tags/${slug}?private=ignore`);
+      const choice = screen.getByRole("link", { name: language === "en" ? "Choose tags for this niche" : "Подобрать теги для этого направления" });
+      expect(choice).toHaveAttribute("href", `/behance-tag-generator?niche=${slug}`);
+      niche.unmount();
+    }
+  });
+
   it("renders the English offer and links to the shared refund policy", async () => {
     await i18n.changeLanguage("en");
     renderPublic(<OfferPage onBack={vi.fn()} />);

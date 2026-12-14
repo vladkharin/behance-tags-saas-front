@@ -22,6 +22,21 @@ describe("Search metadata", () => {
     expect(getPageMetadata("/?utm_source=test").canonical).toBe(`${SITE_URL}/`);
   });
 
+  it("indexes the localized generator at one public address", () => {
+    const path = "/behance-tag-generator";
+    const ru = getPageMetadata(`${path}/?utm_source=test#results`);
+    const en = getPageMetadata(path, "en-US");
+    expect(ru.title).toContain("Подбор тегов для Behance");
+    expect(en.title).toContain("Behance Tag Generator");
+    expect(ru.description).not.toBe(en.description);
+    for (const page of [ru, en]) {
+      expect(page).toMatchObject({ canonical: SITE_URL + path, robots: "index, follow", type: "website" });
+      expect(renderMetadata(page)).toContain(`<meta property="og:url" content="${SITE_URL}${path}"`);
+    }
+    expect(getSitemapEntries().filter(entry => entry.path === path)).toEqual([{ path, lastmod: "2026-12-14" }]);
+    expect(getPageMetadata(`${path}/other`).robots).toBe("noindex, follow");
+  });
+
   it("uses actual guide and niche content in both languages", () => {
     const guide = GUIDES_ARTICLES[0]; const niche = NICHE_TAGS_DATA[0];
     expect(getPageMetadata(`/guides/${guide.slug}`).description).toBe(guide.excerpt);

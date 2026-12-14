@@ -64,7 +64,9 @@ describe("Guide navigation", () => {
             : "«Настройки» → «Информация о проекте» → «Теги»");
           expect(subtitle.nextElementSibling).toBe(shortcuts);
           expect([...shortcuts!.querySelectorAll("a")].map(link => link.getAttribute("href")))
-            .toEqual(["#add-project-tags", "#guide-project-title"]);
+            .toEqual(["#add-project-tags", "/behance-tag-generator", "#guide-project-title"]);
+          expect(shortcuts!.querySelector('a[href="/behance-tag-generator"]')?.textContent)
+            .toContain(language === "en" ? "Find tags for free" : "Подобрать теги бесплатно");
           expect(document.querySelector("article #add-project-tags")).not.toBeNull();
           expect(document.querySelector('section[aria-labelledby="guide-project-title"] input[type="url"]')).not.toBeNull();
         } else {

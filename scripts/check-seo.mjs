@@ -34,6 +34,9 @@ for (const entry of entries) {
   const body = html.slice(html.indexOf("<body>")).replace(/<script\b[^>]*>[\s\S]*?<\/script>/g, "");
   assert.match(body, /<h1\b/, `${entry.path}: no heading without JavaScript`);
   assert.ok(body.length > 1000, `${entry.path}: empty public content`);
+  if (entry.path === "/" || entry.path === "/tags") {
+    assert.match(body, /<a\b[^>]*\shref="\/behance-tag-generator"[^>]*>/, `${entry.path}: missing crawlable link to the tag generator`);
+  }
   for (const [image] of body.matchAll(/<img\b[^>]*\ssrc="\/images\/guides\/[^\"]+"[^>]*>/g)) {
     assert.match(image, /\salt="[^\"]+"/, `${entry.path}: guide image needs alternative text`);
     assert.match(image, /\swidth="[1-9]\d*"/, `${entry.path}: guide image needs an explicit width`);

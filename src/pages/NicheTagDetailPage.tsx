@@ -143,6 +143,13 @@ export const NicheTagDetailPage: React.FC = () => {
           <p className="text-sm sm:text-base text-white/70 leading-relaxed">
             {desc}
           </p>
+          <Link
+            to={`/behance-tag-generator?niche=${encodeURIComponent(niche.slug)}`}
+            className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-blue-400/30 bg-blue-500/10 px-5 py-3 text-sm font-bold text-blue-200 transition-colors hover:bg-blue-500/20 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-400"
+          >
+            {isEn ? "Choose tags for this niche" : "Подобрать теги для этого направления"}
+            <span aria-hidden="true">→</span>
+          </Link>
         </div>
 
         {/* FORMAT SELECTOR & PRESET COMBOS */}

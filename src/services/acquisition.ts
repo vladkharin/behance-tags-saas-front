@@ -31,6 +31,7 @@ const sources = [
 export const CTA_IDS = [
   "landing_register",
   "landing_demo",
+  "generator_register",
   "guide_register",
   "guide_demo",
   "guide_tags_project_submit",
@@ -49,6 +50,7 @@ export type TagHelperAction = (typeof TAG_HELPER_ACTIONS)[number];
 
 function validCtaPath(path: string, cta: CtaId): boolean {
   if (!publicAcquisitionPath(path) || !CTA_IDS.includes(cta)) return false;
+  if (cta === "generator_register") return path === "/behance-tag-generator";
   if (cta === "guide_tags_project_submit" || cta === "guide_stats_project_submit") {
     return GUIDE_PROJECT_CTAS[path as keyof typeof GUIDE_PROJECT_CTAS] === cta;
   }

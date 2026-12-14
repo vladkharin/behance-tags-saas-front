@@ -218,11 +218,18 @@ export const GuideDetailPage: React.FC = () => {
         {pathname === TAG_HELPER_PATH && (
           <nav
             aria-label={language === "en" ? "Tag guide shortcuts" : "Быстрые действия с тегами"}
-            className="flex flex-col gap-2 text-sm font-bold sm:flex-row sm:flex-wrap"
+            className="grid gap-2 text-sm font-bold sm:grid-cols-3"
           >
             <a href="#add-project-tags" className="inline-flex min-h-11 items-center justify-center rounded-xl bg-behance-blue px-4 py-2 text-center text-white hover:bg-behance-darkBlue">
               {language === "en" ? "See steps with screenshots" : "Посмотреть шаги со скриншотами"}
             </a>
+            <Link
+              to="/behance-tag-generator"
+              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-blue-200 bg-blue-50 px-3 py-2 text-center text-blue-800 transition-colors hover:bg-blue-100 dark:border-blue-400/30 dark:bg-blue-500/10 dark:text-blue-200 dark:hover:bg-blue-500/20"
+            >
+              {language === "en" ? "Find tags for free" : "Подобрать теги бесплатно"}
+              <span aria-hidden="true">→</span>
+            </Link>
             <a href="#guide-project-title" className="inline-flex min-h-11 items-center justify-center px-3 py-2 text-center text-behance-blue underline underline-offset-4 dark:text-blue-300">
               {language === "en" ? "Check rankings for my project" : "Проверить позиции своего проекта"}
             </a>

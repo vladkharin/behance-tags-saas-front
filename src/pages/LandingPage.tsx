@@ -291,6 +291,22 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             <span>{t("landing.hero.trustNote")}</span>
           </div>
 
+          <Link
+            to="/behance-tag-generator"
+            className="group inline-flex w-full max-w-xl items-center gap-3 rounded-2xl border border-blue-200 bg-blue-50 px-4 py-3 text-left text-blue-800 transition-colors hover:bg-blue-100 dark:border-blue-400/25 dark:bg-blue-500/10 dark:text-blue-200 dark:hover:bg-blue-500/20"
+          >
+            <span aria-hidden="true" className="text-xl font-black">#</span>
+            <span className="flex-1">
+              <span className="block text-sm font-bold">
+                {i18n.language.startsWith("en") ? "Find tags for Behance" : "Подобрать теги для Behance"}
+              </span>
+              <span className="block text-xs text-zinc-600 dark:text-zinc-300">
+                {i18n.language.startsWith("en") ? "Free, no signup required" : "Бесплатно, без регистрации"}
+              </span>
+            </span>
+            <span aria-hidden="true" className="text-lg motion-safe:transition-transform motion-safe:group-hover:translate-x-1">→</span>
+          </Link>
+
           {/* INTERACTIVE MOCK PREVIEW CARD */}
           <div className="br-preview pt-8 max-w-4xl mx-auto">
             <div

@@ -115,6 +115,13 @@ export const TagsCatalogPage: React.FC = () => {
               )}
             </div>
           </div>
+          <Link
+            to="/behance-tag-generator"
+            className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-blue-400/30 bg-blue-500/10 px-5 py-3 text-sm font-bold text-blue-200 transition-colors hover:bg-blue-500/20 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-400"
+          >
+            {isEn ? "Build your own tag list for free" : "Собрать свой список тегов бесплатно"}
+            <span aria-hidden="true">→</span>
+          </Link>
         </div>
 
         {/* NICHES GRID */}
