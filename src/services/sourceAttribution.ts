@@ -10,7 +10,7 @@ export type AcquisitionSource =
   | "behance"
   | "dprofile";
 export const PUBLIC_ACQUISITION_PATH =
-  /^\/(?:tags(?:\/[a-z0-9-]+)?|guides(?:\/[a-z0-9-]+)?|plans|help|demo|auth)?$/;
+  /^\/(?:tags(?:\/[a-z0-9-]+)?|guides(?:\/[a-z0-9-]+)?|behance-tag-generator|plans|help|demo|auth)?$/;
 
 export function publicAcquisitionPath(path: string): string | undefined {
   return path.length <= 200 && PUBLIC_ACQUISITION_PATH.test(path)

@@ -551,6 +551,38 @@ describe("First-touch 30-day browser attribution", () => {
 });
 
 describe("CTA observations without replacing acquisition", () => {
+  it("attributes generator signup only on its exact public route without recording input", async () => {
+    const path = "/behance-tag-generator";
+    const service = await documentAt(`${path}?tag=private-input#results`, "https://www.google.com/search?q=private-query");
+    const touch = service.acquisition();
+    expect(publicAcquisitionPath(path)).toBe(path);
+    for (const alias of [`${path}/`, `${path}.html`, `${path}/other`, `${path}?tag=x`, `${path}#results`, `${path}-extra`]) {
+      expect(publicAcquisitionPath(alias)).toBeUndefined();
+      await service.recordVisit(alias);
+      await service.recordCtaClick(alias, "generator_register");
+    }
+    for (const other of ["/", "/demo", "/auth", "/tags", "/tags/ui-ux-design", tagGuidePath]) {
+      await service.recordCtaClick(other, "generator_register");
+    }
+    await service.recordCtaClick(path, "landing_register");
+    await service.recordCtaClick(path, "guide_register");
+    await service.recordCtaClick(path, "demo_register");
+    expect(post).not.toHaveBeenCalled();
+    await service.recordVisit(path);
+    await service.recordCtaClick(path, "generator_register");
+    await service.recordCtaClick(path, "generator_register");
+    const observation = { visitorId: touch.visitorId, path, source: "google", landingPath: path, internal: false };
+    expect(post.mock.calls).toEqual([
+      ["/events/visit", observation],
+      ["/events/cta", { ...observation, cta: "generator_register" }],
+    ]);
+    const signup = await documentAt("/auth?mode=register");
+    expect(signup.acquisition()).toEqual({
+      visitorId: touch.visitorId, acquisitionSource: "google", acquisitionLandingPath: path, analyticsInternal: false,
+    });
+    expect(localStorage.getItem("beranked:acquisition:v2")).not.toMatch(/private-input|private-query|results/);
+  });
+
   it("records a demo project submission only on the exact demo placement and separately from its banner", async () => {
     const service = await documentAt("/demo?private=never-send", "https://www.google.com/search?q=never-send-query");
     const before = service.acquisition();

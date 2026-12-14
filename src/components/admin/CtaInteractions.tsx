@@ -29,6 +29,7 @@ export interface InteractionReport {
 const labels: Record<CtaId, string> = {
   landing_register: "Главная → регистрация",
   landing_demo: "Главная → демо",
+  generator_register: "Подбор тегов → регистрация",
   guide_register: "Гайд → регистрация",
   guide_demo: "Гайд → демо",
   guide_tags_project_submit: "Гайд о тегах → ссылка на проект",

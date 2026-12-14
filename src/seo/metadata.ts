@@ -26,6 +26,10 @@ const STATIC_PAGES: Record<string, { ru: [string, string]; en: [string, string] 
     ru: ["Теги для Behance по нишам: UI/UX, брендинг, 3D — BeRanked", "Каталог тегов для проектов на Behance: интерфейсы, брендинг, 3D, веб-дизайн и упаковка. Копируйте готовые подборки и проверяйте позиции своих кейсов."],
     en: ["Behance Tags by Niche: UI/UX, Branding & 3D — BeRanked", "Explore Behance tags for UI/UX, branding, 3D, web and packaging design. Copy ready-to-use tag collections and track your project rankings."],
   },
+  "/behance-tag-generator": {
+    ru: ["Подбор тегов для Behance бесплатно онлайн — BeRanked", "Подберите теги для проекта на Behance без регистрации. Выберите направление дизайна, оставьте подходящие фразы и скопируйте список для публикации."],
+    en: ["Free Behance Tag Generator — BeRanked", "Find tags for your Behance project without signing up. Choose a design discipline, keep the phrases that fit your work and copy the list for publication."],
+  },
   "/guides": {
     ru: ["Гайды по продвижению проектов и тегам Behance — BeRanked", "Руководства для дизайнеров: подбор тегов, проверка позиций и работа над видимостью проектов в поиске Behance."],
     en: ["Behance Tags & Portfolio Promotion Guides — BeRanked", "Guides for designers on choosing Behance tags, checking rankings and improving project visibility in search."],
@@ -101,7 +105,7 @@ export function getSitemapEntries(): SitemapEntry[] {
   return [
     ...Object.keys(STATIC_PAGES).map(path => ({
       path,
-      ...(path === "/" ? { lastmod: "2026-12-08" } : {}),
+      ...(["/", "/tags", "/behance-tag-generator"].includes(path) ? { lastmod: "2026-12-14" } : {}),
       ...(path === "/plans" ? { lastmod: "2026-12-13" } : {}),
       ...(path === "/guides" ? { lastmod: GUIDES_ARTICLES.reduce((latest, article) => article.updatedAt > latest ? article.updatedAt : latest, "") } : {}),
     })),
@@ -145,7 +149,7 @@ export function renderSitemap(): string {
 
 /** Fixed aliases for published HTML only. This is build-time data, never a request path. */
 export function renderPublicCanonicalNginx(entries: readonly SitemapEntry[] = getSitemapEntries()): string {
-  const allowed = /^(?:\/|\/(?:tags|guides|plans|help|terms|privacy|refund)|\/(?:tags|guides)\/[a-z0-9]+(?:-[a-z0-9]+)*)$/;
+  const allowed = /^(?:\/|\/(?:tags|guides|behance-tag-generator|plans|help|terms|privacy|refund)|\/(?:tags|guides)\/[a-z0-9]+(?:-[a-z0-9]+)*)$/;
   const paths = entries.map(entry => entry.path);
   if (paths.some(path => typeof path !== "string" || path !== path.trim() || !allowed.test(path))) {
     throw new Error("Canonical Nginx routes must be fixed public paths");
@@ -178,7 +182,7 @@ export function renderPublicCanonicalNginx(entries: readonly SitemapEntry[] = ge
     });
   });
   return [
-    "# Fixed public URL allowlist from the reviewed canonical sitemap, 2026-12-11.",
+    "# Fixed public URL allowlist from the reviewed canonical sitemap, 2026-12-14.",
     "# Include only inside the existing BeRanked HTTPS server block.",
     "# Do not include auth/admin/assets/.well-known/error pages or arbitrary paths.",
     "# Return-only conditions: no filesystem writes or generic rewrite/fallback.",

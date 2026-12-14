@@ -1,0 +1,257 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
+import { TagGeneratorPage } from "../pages/TagGeneratorPage";
+import { directions } from "../data/tagGenerator";
+import { i18n } from "../test/setup";
+import { copyText } from "../utils/clipboard";
+import { downloadTagJournal } from "../utils/tagGeneratorCsv";
+import { recordCtaClick } from "../services/acquisition";
+
+vi.mock("../context/ThemeContextInstance", () => ({
+  useTheme: () => ({ theme: "light", toggleTheme: vi.fn() }),
+}));
+const auth = vi.hoisted(() => ({ isAuthenticated: false }));
+vi.mock("../hooks/useAuth", () => ({ useAuth: () => auth }));
+vi.mock("../services/acquisition", async original => ({
+  ...await original<typeof import("../services/acquisition")>(),
+  recordCtaClick: vi.fn().mockResolvedValue(undefined),
+}));
+vi.mock("../utils/clipboard", () => ({ copyText: vi.fn() }));
+vi.mock("../utils/tagGeneratorCsv", () => ({ downloadTagJournal: vi.fn() }));
+
+const generator = "/behance-tag-generator";
+const mobile = ["mobile app design", "ui ux design", "ios design", "user flow", "dark mode ui"];
+
+function CurrentUrl() {
+  const { pathname, search, hash } = useLocation();
+  return <output aria-label="URL">{pathname}{search}{hash}</output>;
+}
+
+function view(query = "") {
+  render(<MemoryRouter initialEntries={[generator + query]}>
+    <Routes>
+      <Route path={generator} element={<TagGeneratorPage />} />
+      <Route path="/auth" element={<p>Registration</p>} />
+    </Routes>
+    <CurrentUrl />
+  </MemoryRouter>);
+}
+
+const button = (name: string | RegExp) => screen.getByRole("button", { name });
+const tags = () => screen.queryAllByRole("button", { name: /^Удалить / })
+  .map(element => element.getAttribute("aria-label")!.slice("Удалить ".length));
+
+function add(phrase: string) {
+  fireEvent.change(screen.getByRole("textbox", { name: "Свой тег" }), { target: { value: phrase } });
+  fireEvent.click(button("Добавить"));
+}
+
+beforeEach(async () => {
+  auth.isAuthenticated = false;
+  vi.clearAllMocks();
+  vi.mocked(copyText).mockResolvedValue(true);
+  vi.mocked(downloadTagJournal).mockReturnValue(true);
+  await i18n.changeLanguage("ru");
+});
+afterEach(async () => {
+  cleanup();
+  await i18n.changeLanguage("ru");
+});
+
+describe("TagGeneratorPage", () => {
+  it("keeps multi-word phrases separate when pasting a column of tags", () => {
+    view();
+    const field = screen.getByRole("textbox", { name: "Свой тег" });
+    fireEvent.paste(field, { clipboardData: { getData: () => "one two\r\n#three four\nIOS design" } });
+    fireEvent.click(button("Добавить"));
+    expect(tags()).toEqual([...mobile, "one two", "three four"]);
+    expect(screen.queryByText(/Для примера выбраны/)).not.toBeInTheDocument();
+  });
+
+  it.each(directions)("opens ?niche=$slug and applies each project preset", direction => {
+    view("?niche=" + direction.slug);
+    const controls = screen.getByRole("group", { name: "Направление" });
+    expect(within(controls).getAllByRole("button")).toHaveLength(5);
+    expect(within(controls).getByRole("button", { name: direction.ru })).toHaveAttribute("aria-pressed", "true");
+    const select = screen.getByRole("combobox", { name: "Тип проекта" });
+    expect(within(select).getAllByRole("option")).toHaveLength(3);
+    expect(select).toHaveDisplayValue(direction.projects[0].ru);
+    for (const project of direction.projects) {
+      const option = within(select).getByRole("option", { name: project.ru }) as HTMLOptionElement;
+      fireEvent.change(select, { target: { value: option.value } });
+      expect(select).toHaveDisplayValue(project.ru);
+      const expected = [...project.base, ...project.details.slice(0, 3).map(([phrase]) => phrase)];
+      expect(tags()).toEqual(expected);
+      expect(new Set(expected).size).toBe(expected.length);
+    }
+    expect(recordCtaClick).not.toHaveBeenCalled();
+  });
+
+  it("falls back to UI/UX for an unknown niche and switches presets without mixing phrases", () => {
+    view("?niche=unknown");
+    expect(tags()).toEqual(mobile);
+    fireEvent.click(button("Брендинг"));
+    expect(tags()).toEqual(["visual identity", "branding", "logo design", "typography design", "brand guidelines"]);
+    fireEvent.click(button("UI/UX"));
+    expect(tags()).toEqual(mobile);
+  });
+
+  it("keeps the detail switch and its removable phrase in sync", () => {
+    view();
+    expect(button("Android")).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click(button("Android"));
+    expect(button("Android")).toHaveAttribute("aria-pressed", "true");
+    expect(tags()).toContain("android app design");
+    fireEvent.click(button("Удалить android app design"));
+    expect(button("Android")).toHaveAttribute("aria-pressed", "false");
+    expect(tags()).toEqual(mobile);
+    fireEvent.click(button("iOS"));
+    expect(tags()).not.toContain("ios design");
+  });
+
+  it("rejects manual duplicates, caps the list at ten and frees a slot after removal", () => {
+    view();
+    add(" ##Mobile  APP Design ");
+    expect(screen.getByText("Повторяющиеся теги пропущены.")).toBeInTheDocument();
+    add("My Project");
+    add("My Project");
+    expect(tags()).toEqual([...mobile, "My Project"]);
+    for (const phrase of ["one", "two", "three", "four"]) add(phrase);
+    const full = tags();
+    expect(full).toHaveLength(10);
+    add("overflow");
+    expect(screen.getByText(/Можно выбрать до 10 тегов/)).toBeInTheDocument();
+    fireEvent.click(button("Android"));
+    expect(tags()).toEqual(full);
+    fireEvent.click(button("Удалить My Project"));
+    add("replacement");
+    expect(tags()).toEqual([...full.filter(tag => tag !== "My Project"), "replacement"]);
+  });
+
+  it("normalizes pasted lists, skips case and Unicode duplicates and refuses a partial overflow", () => {
+    view();
+    add("#Café, cafe\u0301; #Coffee   Shop,  , MOBILE APP DESIGN");
+    const selected = [...mobile, "Café", "Coffee Shop"];
+    expect(tags()).toEqual(selected);
+    expect(screen.getByText("Повторяющиеся теги пропущены.")).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "Свой тег" })).toHaveValue("");
+    add("one, two, three, four");
+    expect(tags()).toEqual(selected);
+    expect(screen.getByRole("textbox", { name: "Свой тег" })).toHaveValue("one, two, three, four");
+  });
+
+  it("keeps edits per project type and clears only submitted or switched-away input", () => {
+    view();
+    const input = screen.getByRole("textbox", { name: "Свой тег" });
+    const select = screen.getByRole("combobox", { name: "Тип проекта" });
+    const choose = (name: string) => {
+      const option = within(select).getByRole("option", { name }) as HTMLOptionElement;
+      fireEvent.change(select, { target: { value: option.value } });
+    };
+    add("custom theme, USER FLOW, Custom Theme, maps");
+    expect(tags()).toEqual([...mobile, "custom theme", "maps"]);
+    expect(input).toHaveValue("");
+    fireEvent.change(input, { target: { value: "draft phrase" } });
+    fireEvent.click(button("Android"));
+    expect(input).toHaveValue("draft phrase");
+    choose("Веб-приложение");
+    expect(input).toHaveValue("");
+    expect(tags()).not.toContain("custom theme");
+    add("web filters");
+    choose("Мобильное приложение");
+    expect(tags()).toEqual([...mobile, "custom theme", "maps", "android app design"]);
+    choose("Веб-приложение");
+    expect(tags()).toContain("web filters");
+  });
+
+  it("isolates drafts and resets only the current preset", () => {
+    view();
+    add("mobile prototype");
+    fireEvent.click(button("Брендинг"));
+    add("stationery");
+    expect(tags()).not.toContain("mobile prototype");
+    fireEvent.click(button("UI/UX"));
+    expect(tags()).toEqual([...mobile, "mobile prototype"]);
+    fireEvent.click(button("Сбросить"));
+    expect(tags()).toEqual(mobile);
+    fireEvent.click(button("Брендинг"));
+    expect(tags()).toContain("stationery");
+  });
+
+  it("disables copy and download for an empty list", () => {
+    view();
+    for (const phrase of mobile) fireEvent.click(button("Удалить " + phrase));
+    expect(button("Скопировать теги")).toBeDisabled();
+    expect(button("Скачать журнал CSV")).toBeDisabled();
+    expect(copyText).not.toHaveBeenCalled();
+    expect(downloadTagJournal).not.toHaveBeenCalled();
+  });
+
+  it("copies and exports only the current selection, without registering a CTA", async () => {
+    view();
+    fireEvent.click(button("Удалить ios design"));
+    add("My Project");
+    const selected = [...mobile.filter(tag => tag !== "ios design"), "My Project"];
+    fireEvent.click(button("Скопировать теги"));
+    await waitFor(() => expect(copyText).toHaveBeenCalledExactlyOnceWith(selected.join(", ")));
+    fireEvent.click(button("Скачать журнал CSV"));
+    expect(downloadTagJournal).toHaveBeenCalledExactlyOnceWith(selected, false);
+    expect(screen.getByText("Запрошено скачивание CSV.")).toBeInTheDocument();
+    vi.mocked(downloadTagJournal).mockReturnValueOnce(false);
+    fireEvent.click(button("Скачать журнал CSV"));
+    expect(screen.getByText(/Скачать не удалось/)).toBeInTheDocument();
+    expect(recordCtaClick).not.toHaveBeenCalled();
+  });
+
+  it("offers a read-only manual fallback when the clipboard is unavailable", async () => {
+    vi.mocked(copyText).mockResolvedValueOnce(false);
+    view();
+    fireEvent.click(button("Скопировать теги"));
+    const fallback = await screen.findByDisplayValue(mobile.join(", "));
+    expect(fallback.tagName).toBe("TEXTAREA");
+    expect(fallback).toHaveAttribute("readonly");
+    fireEvent.click(button("iOS"));
+    expect(fallback).not.toBeInTheDocument();
+  });
+
+  it("ignores late clipboard feedback for a previous selection", async () => {
+    let finish!: (ok: boolean) => void;
+    vi.mocked(copyText).mockReturnValueOnce(new Promise(resolve => { finish = resolve; }));
+    view();
+    fireEvent.click(button("Скопировать теги"));
+    expect(button("Скопировать теги")).toBeDisabled();
+    fireEvent.click(button("Android"));
+    await act(async () => { finish(false); });
+    expect(screen.queryByRole("textbox", { name: "Список тегов" })).not.toBeInTheDocument();
+    expect(button("Скопировать теги")).toBeEnabled();
+  });
+
+  it("keeps private tags, source parameters and niche out of registration and its event", () => {
+    view("?niche=branding-identity&utm_source=private-source");
+    add("private client name");
+    expect(tags()).toContain("private client name");
+    const link = screen.getByRole("link", { name: "Зарегистрироваться" });
+    expect(link).toHaveAttribute("href", "/auth?mode=register");
+    expect(recordCtaClick).not.toHaveBeenCalled();
+    fireEvent.click(link);
+    expect(screen.getByLabelText("URL").textContent).toBe("/auth?mode=register");
+    expect(recordCtaClick).toHaveBeenCalledExactlyOnceWith(generator, "generator_register");
+  });
+
+  it("sends authenticated readers to their dashboard without a registration CTA", () => {
+    auth.isAuthenticated = true;
+    view();
+    expect(screen.getByRole("link", { name: /В кабинет/ })).toHaveAttribute("href", "/");
+    expect(screen.queryByRole("link", { name: "Зарегистрироваться" })).not.toBeInTheDocument();
+    expect(recordCtaClick).not.toHaveBeenCalled();
+  });
+
+  it("localizes the controls and selects the English journal without translating tags", async () => {
+    await i18n.changeLanguage("en");
+    view();
+    expect(screen.getByRole("combobox", { name: "Project type" })).toHaveDisplayValue("Mobile app");
+    fireEvent.click(button(/download.*csv/i));
+    expect(downloadTagJournal).toHaveBeenCalledExactlyOnceWith(mobile, true);
+  });
+});
