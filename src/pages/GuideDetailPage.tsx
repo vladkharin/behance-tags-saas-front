@@ -215,6 +215,20 @@ export const GuideDetailPage: React.FC = () => {
           {article.subtitle}
         </p>
 
+        {pathname === TAG_HELPER_PATH && (
+          <nav
+            aria-label={language === "en" ? "Tag guide shortcuts" : "Быстрые действия с тегами"}
+            className="flex flex-col gap-2 text-sm font-bold sm:flex-row sm:flex-wrap"
+          >
+            <a href="#add-project-tags" className="inline-flex min-h-11 items-center justify-center rounded-xl bg-behance-blue px-4 py-2 text-center text-white hover:bg-behance-darkBlue">
+              {language === "en" ? "See steps with screenshots" : "Посмотреть шаги со скриншотами"}
+            </a>
+            <a href="#guide-project-title" className="inline-flex min-h-11 items-center justify-center px-3 py-2 text-center text-behance-blue underline underline-offset-4 dark:text-blue-300">
+              {language === "en" ? "Check rankings for my project" : "Проверить позиции своего проекта"}
+            </a>
+          </nav>
+        )}
+
         {/* META BAR */}
         <div className="pt-4 pb-6 border-b border-zinc-200 dark:border-white/10 flex flex-wrap items-center justify-between gap-4 text-xs">
           <div className="flex items-center gap-3">

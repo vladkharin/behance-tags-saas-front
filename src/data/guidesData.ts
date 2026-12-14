@@ -39,7 +39,7 @@ export const GUIDES_ARTICLES: GuideArticle[] = [
     readTime: "9 мин",
     readTimeEn: "9 min",
     publishedAt: "2026-08-20",
-    updatedAt: "2026-12-12",
+    updatedAt: "2026-12-14",
     author: {
       name: "Влад Харин",
       nameEn: "Vlad Kharin",
@@ -50,6 +50,7 @@ export const GUIDES_ARTICLES: GuideArticle[] = [
     keywords: [
       "теги для behance",
       "как подобрать теги на беханс",
+      "теги для брендинга, UI/UX и 3D",
       "генератор тегов behance",
       "лучшие теги для behance",
       "behance tags",
@@ -58,6 +59,7 @@ export const GUIDES_ARTICLES: GuideArticle[] = [
     keywordsEn: [
       "behance tags",
       "best tags for behance",
+      "tags for branding, UI/UX and 3D",
       "behance tag generator",
       "behance seo",
       "how to choose behance tags",
@@ -65,7 +67,7 @@ export const GUIDES_ARTICLES: GuideArticle[] = [
     ],
     // RU
     title: "Теги для Behance: как подобрать ключевые слова для проекта",
-    subtitle: "Примеры для брендинга, UI/UX и 3D, проверка релевантности и понятный план измерения результата",
+    subtitle: "В опубликованном кейсе откройте «Редактировать проект» → «Настройки» → «Информация о проекте» → «Теги». Введите до 10 фраз по одной и нажмите «Обновить проект».",
     excerpt: "Как выбрать до 10 тегов Behance, проверить запросы и сравнить позиции проекта. Примеры наборов и ответы на вопросы без обещаний гарантированного ТОП-10.",
     categoryLabel: "Теги и ключевые слова",
     tableOfContents: [
@@ -154,7 +156,7 @@ export const GUIDES_ARTICLES: GuideArticle[] = [
 
     // EN
     titleEn: "Behance Tags: How to Choose Keywords for Your Project",
-    subtitleEn: "Examples for branding, UI/UX and 3D, relevance checks and a practical measurement workflow",
+    subtitleEn: "On your published project, open Edit Project → Settings → Project Information → Tags. Enter up to 10 phrases, one at a time, then choose Update Project.",
     excerptEn: "Choose up to 10 relevant Behance project tags, compare search results and track changes. Includes example sets without guaranteed ranking claims.",
     categoryLabelEn: "Tags & Keywords",
     tableOfContentsEn: [
