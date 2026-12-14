@@ -13,6 +13,7 @@ import { ProjectsSidebar } from "../components/dashboard/ProjectsSidebar";
 import { MetricsGrid } from "../components/dashboard/MetricsGrid";
 import { RankingsChart } from "../components/dashboard/RankingsChart";
 import { TagsMatrix } from "../components/dashboard/TagsMatrix";
+import { FirstImportStatus } from "../components/dashboard/FirstImportStatus";
 import { DashboardHeader } from "../components/dashboard/DashboardHeader";
 import { AddProjectView } from "../components/dashboard/AddProjectView";
 import { ShareCardModal } from "../components/dashboard/ShareCardModal";
@@ -216,6 +217,20 @@ export const Dashboard: React.FC<DashboardProps> = ({
     return projects.find((p) => p.id === selectedProjectId) || projectData?.activeProject;
   }, [projects, selectedProjectId, projectData, isDemoMode]);
 
+  // The backend creates this placeholder before it can read any Behance metadata.
+  // Never replace a measured report, even when a later refresh fails.
+  const firstImportUrl = !isDemoMode && selectedProjectId &&
+    selectedProjectInSidebar?.id === selectedProjectId &&
+    projectData?.activeProject?.id === selectedProjectId &&
+    selectedProjectInSidebar.title === "Importing..." &&
+    selectedProjectInSidebar.lastAnalyzedAt === null &&
+    projectData.lastAnalyzedAt === null && projectData.tagsMatrix.length === 0 &&
+    Object.keys(history).length === 0 &&
+    ((projectData.status === "FAILED" && selectedProjectInSidebar.analysisStatus === "FAILED") ||
+      projectData.status === "PROCESSING" || projectData.status === "PENDING")
+      ? normalizeBehanceProjectUrl(selectedProjectInSidebar.url)
+      : null;
+
   // Plan limits & normalizations
   const userPlan: PlanType = useMemo(() => {
     if (isDemoMode) return "PRO_STREAM";
@@ -363,7 +378,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
         if (generation !== refreshGeneration.current || token !== readLocalStorage("token")) return;
         const prevStatus = projectData?.status;
-        if (prevStatus === "PROCESSING" && detailsRes.status === "IDLE") {
+        if (prevStatus === "PROCESSING" && detailsRes.status === "IDLE" && detailsRes.lastAnalyzedAt) {
           fireConfetti();
           showToast(t("dashboard.toasts.updateSuccess"), "success");
           if (visibleTags.length === 0) {
@@ -586,7 +601,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
       setIsDemoMode(false);
 
       setIsPolling(true);
-      showToast(t("dashboard.toasts.importSuccess"), "success");
+      showToast(t("dashboard.toasts.importQueued"), "info");
       await refreshData(newProj.id, true);
     } catch (err) {
       if (!isCurrent()) return;
@@ -882,7 +897,8 @@ export const Dashboard: React.FC<DashboardProps> = ({
     <div className="flex h-screen overflow-hidden bg-behance-grayBg dark:bg-behance-darkBg">
       {/* ONBOARDING WELCOME MODAL */}
       <WelcomeModal
-        isOpen={showWelcome && !isDemoMode && Boolean(isAuthenticated)}
+        isOpen={showWelcome && !loading && !isDemoMode && Boolean(isAuthenticated)}
+        hasPendingProject={Boolean(pendingProjectUrl)}
         onClose={() => setShowWelcome(false)}
         onOpenTutorial={() => setIsVideoTutorialOpen(true)}
       />
@@ -986,6 +1002,15 @@ export const Dashboard: React.FC<DashboardProps> = ({
               isAdding={actionLoading || pendingResolveLoading}
               initialUrl={pendingProjectUrl || undefined}
               onClearPendingProject={pendingProjectUrl ? handleClearPendingProject : undefined}
+            />
+          ) : firstImportUrl && projectData ? (
+            <FirstImportStatus
+              projectUrl={firstImportUrl}
+              failed={projectData.status === "FAILED"}
+              disabled={actionLoading || detailsLoading || loading || isSelectedProjectBusy}
+              onRetry={handleRefreshRankings}
+              onOpenMenu={() => setIsMobileSidebarOpen(true)}
+              onDelete={handleDeleteProject}
             />
           ) : (
             selectedProjectId &&

@@ -173,6 +173,7 @@ describe("A project link through real authentication components", () => {
     "/guides/statistika-behance-i-pozicii-po-tegam",
     "/demo",
   ])("carries a public form submission through registration and email verification without importing automatically: %s", async (path) => {
+    localStorage.removeItem("onboarding_complete");
     view(path);
     const formInput = await screen.findByLabelText(i18n.t("landing.projectLink.label"));
     fireEvent.change(formInput, { target: { value: `${projectUrl}?private=never-send#secret` } });
@@ -192,6 +193,9 @@ describe("A project link through real authentication components", () => {
     expect(readPendingProject()?.accountId).toBeNull();
     expect(callsTo("/scraper/import-case")).toHaveLength(0);
     fireEvent.change(otp, { target: { value: "123456" } });
+    await screen.findByText(i18n.t("onboarding.step1.prefilled"));
+    expect(screen.queryByText(i18n.t("onboarding.step1.p"))).not.toBeInTheDocument();
+    fireEvent.click(screen.getByText(i18n.t("onboarding.button")));
     await screen.findByDisplayValue(projectUrl);
     expect(readPendingProject()).toMatchObject({ url: projectUrl, accountId: accountA });
     expect(callsTo("/scraper/import-case")).toHaveLength(0);
@@ -201,6 +205,8 @@ describe("A project link through real authentication components", () => {
     fireEvent.click(screen.getByRole("button", { name: i18n.t("modals.addProject.submitBtn") }));
     await waitFor(() => expect(callsTo("/scraper/import-case")).toHaveLength(1));
     expect(JSON.parse(callsTo("/scraper/import-case")[0][0].data)).toEqual({ url: projectUrl });
+    const queued = await screen.findByText(i18n.t("dashboard.toasts.importQueued"));
+    expect(queued.parentElement?.parentElement).toHaveTextContent("ℹ️");
   });
 
   it.each([

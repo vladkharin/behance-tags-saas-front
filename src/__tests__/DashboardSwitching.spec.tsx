@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import type { Mock } from 'vitest';
 import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
+import { i18n } from '../test/setup';
 import { Dashboard } from '../pages/Dashboard';
 import { AuthContext } from '../context/AuthContextInstance';
 import { ToastProvider } from '../context/ToastContext';
@@ -98,6 +99,79 @@ describe('Dashboard Demo to Real Project Switching', () => {
     (analyticsService.getProjectHistory as Mock).mockResolvedValue({
       perfume: [{ date: '2026-03-01', rank: 1 }],
       'crypto app': [{ date: '2026-03-01', rank: 4 }],
+    });
+  });
+
+  describe('first import', () => {
+    function showImport(status: 'PENDING' | 'PROCESSING' | 'FAILED', saved = false) {
+      const project = {
+        ...mockProjectA, title: 'Importing...', analysisStatus: status,
+        lastAnalyzedAt: saved ? mockProjectA.lastAnalyzedAt : null,
+      };
+      (analyticsService.getUserProjects as Mock).mockResolvedValue([project]);
+      (analyticsService.getProjectDetails as Mock).mockResolvedValue({
+        ...mockDetailsA, activeProject: project, status, lastAnalyzedAt: project.lastAnalyzedAt,
+        tagsMatrix: saved ? mockDetailsA.tagsMatrix : [],
+      });
+      (analyticsService.getProjectHistory as Mock).mockResolvedValue(saved ? { perfume: [{ date: '2026-03-01', rank: 1 }] } : {});
+      render(
+        <MemoryRouter>
+          <ThemeContext.Provider value={{ theme: 'dark', toggleTheme: vi.fn() }}>
+            <AuthContext.Provider value={mockAuthContextValue}>
+              <ToastProvider>
+                <Dashboard onNavigatePricing={vi.fn()} onNavigateLegal={vi.fn()} logout={vi.fn()} />
+              </ToastProvider>
+            </AuthContext.Provider>
+          </ThemeContext.Provider>
+        </MemoryRouter>
+      );
+    }
+
+    it('does not show instructions until the initial project list is available', async () => {
+      localStorage.removeItem('onboarding_complete');
+      let finish!: (value: never[]) => void;
+      const pending = new Promise<never[]>(resolve => { finish = resolve; });
+      (analyticsService.getUserProjects as Mock).mockReturnValueOnce(pending);
+      showImport('PENDING');
+      await waitFor(() => expect(analyticsService.getUserProjects).toHaveBeenCalled());
+      expect(screen.queryByText(i18n.t('onboarding.step1.p'))).toBeNull();
+      await act(async () => { finish([]); });
+      expect(await screen.findByText(i18n.t('onboarding.step1.p'))).toBeInTheDocument();
+    });
+
+    it.each(['ru', 'en'])('keeps a failed first import distinct from an empty report in %s', async language => {
+      await i18n.changeLanguage(language);
+      try {
+        (analyticsService.importCase as Mock).mockReturnValueOnce(new Promise(() => {}));
+        showImport('FAILED');
+        const retry = await screen.findByRole('button', { name: language === 'ru' ? 'Повторить загрузку' : 'Retry import' });
+        expect(screen.getByRole('heading', { name: /Не удалось загрузить|Could not load/ })).toBeInTheDocument();
+        expect(screen.queryByText('Importing...')).toBeNull();
+        expect(screen.queryByText(/Вне ТОП-100|Outside Top 100/i)).toBeNull();
+        expect(screen.queryByText('У этого кейса пока нет тегов')).toBeNull();
+        expect(analyticsService.importCase).not.toHaveBeenCalled();
+        fireEvent.click(retry);
+        expect(retry).toBeDisabled();
+        fireEvent.click(retry);
+        expect(analyticsService.importCase).toHaveBeenCalledExactlyOnceWith(mockProjectA.url);
+        expect(analyticsService.analyzeProject).not.toHaveBeenCalled();
+      } finally {
+        await act(async () => { await i18n.changeLanguage('ru'); });
+      }
+    });
+
+    it.each(['PENDING', 'PROCESSING'] as const)('does not enable another import while %s', async status => {
+      showImport(status);
+      expect(await screen.findByText('Загружаем проект с Behance')).toBeInTheDocument();
+      expect(screen.queryByText('Повторить загрузку')).toBeNull();
+      expect(screen.queryByText('У этого кейса пока нет тегов')).toBeNull();
+      expect(analyticsService.importCase).not.toHaveBeenCalled();
+    });
+
+    it('preserves previous measurements when a later attempt fails', async () => {
+      showImport('FAILED', true);
+      expect(await screen.findByText('#perfume')).toBeInTheDocument();
+      expect(screen.queryByText('Повторить загрузку')).toBeNull();
     });
   });
 

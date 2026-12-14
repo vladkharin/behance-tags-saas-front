@@ -13,6 +13,11 @@ interface AuthFormProps {
   onNavigateTerms: () => void;
 }
 
+function formatCountdown(seconds: number): string {
+  const minutes = String(Math.floor(seconds / 60)).padStart(2, "0");
+  return `${minutes}:${String(seconds % 60).padStart(2, "0")}`;
+}
+
 export const AuthForm: React.FC<AuthFormProps> = ({ onNavigatePrivacy, onNavigateTerms, initialMode = "login" }) => {
   const { login, register, verifyCode, resendCode, isLoading } = useAuth();
   const { theme, toggleTheme } = useTheme();
@@ -299,7 +304,7 @@ export const AuthForm: React.FC<AuthFormProps> = ({ onNavigatePrivacy, onNavigat
                 <div className="text-xs text-zinc-500 font-medium">
                   {t("auth.resendIn")}{" "}
                   <span className="font-bold text-behance-blue dark:text-blue-400 font-mono">
-                    00:{countdown < 10 ? `0${countdown}` : countdown}
+                    {formatCountdown(countdown)}
                   </span>
                 </div>
               ) : (

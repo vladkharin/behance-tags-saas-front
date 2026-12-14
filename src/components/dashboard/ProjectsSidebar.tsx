@@ -193,7 +193,9 @@ export const ProjectsSidebar: React.FC<ProjectsSidebarProps> = ({
                         isActive ? "text-white" : ""
                       }`}
                     >
-                      {p.title || "Untitled Project"}
+                      {p.title === "Importing..." && !p.lastAnalyzedAt
+                        ? t("dashboard.firstImport.name", { id: p.behanceId })
+                        : p.title || "Untitled Project"}
                     </h3>
                     <span
                       className={`text-[9px] block truncate ${
