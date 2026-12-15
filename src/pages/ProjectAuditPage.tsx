@@ -180,7 +180,7 @@ export function ProjectAuditPage() {
           <p>{en?"These fields will be replaced. Check the project before adding.":"Эти поля будут заменены. Сверьте проект перед переносом."}
             {offer.example && (en?" This includes sample data.":" Среди данных есть учебный пример.")}
             {offer.cover && (en?" The previous subject will be cleared.":" Старую подпись обложки уберём.")}</p>
-          {(["title","description","tags"] as const).map(k=>offer[k] && <p key={k}><strong>{labels[k][l]}</strong> · {offer[k]}</p>)}
+          {(["title","field","description","tags"] as const).map(k=>offer[k] && <p key={k}><strong>{labels[k][l]}</strong> · {offer[k]}</p>)}
           {offer.cover && <Proof data={{...data,cover:offer.cover}} en={en}/>}
           <div className="ct-actions">
             <button type="button" onClick={()=>{replace(acceptAudit(audit));setNote("merged");}}>{en?"Add to this project":"Добавить к кейсу"}</button>
@@ -256,6 +256,9 @@ export function ProjectAuditPage() {
               {note && !["empty","merged","trimmed"].includes(note) && <p className="ct-status" role="status">{notes[note][l]}</p>}
               {note==="manual" && <textarea ref={manual} aria-label={en?"Report":"Отчёт"} className="ym-disable-keys" readOnly rows={6} value={report}/>}
             </>}
+            {current && <Link className="ct-transfer" to="/behance-competitor-analysis">
+              {en?"Compare this project with others":"Сравнить с другими проектами"}<Icon name="arrow"/>
+            </Link>}
             <div className="pa-more">
               <h3>{en?"Work on one part":"Доработать по частям"}</h3>
               <p>{en?"Open a tool and send the result back here. The draft stays in this tab.":"Откройте инструмент и верните результат в аудит. Черновик останется в этой вкладке."}</p>

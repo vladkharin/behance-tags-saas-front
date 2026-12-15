@@ -722,6 +722,7 @@ describe.each([
   { path: "/behance-description-generator", actions: ["generate", "copy", "save", "to_tags", "download"], invalid: ["to_description", "check", "recheck"] },
   { path: "/behance-cover-checker", actions: ["check", "recheck", "copy", "download"], invalid: ["generate", "save", "to_tags", "to_description"] },
   { path: "/behance-project-audit", actions: ["check", "recheck", "copy", "download"], invalid: ["generate", "save", "to_tags", "to_description"] },
+  { path: "/behance-competitor-analysis", actions: ["check", "recheck", "copy", "download"], invalid: ["generate", "save", "to_tags", "to_description", "to_monitoring"] },
 ] as const)("Case tool observations on $path", ({ path, actions, invalid }) => {
 
   it("uses only the fixed public route, actions and modes without content or query parameters", async () => {
@@ -746,7 +747,7 @@ describe.each([
 
   it("refuses other paths and missing, free-form or tag-only modes and actions before storing an ID", async () => {
     const tool = await documentAt(path);
-    for (const other of ["/", "/behance-tag-generator", path + "/", path + "?q=secret", path + "#private"]) {
+    for (const other of ["/", "/behance-tag-generator", path + "/", path + "?q=secret", path + "#private", "constructor", "__proto__"]) {
       await tool.recordCaseToolAction(other, "copy", "custom");
     }
     for (const value of [...invalid, undefined, null, "", "generate&text=secret", "check?file=secret", "manual", "description", "csv", "edit", {}]) {
@@ -813,6 +814,33 @@ it("keeps cover and audit actions distinct and sends no project, report or image
     ["/events/case-tool?mode=example", { ...fields, path: audit, action: "copy" }],
   ]);
   expect(localStorage.getItem("beranked:acquisition:v2")).not.toMatch(/private|photo|title|image|report/);
+});
+
+it("keeps the comparison landing distinct without sending project data, publication dates or a monitoring CTA", async () => {
+  const path = "/behance-competitor-analysis";
+  const project = { title: "Private case", url: "https://www.behance.net/gallery/123/private", date: "2026-12-01" };
+  const service = await documentAt(path + "?" + new URLSearchParams(project), "https://www.google.com/");
+  expect(service.COMPETITOR_TOOL_PATH).toBe(path);
+  window.history.replaceState({ projects: [project] }, "", window.location.href);
+  const fields = { visitorId: service.acquisition().visitorId, landingPath: path, source: "google", internal: false };
+  await service.recordVisit(path);
+  await service.recordCaseToolAction(path, project as never, "custom");
+  await service.recordCaseToolAction(path, "check", project as never);
+  await service.recordCaseToolAction(path, "check", "custom");
+  await service.recordCaseToolAction(path, "copy", "example");
+  await service.recordCtaClick(path, "to_monitoring" as never);
+  const audit = service.AUDIT_TOOL_PATH;
+  window.history.replaceState({}, "", audit);
+  await service.recordVisit(audit);
+  await service.recordCaseToolAction(audit, "check", "custom");
+  expect(post.mock.calls).toEqual([
+    ["/events/visit", { ...fields, path }],
+    ["/events/case-tool?mode=custom", { ...fields, path, action: "check" }],
+    ["/events/case-tool?mode=example", { ...fields, path, action: "copy" }],
+    ["/events/visit", { ...fields, path: audit }],
+    ["/events/case-tool?mode=custom", { ...fields, path: audit, action: "check" }],
+  ]);
+  expect(localStorage.getItem("beranked:acquisition:v2")).not.toMatch(/private|2026-12-01|gallery|title|url/i);
 });
 
 describe("Title to description to tags", () => {

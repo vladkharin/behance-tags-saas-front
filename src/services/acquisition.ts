@@ -3,6 +3,7 @@ import {
   ACQUISITION_SOURCES,
   AUDIT_TOOL_PATH,
   CASE_TOOL_PATH,
+  COMPETITOR_TOOL_PATH,
   COVER_TOOL_PATH,
   DESCRIPTION_TOOL_PATH,
   classifyAcquisition,
@@ -55,7 +56,7 @@ const TAG_GENERATOR_ACTIONS = ["edit", "copy", "csv"] as const;
 const GENERATOR_MODES = ["manual", "description", "example"] as const;
 export type GeneratorMode = (typeof GENERATOR_MODES)[number];
 export type TagGeneratorAction = (typeof TAG_GENERATOR_ACTIONS)[number];
-export { CASE_TOOL_PATH, DESCRIPTION_TOOL_PATH, COVER_TOOL_PATH, AUDIT_TOOL_PATH };
+export { CASE_TOOL_PATH, DESCRIPTION_TOOL_PATH, COVER_TOOL_PATH, AUDIT_TOOL_PATH, COMPETITOR_TOOL_PATH };
 const COMMON_CASE_ACTIONS = ["generate", "copy", "save", "to_tags"] as const;
 const CHECK_ACTIONS = ["check", "recheck", "download", "copy"] as const;
 const CASE_TOOL_ACTIONS = {
@@ -63,6 +64,7 @@ const CASE_TOOL_ACTIONS = {
   [DESCRIPTION_TOOL_PATH]: [...COMMON_CASE_ACTIONS, "download"],
   [COVER_TOOL_PATH]: CHECK_ACTIONS,
   [AUDIT_TOOL_PATH]: CHECK_ACTIONS,
+  [COMPETITOR_TOOL_PATH]: CHECK_ACTIONS,
 } as const;
 const CASE_TOOL_MODES = ["custom", "example"] as const;
 export type CaseToolAction = (typeof CASE_TOOL_ACTIONS)[keyof typeof CASE_TOOL_ACTIONS][number];
@@ -264,11 +266,14 @@ export async function recordTagGeneratorAction(
   return recordToolAction("tag-generator", path, action, mode);
 }
 
+function isCaseToolPath(path: unknown): path is keyof typeof CASE_TOOL_ACTIONS {
+  return typeof path === "string" && Object.hasOwn(CASE_TOOL_ACTIONS, path);
+}
+
 export async function recordCaseToolAction(
   path: string, action: CaseToolAction, mode: CaseToolMode,
 ): Promise<void> {
-  if (path !== CASE_TOOL_PATH && path !== DESCRIPTION_TOOL_PATH &&
-      path !== COVER_TOOL_PATH && path !== AUDIT_TOOL_PATH) return;
+  if (!isCaseToolPath(path)) return;
   const allowed: readonly CaseToolAction[] = CASE_TOOL_ACTIONS[path];
   if (!allowed.includes(action) || !CASE_TOOL_MODES.includes(mode)) return;
   return recordToolAction("case-tool", path, action, mode);

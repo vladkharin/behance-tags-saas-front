@@ -3,6 +3,7 @@ import { getLocalizedArticle, GUIDES_ARTICLES } from "../data/guidesData";
 import { NICHE_TAGS_DATA } from "../data/nicheTagsData";
 import { buildCaseTitles } from "../utils/caseTitle";
 import { center, cropCover, thumbnailSize } from "../utils/coverAnalysis";
+import { readEntry, sampleSheet } from "../utils/competitorAnalysis";
 import { getPageMetadata, getSitemapEntries, renderMetadata, renderSitemap, SITE_URL } from "../seo/metadata";
 
 describe("Search metadata", () => {
@@ -104,6 +105,42 @@ describe("Search metadata", () => {
     expect(getPageMetadata(path + "/?utm_source=test#tg-editor")).toEqual(ru);
     expect(getPageMetadata(path + "/unknown").robots).toBe("noindex, follow");
     expect(getSitemapEntries().filter(entry => entry.path === path)).toEqual([{ path, lastmod: "2026-12-16" }]);
+  });
+
+  it("indexes manual comparisons separately from the research guide", () => {
+    const path = "/behance-competitor-analysis";
+    const ru = getPageMetadata(path);
+    const en = getPageMetadata(path, "en-US");
+    expect(ru.title).toContain("Анализ конкурентов на Behance");
+    expect(en.title).toContain("Behance competitor analysis");
+    expect(ru.description).toMatch(/вручную.*1–3.*ссылками и датами.*одну правку/);
+    expect(en.description).toMatch(/Manually.*1–3.*links and dates.*one change/);
+    for (const page of [ru, en]) {
+      expect(page).toMatchObject({ canonical: SITE_URL + path, robots: "index, follow", type: "website" });
+      expect(renderMetadata(page)).toContain(`<meta property="og:url" content="${SITE_URL}${path}"`);
+    }
+    expect(getPageMetadata(path + "/?utm_source=test#tg-editor")).toEqual(ru);
+    expect(getPageMetadata(path + "/unknown").robots).toBe("noindex, follow");
+    expect(getSitemapEntries().filter(entry => entry.path === path)).toEqual([{ path, lastmod: "2026-12-16" }]);
+    for (const slug of ["analiz-konkurentov-na-behance-cherez-tegi", "kak-pravilno-podbirat-tegi-na-behance"]) {
+      const guide = GUIDES_ARTICLES.find(article => article.slug === slug)!;
+      expect(getPageMetadata("/guides/" + slug).canonical).toBe(SITE_URL + "/guides/" + slug);
+      for (const language of ["ru", "en"]) {
+        expect(getLocalizedArticle(guide, language).contentHtml).toContain(`href="${path}"`);
+      }
+    }
+  });
+
+  it.each(["ru", "en"])("keeps the worked tag example consistent with the comparison tool in %s", language => {
+    const guide = GUIDES_ARTICLES.find(article => article.slug === "kak-pravilno-podbirat-tegi-na-behance")!;
+    const { contentHtml } = getLocalizedArticle(guide, language);
+    const { others } = sampleSheet(language === "en");
+    const tag = "coffee packaging";
+    const matches = others.map(readEntry).filter(work => work.tags.includes(tag));
+    expect(matches).toHaveLength(2);
+    expect(others).toHaveLength(3);
+    expect(contentHtml).toContain(`<code>${tag}</code>`);
+    expect(contentHtml).toContain(language === "en" ? "2 of 3" : "2 из 3");
   });
 
   it("indexes the title generator separately", () => {
