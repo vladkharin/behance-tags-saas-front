@@ -1,3 +1,5 @@
+import { useCaseReview, initialReview } from "./caseReview";
+import { useCaseWriting, initialWriting } from "./caseWriting";
 import type { Dispatch, SetStateAction } from "react";
 import { initialSheet, type SheetSession } from "../utils/competitorAnalysis";
 import { emptySession, type AuditSession } from "../utils/projectAudit";
@@ -9,6 +11,8 @@ import type { DescriptionTransfer } from "../utils/caseDescription";
 // A history entry holds only a router key. Drafts never enter URLs, history
 // state, telemetry, or any shared server store. One map per tool and mounted app.
 type Workspace = {
+  review: ReturnType<typeof useCaseReview>;
+  writing: ReturnType<typeof useCaseWriting>;
   comparison: SheetSession;
   setComparison: Dispatch<SetStateAction<SheetSession>>;
   audit: AuditSession;
@@ -19,6 +23,7 @@ type Workspace = {
   keepDescription: (value: DescriptionTransfer | null) => void;
 };
 export const CaseWorkspace = createContext<Workspace>({
+  review:initialReview, writing:initialWriting,
   comparison:initialSheet, setComparison:()=>undefined,
   audit:emptySession, setAudit:()=>undefined,
   title: null, keepTitle: () => undefined, description: null, keepDescription: () => undefined,
@@ -50,5 +55,7 @@ export function useCaseWorkspace(): Workspace {
   const [description, keepDescription] = useTransfers<DescriptionTransfer>(state?.caseDescriptionKey, !!state?.caseTitleKey);
   const [audit,setAudit]=useState<AuditSession>(emptySession);
   const [comparison,setComparison]=useState<SheetSession>(initialSheet);
-  return { title, keepTitle, description, keepDescription, audit, setAudit, comparison, setComparison };
+  const review = useCaseReview();
+  const writing = useCaseWriting();
+  return { review, writing, title, keepTitle, description, keepDescription, audit, setAudit, comparison, setComparison };
 }

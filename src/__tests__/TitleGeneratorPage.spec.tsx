@@ -71,6 +71,68 @@ afterEach(() => {
 });
 
 describe("TitleGeneratorPage", () => {
+  it.each(["ru", "en"])("restores edited variants after trying examples and forgets undo on clear (%s)", async language => {
+    await i18n.changeLanguage(language);
+    const en = language === "en";
+    view();
+    enter(en ? "What did you design?" : "Что вы сделали?", "Mobile app");
+    enter(en ? /^Brand or project/ : /^Бренд или проект/, "NEON");
+    click(en ? "Generate titles" : "Предложить названия");
+    const field = en ? /^Final title/ : /^Итоговое название/;
+    enter(field, "NEON — my first wording");
+    click(en ? /^Work / : /^Работа /);
+    enter(field, "NEON — my second wording");
+    click(en ? "Coffee" : "Кофе");
+    expect(screen.getByLabelText(field)).not.toHaveValue("NEON — my second wording");
+    click(en ? "Fashion" : "Одежда");
+    const undo = en ? "Undo replacement" : "Вернуть предыдущую версию";
+    click(undo);
+    click(undo);
+    expect(screen.getByLabelText(field)).toHaveValue("NEON — my second wording");
+    click(en ? /^Brand / : /^Бренд /);
+    expect(screen.getByLabelText(field)).toHaveValue("NEON — my first wording");
+    expect(sessionStorage.length).toBe(0);
+    click(en ? "Coffee" : "Кофе");
+    click(en ? "Clear" : "Очистить");
+    expect(screen.queryByRole("button", { name: undo })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(field)).toBeNull();
+  });
+
+  it("allows undo after a sample replaced an unfinished brief", () => {
+    view();
+    enter(/^Бренд или проект/, "NEON");
+    click("Кофе");
+    click("Вернуть предыдущую версию");
+    expect(screen.getByLabelText(/^Бренд или проект/)).toHaveValue("NEON");
+    expect(screen.queryByLabelText(/^Итоговое название/)).toBeNull();
+  });
+
+  it("can undo selecting the same example over an unfinished change to the brief", () => {
+    view();
+    click("Кофе");
+    enter(/^Бренд или проект/, "My coffee shop");
+    click("Кофе");
+    click("Вернуть предыдущую версию");
+    expect(screen.getByLabelText(/^Бренд или проект/)).toHaveValue("My coffee shop");
+  });
+
+  it.each(["ru", "en"])("shows the latest explicit save after a tag transfer and a new visit (%s)", async language => {
+    await i18n.changeLanguage(language);
+    const en = language === "en";
+    view();
+    click(en ? "Coffee" : "Кофе");
+    const field = en ? /^Final title/ : /^Итоговое название/;
+    enter(field, "My original coffee packaging");
+    click(en ? "Use this title to find tags" : transfer);
+    click("Back");
+    enter(field, "My revised coffee packaging");
+    click(en ? "Save in tab" : save);
+    fireEvent.click(screen.getByRole("link", { name: en ? "Tag generator" : "Подбор тегов" }));
+    fireEvent.click(screen.getByRole("link", { name: en ? "Title generator" : "Названия" }));
+    expect(screen.getByLabelText(field)).toHaveValue("My revised coffee packaging");
+    expect(screen.getByTestId("route")).not.toHaveTextContent("My revised coffee packaging");
+  });
+
   it("transfers only the edited title to the real tag picker and restores it on Back", () => {
     view();
     createCustom();

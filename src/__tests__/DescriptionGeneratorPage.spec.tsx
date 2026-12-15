@@ -91,6 +91,119 @@ afterEach(() => {
 });
 
 describe("DescriptionGeneratorPage", () => {
+  it.each(["ru", "en"])("returns from the title tool with unfinished facts and only a router key (%s)", async language => {
+    await i18n.changeLanguage(language);
+    const en = language === "en";
+    view();
+    const projectTitle = en ? /^Project title/ : /^Название проекта/;
+    const taskLabel = en ? "Task" : "Задача";
+    const roleLabel = en ? "My role" : "Моя роль";
+    enter(projectTitle, "NEON original");
+    enter(taskLabel, task);
+    enter(roleLabel, role);
+    fireEvent.click(screen.getByRole("link", { name: en ? "Find a title" : "Подобрать название" }));
+    expect(JSON.parse(screen.getByTestId("route").textContent!)).toEqual([titles, "", "", { caseWritingKey: "default" }]);
+    click(en ? "Coffee" : "Кофе");
+    enter(en ? /^Final title/ : /^Итоговое название/, customTitle);
+    click(en ? "Use this title in a description" : "Перенести название в описание");
+    expectPrivateRoute(descriptions);
+    expect(JSON.parse(screen.getByTestId("route").textContent!)[3]).toEqual({
+      caseWritingKey: "default", caseTitleKey: expect.any(String),
+    });
+    expect(field(taskLabel)).toHaveValue(task);
+    expect(field(roleLabel)).toHaveValue(role);
+    expect(field(projectTitle)).toHaveValue("NEON original");
+    expect(screen.getByRole("group", { name: en ? "Proposed title" : "Предложенное название" })).toHaveFocus();
+    click(en ? "Apply title only" : "Применить только название");
+    expect(field(projectTitle)).toHaveValue(customTitle);
+    expect(field(taskLabel)).toHaveValue(task);
+    expect(field(roleLabel)).toHaveValue(role);
+    expect(sessionStorage.length).toBe(0);
+    for (const value of ["NEON", task, role]) {
+      expect(JSON.stringify(localStorage)).not.toContain(value);
+      expect(JSON.stringify(vi.mocked(recordCaseToolAction).mock.calls)).not.toContain(value);
+    }
+    click(en ? "Clear" : "Очистить");
+    expect(field(projectTitle)).toHaveValue("");
+    expect(screen.queryByRole("button", { name: en ? "Undo replacement" : "Вернуть предыдущую версию" })).toBeNull();
+    click("Back");
+    click("Back");
+    expect(field(taskLabel)).toHaveValue("");
+    expect(field(roleLabel)).toHaveValue("");
+  });
+
+  it("can keep the original title and preserve handwritten edits when a replacement is accepted", () => {
+    view();
+    enter(/^Название проекта/, "NEON original");
+    createCustom();
+    enter("Текст о задаче", edited);
+    function offerTitle() {
+      fireEvent.click(screen.getByRole("link", { name: "Подобрать название" }));
+      click("Банк");
+      enter(/^Итоговое название/, customTitle);
+      click("Перенести название в описание");
+    }
+    offerTitle();
+    click("Оставить как есть");
+    expect(field(/^Название проекта/)).toHaveValue("NEON original");
+    expect(field("Текст о задаче")).toHaveValue(edited);
+    offerTitle();
+    click("Применить только название");
+    expect(field(/^Название проекта/)).toHaveValue(customTitle);
+    expect(field("Текст о задаче")).toHaveValue(edited);
+    expect(button(transfer)).toBeEnabled();
+    click(transfer);
+    expect(field("Описание проекта").value).toContain(edited);
+    expect(field("Описание проекта").value).toContain(customTitle);
+    click("Back");
+    expect(field("Текст о задаче")).toHaveValue(edited);
+    expect(screen.queryByRole("button", { name: "Применить только название" })).toBeNull();
+  });
+
+  it("starts fresh when sending another title from an old link after clearing a description", () => {
+    view();
+    enter("Задача", task);
+    fireEvent.click(screen.getByRole("link", { name: "Подобрать название" }));
+    click("Кофе");
+    click("Перенести название в описание");
+    click("Очистить");
+    click("Back");
+    enter(/^Итоговое название/, customTitle);
+    click("Перенести название в описание");
+    expect(field(/^Название проекта/)).toHaveValue(customTitle);
+    expect(field("Задача")).toHaveValue("");
+    expect(screen.queryByRole("button", { name: "Применить только название" })).toBeNull();
+    expect(JSON.parse(screen.getByTestId("route").textContent!)[3]).toEqual({ caseTitleKey: expect.any(String) });
+  });
+
+  it("restores unfinished facts after leaving title selection with Back", () => {
+    view();
+    enter("Задача", task);
+    fireEvent.click(screen.getByRole("link", { name: "Подобрать название" }));
+    click("Back");
+    expect(field("Задача")).toHaveValue(task);
+    expect(field(/^Название проекта/)).toHaveValue("");
+    expect(sessionStorage.length).toBe(0);
+  });
+
+  it.each(["ru", "en"])("restores explicitly saved text instead of the earlier transfer (%s)", async language => {
+    await i18n.changeLanguage(language);
+    const en = language === "en";
+    view();
+    enter(en ? "Task" : "Задача", "Make expenses easier to review");
+    enter(en ? "My role" : "Моя роль", "Product designer");
+    click(en ? "Write description" : generate);
+    click(en ? "Use this description to find tags" : transfer);
+    click("Back");
+    const taskText = en ? "Task text" : "Текст о задаче";
+    enter(taskText, edited);
+    click(en ? "Save in tab" : save);
+    fireEvent.click(screen.getByRole("link", { name: en ? "Tag generator" : "Подбор тегов" }));
+    fireEvent.click(screen.getByRole("link", { name: en ? "Description" : "Описание" }));
+    expect(field(taskText)).toHaveValue(edited);
+    expectPrivateRoute(descriptions);
+  });
+
   it("passes edited title and description through the three tools without putting content in history or analytics", () => {
     view(titles);
     fireEvent.change(screen.getByLabelText("Что вы сделали?"), { target: { value: "Мобильное приложение" } });

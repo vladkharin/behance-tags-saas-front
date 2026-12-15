@@ -1,3 +1,4 @@
+import { useTabDraft } from "../context/caseOwner";
 import { useAuditTransfer } from "../context/useAuditTransfer";
 import { useContext, useRef, useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
@@ -32,6 +33,7 @@ type Message = "copied" | "copyManually" | "saved" | "removed" | "unavailable" |
 type Selection = {
   brief: TitleBrief; variants: TitleVariant[]; active: number; edits: Record<number, string>;
 };
+type EditorSnapshot = { inputs: TitleBrief | null; result: Selection | null };
 function sameBrief(a: TitleBrief, b: TitleBrief) {
   return a.brand === b.brand && a.work === b.work && a.subject === b.subject &&
     a.detail === b.detail && a.language === b.language;
@@ -50,12 +52,13 @@ export function TitleGeneratorPage() {
   const l = en ? 1 : 0;
   const navigate = useNavigate();
   const workspace = useContext(CaseWorkspace);
-  const { key } = useLocation();
+  const { key, state } = useLocation();
+  const [undo, setUndo] = useState<EditorSnapshot[]>([]);
   const [inputs, setBrief] = useState<TitleBrief | null>(() => workspace.title?.brief ?? null);
   const brief = inputs ?? emptyBrief(lang);
   const [result, setResult] = useState<Selection | null>(() =>
     workspace.title ? selectionFor(workspace.title.brief, workspace.title.text, workspace.title.active) : null);
-  const [stored, setStored] = useState(readTitleDraft);
+  const [stored, setStored, saveInTab] = useTabDraft(readTitleDraft, storeTitleDraft);
   const [issue, setIssue] = useState<ReturnType<typeof checkBrief>>();
   const [notice, setNotice] = useState<Message>();
   const output = useRef<HTMLElement>(null);
@@ -102,7 +105,22 @@ export function TitleGeneratorPage() {
       output.current?.scrollIntoView?.({ block: "start" });
     });
   }
-  function generate(raw: TitleBrief) {
+  function rememberEditor() {
+    if (result || brief.brand || brief.work || brief.subject || brief.detail) {
+      setUndo(history => [...history.slice(-9), { inputs, result }]);
+    }
+  }
+  function undoReplacement() {
+    const saved = undo.at(-1);
+    if (!saved) return;
+    clearNotice();
+    setBrief(saved.inputs);
+    setResult(saved.result);
+    setUndo(history => history.slice(0, -1));
+    if (saved.result) showResult();
+    else document.getElementById("ct-work")?.focus();
+  }
+  function generate(raw: TitleBrief, active?: number) {
     clearNotice();
     const b = localizeBrief(raw, raw.language);
     const error = checkBrief(b);
@@ -111,13 +129,16 @@ export function TitleGeneratorPage() {
       if (error === "work") document.getElementById("ct-work")?.focus();
       return;
     }
+    const replaceResult = !result || !sameBrief(result.brief, b);
+    if ((result && replaceResult) || !sameBrief(localizeBrief(brief, brief.language), b)) rememberEditor();
     setBrief(b);
-    if (!result || !sameBrief(result.brief, b)) setResult(selectionFor(b));
+    if (replaceResult) setResult(selectionFor(b, undefined, active));
     observe("generate", isTitleSample(b));
     showResult();
   }
   function submit(e: FormEvent) { e.preventDefault(); generate(brief); }
   function restore(saved: TitleSelection) {
+    rememberEditor();
     clearNotice(); setBrief(saved.brief); setResult(selectionFor(saved.brief, saved.text, saved.active)); showResult();
   }
   function selected(): TitleSelection | null {
@@ -141,17 +162,23 @@ export function TitleGeneratorPage() {
     const item = selected();
     if (!item) return;
     clearNotice();
-    if (!storeTitleDraft(item)) return setNotice("unavailable");
+    if (!saveInTab(item)) return setNotice("unavailable");
+    workspace.keepTitle(item);
     setStored(item); setNotice("saved"); observe("save");
   }
   function transfer(toDescription = false) {
     const item = selected();
     if (!item) return;
     workspace.keepTitle(item); observe(toDescription ? "to_description" : "to_tags");
-    navigate(toDescription ? "/behance-description-generator" : "/behance-tag-generator", { state: { caseTitleKey: key } });
+    const returnTo = toDescription && typeof state?.caseWritingKey === "string"
+      && workspace.writing.read(state.caseWritingKey)
+      ? { caseWritingKey: state.caseWritingKey } : {};
+    navigate(toDescription ? "/behance-description-generator" : "/behance-tag-generator", {
+      state: { caseTitleKey: key, ...returnTo },
+    });
   }
   function clearForm() {
-    clearNotice(); setBrief(null); setResult(null); workspace.keepTitle(null);
+    clearNotice(); setBrief(null); setResult(null); setUndo([]); workspace.keepTitle(null);
     document.getElementById("ct-work")?.focus();
   }
   const firstExample = localizeBrief(titleSamples[0], brief.language);
@@ -220,16 +247,17 @@ export function TitleGeneratorPage() {
             ? en ? "An example for Tierra coffee. Fill in the form for your own project." : "Образец для кофе Tierra. Заполните форму для своего кейса."
             : stale ? en ? "Your brief changed. Generate titles again to use the new details." : "Данные изменились. Нажмите «Предложить названия», чтобы обновить варианты."
             : en ? "Choose an angle and adjust the wording below." : "Выберите акцент и отредактируйте формулировку ниже."}</p>
+          {undo.length > 0 && <button className="ct-reset" type="button" onClick={undoReplacement}>
+            <Icon name="undo"/>{en ? "Undo replacement" : "Вернуть предыдущую версию"}
+          </button>}
           <div className="ct-options">
             {(result?.variants ?? sampleVariants).map((variant,i) =>
               <button type="button" className="ct-choice" key={variant.angle}
                 aria-pressed={i === (result?.active ?? 0)} disabled={!!stale}
                 onClick={() => {
                   clearNotice();
-                  if (!result) {
-                    setBrief(firstExample); observe("generate", true);
-                    setResult({ ...selectionFor(firstExample), active:i });
-                  } else setResult({ ...result, active: i });
+                  if (!result) generate(firstExample, i);
+                  else setResult({ ...result, active: i });
                 }}>
                 <span className="ct-mark" aria-hidden="true"/>
                 <span><small>{angles[variant.angle][l]}</small><b lang={result?.brief.language ?? brief.language}>{variant.text}</b></span>
@@ -282,7 +310,7 @@ export function TitleGeneratorPage() {
             <button type="button" onClick={() => restore(stored)}>{en ? "Load draft" : "Открыть черновик"}</button>
             <button type="button" onClick={() => {
               clearNotice();
-              if (!storeTitleDraft(null)) return setNotice("unavailable");
+              if (!saveInTab(null)) return setNotice("unavailable");
               setStored(null); setNotice("removed");
             }}>{en ? "Delete draft" : "Удалить черновик"}</button>
           </div>}

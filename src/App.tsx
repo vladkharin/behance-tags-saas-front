@@ -1,6 +1,7 @@
 import { CompetitorAnalysisPage } from "./pages/CompetitorAnalysisPage";
 import { ProjectAuditPage } from "./pages/ProjectAuditPage";
-import { useEffect } from "react";
+import { useContext, useEffect } from "react";
+import { CaseOwner } from "./context/caseOwner";
 import { CaseWorkspace, useCaseWorkspace } from "./context/caseWorkspace";
 import { CoverCheckerPage } from "./pages/CoverCheckerPage";
 import { DescriptionGeneratorPage } from "./pages/DescriptionGeneratorPage";
@@ -78,8 +79,7 @@ const RootRoute: React.FC = () => {
 };
 
 export const MainApp: React.FC = () => {
-  const workspace = useCaseWorkspace();
-  const navigate = useNavigate();
+  const { epoch, suspended } = useContext(CaseOwner);
   const location = useLocation();
   useEffect(() => {
     const record = () => { void recordVisit(location.pathname); };
@@ -92,8 +92,18 @@ export const MainApp: React.FC = () => {
   if (legacyGuide) return <Navigate to={legacyGuide} replace />;
 
   return (
-    <div className="min-h-screen bg-behance-grayBg dark:bg-behance-darkBg">
+    <div hidden={suspended} className="min-h-screen bg-behance-grayBg dark:bg-behance-darkBg">
       <PageMetadata />
+      <WorkspaceRoutes key={epoch} />
+    </div>
+  );
+};
+
+// The hook, page-local editors and pending image decoders share a lifetime.
+const WorkspaceRoutes: React.FC = () => {
+  const workspace = useCaseWorkspace();
+  const navigate = useNavigate();
+  return (
       <CaseWorkspace.Provider value={workspace}>
       <Routes>
         {/* Главный роут: Лендинг для гостей, Dashboard для авторизованных */}
@@ -157,7 +167,6 @@ export const MainApp: React.FC = () => {
         <Route path="*" element={<NotFoundPage />} />
       </Routes>
       </CaseWorkspace.Provider>
-    </div>
   );
 };
 

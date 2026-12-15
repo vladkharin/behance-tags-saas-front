@@ -65,9 +65,8 @@ function inspectFocus(key:AuditKey){
 export function ProjectAuditPage() {
   const {i18n}=useTranslation();
   const en=i18n.language.startsWith("en"),l=en?1:0;
-  const {audit,setAudit}=useContext(CaseWorkspace);
+  const {audit,setAudit,review:{backup,setBackup}}=useContext(CaseWorkspace);
   const {data,checked,previous,offer}=audit;
-  const [backup,setBackup]=useState<AuditSession>();
   const [issue,setIssue]=useState<ErrorKey>();
   const [busy,setBusy]=useState(false);
   const [note,setNote]=useState<keyof typeof notes>();
@@ -192,7 +191,7 @@ export function ProjectAuditPage() {
           <form className="tg-card" onSubmit={check}>
             <div className="tg-row">
               <h2>{en?"Your project":"Данные кейса"}</h2>
-              {filled(data) && <button className="tg-link" type="button" onClick={()=>{replace(emptySession,false);inspectFocus("title");}}>
+              {(filled(data) || backup || checked) && <button className="tg-link" type="button" onClick={()=>{replace(emptySession,false);inspectFocus("title");}}>
                 {en?"Clear all":"Очистить всё"}</button>}
             </div>
             {backup && <button type="button" className="ct-transfer" onClick={()=>replace(backup,false)}><Icon name="undo"/>

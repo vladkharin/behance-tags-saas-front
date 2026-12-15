@@ -1,3 +1,4 @@
+import { useTabDraft } from "../context/caseOwner";
 import { useAuditTransfer } from "../context/useAuditTransfer";
 import { useContext, useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
@@ -5,11 +6,12 @@ import { useTranslation } from "react-i18next";
 import { ToolHeader } from "../components/ToolHeader";
 import { Icon } from "../components/toolIcons";
 import { CaseWorkspace } from "../context/caseWorkspace";
+import type { DescriptionEntry as Entry } from "../context/caseWriting";
 import { recordCaseToolAction, DESCRIPTION_TOOL_PATH, type CaseToolAction } from "../services/acquisition";
 import {
   addedNumbers, descriptionLength, reviewDescription, baseParagraph, composeDescription, descriptionIssue, editLimit, emptyFacts, factLimits, hasText,
   isExample, outputText, paragraphs, sameFacts, samples, tagTextLimit, textForTags, visibleParagraphs,
-  type Description, type Facts, type Language, type Paragraph,
+  type Description, type Facts, type Paragraph,
 } from "../utils/caseDescription";
 import { downloadDescription, readDescription, saveDescription } from "../utils/descriptionSession";
 import { copyText } from "../utils/clipboard";
@@ -53,7 +55,6 @@ const messages = {
   empty:["Добавьте текст хотя бы в один абзац.", "Add text to at least one paragraph."],
   replaced:["Можно вернуть предыдущую версию.", "You can undo this change."],
 };
-type Entry = { facts:Facts; draft:Description | null; language:Language };
 type Notice = keyof typeof messages;
 const guide = "/guides/kak-oformit-kejs-chtoby-ego-zametili-klienty";
 const searchInfo = "https://help.behance.net/hc/en-us/articles/204483624-FAQ-I-published-my-project-but-I-can-t-find-my-project-in-Search-Why-not";
@@ -68,15 +69,25 @@ export function DescriptionGeneratorPage() {
   const navigate = useNavigate();
   const workspace = useContext(CaseWorkspace);
   const title = state?.caseTitleKey ? workspace.title : null;
-  const [entry, setEntry] = useState<Entry | null>(() => {
+  const returning = typeof state?.caseWritingKey === "string";
+  const source = workspace.writing.read(state?.caseWritingKey);
+  const remembered = workspace.writing.read(key);
+  const [entry, setCurrentEntry] = useState<Entry | null>(() => {
+    if (remembered !== undefined) return remembered;
     const draft = workspace.description?.draft;
     if (draft) return { facts:draft.facts, draft, language:draft.language };
+    if (returning) return source ?? null;
     if (title) return { facts:{ ...emptyFacts, title:title.text }, draft:null, language:title.brief.language };
     return null;
   });
+  const [pendingTitle, setPendingTitle] = useState(() =>
+    remembered === undefined && !workspace.description && source && title && title.text !== source.facts.title
+      ? title.text : null);
+  const titleOffer = useRef<HTMLDivElement>(null);
   const { facts, draft, language } = entry ?? { facts:emptyFacts, draft:null, language:lang };
+  const hasWork = !!entry && (!!draft || Object.values(facts).some(Boolean));
   const [previous, setPrevious] = useState<Entry | null>(null);
-  const [stored, setStored] = useState(readDescription);
+  const [stored, setStored, saveInTab] = useTabDraft(readDescription, saveDescription);
   const [issue, setIssue] = useState<ReturnType<typeof descriptionIssue>>();
   const [notice, setNotice] = useState<Notice>();
   const sequence = useRef(0);
@@ -94,7 +105,7 @@ export function DescriptionGeneratorPage() {
   const instruction = en ? "Your words stay in this browser." : "Текст остаётся в этом браузере.";
   useEffect(() => {
     if (!title) return;
-    document.getElementById("cd-task")?.focus({ preventScroll:true });
+    (titleOffer.current ?? document.getElementById("cd-task"))?.focus({ preventScroll:true });
     document.getElementById("tg-editor")?.scrollIntoView?.({ block:"start" });
   }, [title]);
   useEffect(() => {
@@ -102,12 +113,42 @@ export function DescriptionGeneratorPage() {
   }, [notice]);
 
   function resetNotice() { sequence.current++; setIssue(undefined); setNotice(undefined); }
+  function setEntry(next: Entry | null) {
+    setCurrentEntry(next);
+    if (returning || remembered !== undefined) workspace.writing.remember(key, next);
+  }
+  function resolveTitle(apply: boolean) {
+    if (!pendingTitle || !entry) return;
+    setPendingTitle(null);
+    if (apply) {
+      // The title is used for tag suggestions. It does not change any paragraph.
+      replace({
+        ...entry,
+        facts: { ...facts, title: pendingTitle },
+        draft: draft && { ...draft, facts: { ...draft.facts, title: pendingTitle } },
+      });
+    } else {
+      resetNotice();
+      workspace.writing.remember(key, entry);
+    }
+    document.getElementById("cd-title")?.focus();
+  }
+  function clearForm() {
+    resetNotice();
+    setCurrentEntry(null);
+    setPrevious(null);
+    setPendingTitle(null);
+    workspace.writing.clear(key);
+    workspace.keepDescription(null);
+    document.getElementById("cd-task")?.focus();
+  }
   function observe(action:CaseToolAction, sample = example) {
     void recordCaseToolAction(DESCRIPTION_TOOL_PATH,action,sample ? "example" : "custom").catch(() => undefined);
   }
   function replace(next:Entry | null) {
     resetNotice();
-    if (entry && Object.values(facts).some(Boolean)) { setPrevious(entry); setNotice("replaced"); }
+    setPendingTitle(null);
+    if (hasWork) { setPrevious(entry); setNotice("replaced"); }
     setEntry(next);
   }
   function scrollResult() {
@@ -162,7 +203,8 @@ export function DescriptionGeneratorPage() {
       if (id === sequence.current) setNotice(ok ? "copied" : "manual");
       if (!ok) return;
     } else if (action === "save") {
-      if (!saveDescription(draft)) return setNotice("unavailable");
+      if (!saveInTab(draft)) return setNotice("unavailable");
+      workspace.keepDescription({ draft, text: transferred.length <= tagTextLimit ? transferred : "", example: !!example });
       setStored(draft); setNotice("saved");
     } else if (action === "download") {
       try { downloadDescription(output); setNotice("download"); }
@@ -206,13 +248,27 @@ export function DescriptionGeneratorPage() {
             </button>)}
           </div>
           {previous && <div className="cd-undo">{swap}</div>}
+          {pendingTitle && <div className="cd-warning" role="group" ref={titleOffer} tabIndex={-1}
+            aria-label={en ? "Proposed title" : "Предложенное название"}>
+            <strong className="wrap-anywhere">{pendingTitle}</strong>
+            <p>{en ? "Use this title? Your project facts and edits will stay as they are."
+              : "Использовать это название? Остальные факты и ваши правки сохранятся."}</p>
+            <div className="ct-actions">
+              <button type="button" onClick={()=>resolveTitle(true)}>{en ? "Apply title only" : "Применить только название"}</button>
+              <button type="button" onClick={()=>resolveTitle(false)}>{en ? "Keep current details" : "Оставить как есть"}</button>
+            </div>
+          </div>}
           <div className="ct-field cd-title">
             <label htmlFor="cd-title">{labels.title[l]} <span>{en ? "Optional" : "Необязательно"}</span></label>
             <textarea rows={1} id="cd-title" className="ym-disable-keys" autoComplete="off" value={facts.title} maxLength={factLimits.title}
               aria-invalid={issue?.field==="title"} aria-describedby={issue?.field==="title" ? "cd-issue" : "cd-title-help"}
               placeholder={hints.title} onChange={event=>{resetNotice();setEntry({facts:{...facts,title:event.target.value},draft,language});}} />
             <small id="cd-title-help">{en ? "Sent with your text only when you choose tags. " : "Для подбора тегов. В текст описания не входит. "}
-              <Link to="/behance-title-generator">{en ? "Find a title" : "Подобрать название"}</Link></small>
+              <Link to="/behance-title-generator"
+                state={hasWork ? { caseWritingKey: key } : null}
+                onClick={() => { if (hasWork) workspace.writing.remember(key, entry); }}>
+                {en ? "Find a title" : "Подобрать название"}
+              </Link></small>
           </div>
           {paragraphs.map(k=><div key={k} className="ct-field">
             <label htmlFor={"cd-"+k}>{labels[k][l]}</label>
@@ -228,7 +284,7 @@ export function DescriptionGeneratorPage() {
           {languageMix && <p className="ct-caption">{en ? "Some answers are still in Russian." : "В ответах есть русский текст. Проверьте язык перед публикацией."}</p>}
           <button type="submit" className="tg-primary"><Icon name="spark"/>{en ? "Write description" : "Составить описание"}</button>
           <div className="ct-under"><Icon name="lock"/>{instruction}
-            <button type="button" onClick={()=>{replace(null);workspace.keepDescription(null);document.getElementById("cd-task")?.focus();}}>
+            <button type="button" onClick={clearForm}>
               {en ? "Clear" : "Очистить"}</button>
           </div>
         </form>
@@ -320,7 +376,7 @@ export function DescriptionGeneratorPage() {
             <p>{en ? "Draft in this tab" : "Черновик во вкладке"}</p><strong>{stored.facts.title||stored.facts.task}</strong>
             <button type="button" onClick={()=>restore(stored)}>{en ? "Load draft" : "Открыть черновик"}</button>
             <button type="button" onClick={()=>{
-              resetNotice(); if (!saveDescription(null)) return setNotice("unavailable");
+              resetNotice(); if (!saveInTab(null)) return setNotice("unavailable");
               setStored(null); setNotice("removed");
             }}>{en ? "Delete draft" : "Удалить черновик"}</button>
           </div>}

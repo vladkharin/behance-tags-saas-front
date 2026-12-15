@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback, useRef } from "react";
 import type { AuthCredentials, AuthResponse, UserProfile, RegisterResponse, VerifyCodeCredentials } from "../types/auth.types";
 import { authService } from "../api/auth.service";
 import api from "../api/axios";
+import { CaseOwner, useCaseOwner } from "./caseOwner";
 import { AuthContext } from "./AuthContextInstance";
 import {
   beginPendingProjectObservation,
@@ -34,8 +35,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [checkingProfile, setCheckingProfile] = useState(isAuthenticated);
   const [profileError, setProfileError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(false);
+  const { scope, confirm, signedOut, recheck, unverified } = useCaseOwner(isAuthenticated);
   const activeSession = useRef({ user, authenticated: isAuthenticated });
   const authGeneration = useRef(0);
+  // Page cache restores can retry the identical session without hiding the workspace.
+  const confirmedToken = useRef<string | null>(null);
   const profileGeneration = useRef(0);
   const mounted = useRef(false);
   const invalidateAuth = useCallback(() => { ++authGeneration.current; }, []);
@@ -58,6 +62,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     else clearPendingProjectOnAccountChange(null);
     clearObservedPendingProjects();
     activeSession.current = { user: null, authenticated: false };
+    confirmedToken.current = null;
+    signedOut();
     authService.logout();
     removeLocalStorage("userId");
     removeLocalStorage("token");
@@ -71,7 +77,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setIsAdmin(false);
     setIsAuthenticated(false);
     setIsLoading(false);
-  }, []);
+  }, [signedOut]);
 
   // Проверка профиля и прав администратора на бэкенде
   const verifyProfile = useCallback(async () => {
@@ -89,8 +95,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (!current()) return;
       setProfileError(null);
       if (res.data.id) {
+        confirmedToken.current = token;
+        confirm(res.data.id);
         observeAccountPendingProject(res.data.id, res.data.isEmailVerified === true ? res.data.pendingProject : null, pendingObservation);
       }
+      if (!res.data.id) { confirmedToken.current = null; unverified(); }
       setProfile(res.data);
       if (res.data.id) {
         clearPendingProjectOnAccountChange(res.data.id);
@@ -109,11 +118,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
     } catch (error) {
       // The 401 interceptor owns logout. Never discard a session on a timeout.
-      if (current()) setProfileError(getNetworkMessage(error));
+      if (current()) { unverified(); setProfileError(getNetworkMessage(error)); }
     } finally {
       if (current()) setCheckingProfile(false);
     }
-  }, []);
+  }, [confirm, unverified]);
 
   useEffect(() => {
     // Login, OTP and cross-tab changes already check their own token once.
@@ -136,13 +145,19 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, [logout]);
 
   useEffect(() => {
-    const syncAccount = (event: StorageEvent) => {
-      if (event.key !== null && event.key !== "token" && event.key !== "userId") return;
+    const syncAccount = () => {
       const token = readLocalStorage("token");
       const nextUser = token ? readLocalStorage("userId") : null;
+      if (token && token === confirmedToken.current && nextUser === activeSession.current.user) {
+        void verifyProfile();
+        return;
+      }
+      confirmedToken.current = null;
       ++authGeneration.current;
       clearPendingProjectOnAccountChange(nextUser);
       clearObservedPendingProjects();
+      if (token) recheck(nextUser);
+      else signedOut();
       activeSession.current = { user: nextUser, authenticated: !!token };
       setIsAuthenticated(!!token);
       setUser(nextUser);
@@ -153,9 +168,19 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setIsLoading(false);
       if (token) void verifyProfile();
     };
-    window.addEventListener("storage", syncAccount);
-    return () => window.removeEventListener("storage", syncAccount);
-  }, [verifyProfile]);
+    const storage = (event: StorageEvent) => {
+      if (event.key === null || event.key === "token" || event.key === "userId") syncAccount();
+    };
+    const restore = (event: PageTransitionEvent) => {
+      if (event.persisted) syncAccount();
+    };
+    window.addEventListener("storage", storage);
+    window.addEventListener("pageshow", restore);
+    return () => {
+      window.removeEventListener("storage", storage);
+      window.removeEventListener("pageshow", restore);
+    };
+  }, [verifyProfile, recheck, signedOut]);
 
   const handleAuthResponse = (res: AuthResponse) => {
     const fetchedUserId = res.user;
@@ -172,6 +197,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     // Existing tokens, profile refreshes and cross-tab account changes cannot.
     clearObservedPendingProjects();
     bindPendingProject(fetchedUserId);
+    confirmedToken.current = token;
+    confirm(fetchedUserId, true);
     activeSession.current = { user: fetchedUserId, authenticated: true };
     removeLocalStorage("userEmail");
     removeLocalStorage("userPlan");
@@ -273,8 +300,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           </button>
         </div>
       )}
-      {children}
+      {scope.suspended && (
+        <div role="status" className="p-6 text-center dark:text-white">
+          {english ? "Checking your account…" : "Проверяем аккаунт…"}
+        </div>
+      )}
+      <CaseOwner.Provider value={scope}>{children}</CaseOwner.Provider>
     </AuthContext.Provider>
   );
 };
-

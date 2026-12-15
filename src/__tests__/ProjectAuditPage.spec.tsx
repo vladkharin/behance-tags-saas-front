@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
+import { MemoryRouter, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { CaseWorkspace, useCaseWorkspace } from "../context/caseWorkspace";
 import { ProjectAuditPage } from "../pages/ProjectAuditPage";
+import { CompetitorAnalysisPage } from "../pages/CompetitorAnalysisPage";
 import { TitleGeneratorPage } from "../pages/TitleGeneratorPage";
 import { recordCaseToolAction } from "../services/acquisition";
 import { i18n } from "../test/setup";
@@ -26,6 +27,7 @@ vi.mock("../utils/coverImage", () => ({ decodeCover: vi.fn() }));
 vi.mock("../utils/coverCanvas", () => ({ previewCover: vi.fn() }));
 
 const auditPath = "/behance-project-audit";
+const comparisonPath = "/behance-competitor-analysis";
 const titlePath = "/behance-title-generator";
 const project = "Private Studio — айдентика";
 const replacement = "Orbita — мобильное приложение";
@@ -35,12 +37,15 @@ const compare = "Сравнить две версии примера";
 
 function WorkspaceRoutes() {
   const workspace = useCaseWorkspace();
+  const navigate = useNavigate();
   const { pathname, search, hash, state } = useLocation();
   return <CaseWorkspace.Provider value={workspace}>
     <Routes>
       <Route path={auditPath} element={<ProjectAuditPage />} />
       <Route path={titlePath} element={<TitleGeneratorPage />} />
+      <Route path={comparisonPath} element={<CompetitorAnalysisPage />} />
     </Routes>
+    {pathname === comparisonPath && <button onClick={() => navigate(-1)}>Browser back</button>}
     <code data-testid="location">{JSON.stringify([pathname, search, hash, state])}</code>
   </CaseWorkspace.Provider>;
 }
@@ -94,6 +99,44 @@ afterEach(() => {
 });
 
 describe("ProjectAuditPage", () => {
+  it.each(["ru", "en"])("restores the draft behind a sample after visiting comparison and going back in %s", async lang => {
+    await i18n.changeLanguage(lang);
+    const en = lang === "en";
+    const title = en ? /^Title/ : /^Название/;
+    const body = en ? /^Description/ : /^Описание/;
+    const restore = en ? "Restore previous entries" : "Вернуть предыдущие данные";
+    view();
+    enter(title, project);
+    enter(body, description);
+    click(en ? "Check the example" : "Проверить пример");
+    const sample = field(title).value;
+    expect(sample).not.toBe(project);
+    fireEvent.click(screen.getByRole("link", { name: en ? "Compare this project with others" : "Сравнить с другими проектами" }));
+    expect(screen.getByTestId("location").textContent).toBe(JSON.stringify([comparisonPath, "", "", null]));
+    expect(screen.queryByDisplayValue(project)).toBeNull();
+    click("Browser back");
+    expect(field(title)).toHaveValue(sample);
+    click(restore);
+    expect(field(title)).toHaveValue(project);
+    expect(field(body)).toHaveValue(description);
+    expect(screen.queryByRole("button", { name: restore })).toBeNull();
+    expect(events()).toEqual([[auditPath, "check", "example"]]);
+    expectPrivate();
+  });
+
+  it("discards the undo copy on Clear all, even if a new sample is opened afterwards", () => {
+    view();
+    enter(/^Название/, project);
+    click("Проверить пример");
+    expect(button("Вернуть предыдущие данные")).toBeVisible();
+    click("Очистить всё");
+    expect(field(/^Название/)).toHaveValue("");
+    expect(screen.queryByText("Вернуть предыдущие данные")).toBeNull();
+    click("Проверить пример");
+    expect(screen.queryByText("Вернуть предыдущие данные")).toBeNull();
+    expectPrivate();
+  });
+
   it("focuses missing inputs and only copies or downloads a current report after edits", async () => {
     view();
     click("Проверить кейс");

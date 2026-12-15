@@ -2,7 +2,7 @@ import {
   descriptionIssue, editLimit, emptyFacts, factLimits, paragraphs, type Facts, type Description,
 } from "./caseDescription";
 
-const key = "beranked:case-description:v1";
+const storageKey = (owner: string) => "beranked:case-description:v2:" + owner;
 
 function parse(raw: string): Description | null {
   if (raw.length > 78000) return null;
@@ -22,13 +22,15 @@ function parse(raw: string): Description | null {
   }
   return draft;
 }
-export function readDescription() {
+export function readDescription(owner = "guest") {
+  const key = storageKey(owner);
   try {
     const raw = sessionStorage.getItem(key);
     return raw ? parse(raw) : null;
   } catch { return null; }
 }
-export function saveDescription(draft: Description | null) {
+export function saveDescription(draft: Description | null, owner = "guest") {
+  const key = storageKey(owner);
   try {
     if (draft) {
       const raw = JSON.stringify(draft);

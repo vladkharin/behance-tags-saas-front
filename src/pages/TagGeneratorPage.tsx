@@ -9,6 +9,7 @@ import { ToolHeader } from "../components/ToolHeader";
 import { Icon, type ToolIconName } from "../components/toolIcons";
 import { tagTextLimit as MAX_TEXT } from "../utils/caseDescription";
 import { CaseWorkspace } from "../context/caseWorkspace";
+import type { TagResult as Result } from "../context/caseReview";
 import { directions, explainTag } from "../data/tagGenerator";
 import { useAuth } from "../hooks/useAuth";
 import {
@@ -74,8 +75,6 @@ const TagExamples = memo(function TagExamples({ lang }: { lang: "ru" | "en" }) {
   );
 });
 
-type Result = ReturnType<typeof describeProject> & { description: string; selected: string[]; mode: "description" | "example" };
-
 export function TagGeneratorPage() {
   const toAudit=useAuditTransfer();
   const { i18n } = useTranslation();
@@ -83,19 +82,21 @@ export function TagGeneratorPage() {
   const lang = en ? "en" : "ru";
   const { isAuthenticated } = useAuth();
   const [params] = useSearchParams();
-  const [manualMode, setManualMode] = useState(params.has("niche") || params.get("mode") === "manual");
-  const [slug, setSlug] = useState(params.get("niche"));
+  const workspace = useContext(CaseWorkspace);
+  const { tagDraft, keepTagDraft } = workspace.review;
+  const [manualMode, setManualMode] = useState(tagDraft?.manual ?? (params.has("niche") || params.get("mode") === "manual"));
+  const [slug, setSlug] = useState(tagDraft?.manual ? tagDraft.slug : params.get("niche"));
   const direction = directions.find(item => item.slug === slug) ?? directions[0];
-  const [type, setType] = useState(0);
+  const [type, setType] = useState(tagDraft?.manual ? tagDraft.type : 0);
   const project = direction.projects[type];
   const id = direction.slug + ":" + type;
-  const [drafts, setDrafts] = useState<Record<string, string[]>>({});
-  const workspace = useContext(CaseWorkspace);
+  const [drafts, setDrafts] = useState<Record<string, string[]>>(() =>
+    tagDraft?.manual && tagDraft.selected ? { [id]: tagDraft.selected } : {});
   const { state } = useLocation();
   const incoming = typeof state?.caseDescriptionKey === "string" ? workspace.description
     : typeof state?.caseTitleKey === "string" ? workspace.title : null;
-  const [description, setDescription] = useState(() => incoming?.text ?? "");
-  const [result, setResult] = useState<Result>();
+  const [description, setDescription] = useState(() => tagDraft && !tagDraft.manual ? tagDraft.description : incoming?.text ?? "");
+  const [result, setResult] = useState<Result | undefined>(() => tagDraft && !tagDraft.manual ? tagDraft.result : undefined);
   const [previous, setPrevious] = useState<Result>();
   const [error, setError] = useState<"empty" | "unknown">();
   const [input, setInput] = useState("");
@@ -103,10 +104,10 @@ export function TagGeneratorPage() {
   const output = useRef<HTMLElement>(null);
   const editor = useRef<HTMLTextAreaElement>(null);
   useEffect(() => {
-    if (!incoming) return;
+    if (!incoming || tagDraft) return;
     editor.current?.focus({ preventScroll: true });
     editor.current?.scrollIntoView?.({ block: "center" });
-  }, [incoming]);
+  }, [incoming, tagDraft]);
   const revision = useRef(0);
   const stale = !manualMode && result && result.description !== description.trim();
   const tags = manualMode
@@ -211,6 +212,9 @@ export function TagGeneratorPage() {
   }
 
   function reset() {
+    if (tagDraft?.manual ? manualMode && tagDraft.slug === direction.slug && tagDraft.type === type : !manualMode) {
+      keepTagDraft();
+    }
     clearFeedback();
     setInput("");
     if (manualMode) {
@@ -298,6 +302,7 @@ export function TagGeneratorPage() {
               <div className="tg-row">
                 <label htmlFor="tg-description">{en ? "Project description" : "Описание проекта"}</label>
                 {description && <button type="button" className="tg-link" onClick={() => {
+                  if (!tagDraft?.manual) keepTagDraft();
                   setDescription(""); setError(undefined); clearFeedback(); editor.current?.focus();
                 }}>{en ? "Clear" : "Очистить"}</button>}
               </div>
@@ -416,6 +421,8 @@ export function TagGeneratorPage() {
                 }}><Icon name="download" />CSV</button>
             </div>
             {tags.length>0 && <button className="tg-link pa-transfer" type="button" disabled={!!stale} onClick={()=>{
+              if (manualMode) keepTagDraft({ manual: true, slug: direction.slug, type, selected: drafts[id] });
+              else if (result) keepTagDraft({ manual: false, description, result });
               const source=!manualMode && incoming?.text===result?.description ? incoming : null;
               const selected=source && "draft" in source ? {...(source.draft.facts.title ? {title:source.draft.facts.title}:{}),description:outputText(source.draft)}
                 : source ? {title:source.text} : {};

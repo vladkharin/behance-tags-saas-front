@@ -1,9 +1,10 @@
 import { checkBrief, cleanTitle, isTitleSample, type TitleSelection } from "./caseTitle";
 
-const draftKey = "beranked:title-draft:v1";
+const storageKey = (owner: string) => "beranked:title-draft:v2:" + owner;
 
 // Only an explicit save writes content. No account token or analytics ID in the draft.
-export function readTitleDraft(): TitleSelection | null {
+export function readTitleDraft(owner = "guest"): TitleSelection | null {
+  const draftKey = storageKey(owner);
   try {
     const { brief, text, active } = JSON.parse(sessionStorage.getItem(draftKey) ?? "null") ?? {};
     if (!brief || !["ru", "en"].includes(brief.language) ||
@@ -14,7 +15,8 @@ export function readTitleDraft(): TitleSelection | null {
   } catch { return null; }
 }
 
-export function storeTitleDraft(item: TitleSelection | null): boolean {
+export function storeTitleDraft(item: TitleSelection | null, owner = "guest"): boolean {
+  const draftKey = storageKey(owner);
   try {
     if (!item) {
       sessionStorage.removeItem(draftKey);
