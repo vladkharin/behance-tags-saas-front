@@ -96,6 +96,50 @@ describe("local description matching", () => {
     expect(words("Лендинг без 3D, иллюстраций и логотипа.")).toEqual(["landing page design", "web design"]);
     expect(words("Не использовал Figma. Набор иконок в Illustrator.")).toEqual(["icon design", "adobe illustrator"]);
   });
+  it("keeps the positive deliverables when an exclusion follows the keyword", () => {
+    const cafe = ["cafe branding", "visual identity", "branding", "logo design", "menu design"];
+    expect(words("Айдентика кофейни. Показаны логотип и меню. Упаковки в проекте нет.")).toEqual(cafe);
+    expect(words("Coffee shop identity. Logo and menu. Packaging isn't part of this project.")).toEqual(cafe);
+    const firm = ["branding", "stationery design"];
+    expect(words("Брендинг юридической фирмы. Логотип не разрабатывал, только фирменные бланки, визитки.")).toEqual(firm);
+    expect(words("Branding for a law firm. I didn’t design the logo, only stationery and business cards.")).toEqual(firm);
+    expect(words("Логотип и айдентика для пекарни. Никаких визиток, упаковки, фирменных бланков."))
+      .toEqual(["visual identity", "branding", "logo design"]);
+    expect(words("Логотип и упаковку не делала.")).toEqual([]);
+    expect(words("Logo and packaging were not included.")).toEqual([]);
+    expect(words("Logo design was not requested. Packaging is not included.")).toEqual([]);
+  });
+  it("keeps a positive mention in another clause or when a property is negated", () => {
+    expect(words("Логотип не в Figma, а в Sketch. Упаковка в проекте есть."))
+      .toEqual(["logo design", "packaging design", "sketch app"]);
+    expect(words("Logo is not red. Packaging is included.")).toEqual(["logo design", "packaging design"]);
+    expect(words("Упаковки в проекте нет. Во втором проекте есть упаковка.")).toEqual(["packaging design"]);
+    expect(words("Logo not included. Next project: logo.")).toEqual(["logo design"]);
+  });
+  it.each([
+    ["Серия предметных фото для бренда косметики. Лёгкие тени и светлый фон.", "предметных фото"],
+    ["Предметная съёмка для бренда косметики.", "Предметная съёмка"],
+    ["Product photography for a cosmetics brand.", "Product photography"],
+    ["A product photo shoot for a cosmetics brand.", "product photo shoot"],
+  ])("recognises product photography without assuming a packaging design: %s", (source, evidence) => {
+    expect(describeProject(source)).toEqual({ tags: [
+      { tag: "product photography", evidence },
+      { tag: "photography", evidence },
+    ] });
+  });
+  it("distinguishes banner design from a campaign without banners", () => {
+    const banners = ["banner ads", "banner design"];
+    expect(words("Баннеры для рекламной кампании по продвижению крема для лица.")).toEqual(banners);
+    expect(words("Рекламные баннеры")).toEqual(banners);
+    expect(words("Advertising banners")).toEqual(banners);
+    expect(words("Banner ads for a skin care brand")).toEqual(banners);
+    expect(words("Баннер")).toEqual(["banner design"]);
+    expect(words("A banner")).toEqual(["banner design"]);
+    expect(words("Рекламная кампания без баннеров и предметной съёмки.")).toEqual([]);
+    expect(words("Campaign without banners or product photos.")).toEqual([]);
+    expect(words("Предметной съёмки не было. Рекламные баннеры не разрабатывал.")).toEqual([]);
+    expect(words("Product photography is not included. Banner ads were not needed.")).toEqual([]);
+  });
   it.each(["", "    ", "???", "123", "испекла пирог и готовлю кофе", "🤔", "John Doe. Random business.",
     "Happy applicationist, dialogos & webbing", "https://example.org/app/logo?q=bank test@figma.com @branding",
     "logo@example.test https://example.com/packaging-label/ coffee.com"])("avoids guessing from %s", source => {
@@ -113,6 +157,8 @@ describe("local description matching", () => {
     expect(words("a".repeat(10_000) + " logo")).toEqual([]);
   });
   it("distinguishes fashion identity from a shop or a title alone", () => {
+    expect(words("Айдентика бренда уличной одежды. Логотип и лукбук. Без упаковки."))
+      .toEqual(["fashion branding", "streetwear", "visual identity", "fashion brand", "lookbook", "branding", "logo design"]);
     expect(words("Independent streetwear brand")).toEqual(["streetwear", "fashion brand"]);
     expect(words("Айдентика бренда уличной одежды. Логотип и лукбук.")).toEqual(
       expect.arrayContaining(["streetwear", "fashion branding", "logo design", "lookbook"]));

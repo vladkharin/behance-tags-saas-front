@@ -307,6 +307,34 @@ describe("TagGeneratorPage description mode", () => {
   const enter = (value: string) => fireEvent.change(editor(), { target: { value } });
   const generate = () => fireEvent.click(button("Подобрать теги"));
 
+  it.each(["ru", "en"])("explains two real suggestions per example without making a selection (%s)", async lang => {
+    await i18n.changeLanguage(lang);
+    view("");
+    const en = lang === "en";
+    const section = screen.getByRole("region", { name: en ? "Behance tag examples" : "Примеры подбора тегов для Behance" });
+    const cards = within(section).getAllByRole("article");
+    expect(cards).toHaveLength(3);
+    expect(within(section).queryByRole("button")).not.toBeInTheDocument();
+    expect(within(section).queryByRole("link")).not.toBeInTheDocument();
+    expect(recordTagGeneratorAction).not.toHaveBeenCalled();
+    const input = screen.getByRole("textbox", { name: en ? "Project description" : "Описание проекта" });
+    expect(input).toHaveValue("");
+    for (const card of cards) {
+      const sample = within(card);
+      const heading = sample.getByRole("heading", { level: 3 }).textContent!;
+      const tags = sample.getAllByRole("listitem");
+      expect(tags).toHaveLength(2);
+      const [text, reason] = card.querySelectorAll("p");
+      expect(reason.textContent!.length).toBeGreaterThan(30);
+      fireEvent.click(button(heading));
+      expect(input).toHaveValue(text.textContent);
+      for (const tag of tags) {
+        expect(tag).toHaveAttribute("lang", "en");
+        expect(button((en ? "Remove " : "Удалить ") + tag.textContent)).toBeInTheDocument();
+      }
+    }
+  });
+
   it("starts empty, validates missing and unknown descriptions, and recovers without a preset", () => {
     view("");
     expect(button("По описанию")).toHaveAttribute("aria-pressed", "true");

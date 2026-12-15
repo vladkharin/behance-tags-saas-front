@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent } from "react";
+import { memo, useRef, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useSearchParams } from "react-router-dom";
 import { useTheme } from "../context/ThemeContextInstance";
@@ -53,15 +53,50 @@ type Feedback = "duplicate" | "limit" | "empty" | "copied" | "manual" | "downloa
 const MAX_TEXT = 1500;
 const examples = [
   { icon: "ui-ux-design", ru: "Приложение", en: "Banking app",
+    focus: ["mobile banking", "data visualization"],
+    why: { ru: "Первый тег описывает мобильный банк, второй выделяет графики расходов как пример визуализации данных.",
+      en: "The first tag identifies the type of app. The second highlights how the charts show spending." },
     text: { ru: "Мобильное приложение для банка на iOS. Тёмная тема, графики расходов и переводы. Дизайн в Figma.",
       en: "A mobile banking app for iOS. Dark mode, spending charts and money transfers. Designed in Figma." } },
   { icon: "cup", ru: "Кофейня", en: "Café",
+    focus: ["cafe branding", "coffee packaging"],
+    why: { ru: "Меню и вывеска раскрывают фирменный стиль кофейни. Для дизайна пачки кофе подходит отдельный тег.",
+      en: "The menu and signage show the café’s visual identity. The coffee bag design deserves its own tag." },
     text: { ru: "Айдентика кофейни. Логотип, меню, вывеска и упаковка кофе.",
       en: "Brand identity for a coffee shop. A logo, menu, signage and coffee packaging." } },
   { icon: "web-design-landing", ru: "Магазин", en: "Online store",
+    focus: ["product page", "checkout design"],
+    why: { ru: "В работе видны два этапа покупки. На карточке покупатель выбирает товар, а затем оформляет заказ.",
+      en: "These tags cover two steps in the shopping journey, from choosing an item on its product page to placing the order." },
     text: { ru: "Интернет-магазин одежды с адаптивной вёрсткой, карточками товаров и оформлением заказа.",
       en: "Responsive fashion e-commerce website with product pages and checkout." } },
 ] as const;
+
+const TagExamples = memo(function TagExamples({ lang }: { lang: "ru" | "en" }) {
+  const en = lang === "en";
+  return (
+    <section id="tg-case-examples" className="tg-cases" aria-labelledby="tg-case-heading">
+      <h2 id="tg-case-heading">{en ? "Behance tag examples" : "Примеры подбора тегов для Behance"}</h2>
+      <div className="tg-case-grid">
+        {examples.map(item => {
+          const text = item.text[lang];
+          const matches = describeProject(text).tags.slice(0, LIMIT)
+            .filter(({ tag }) => item.focus.some(phrase => phrase === tag));
+          return (
+            <article key={item.en}>
+              <h3><Icon name={item.icon} />{item[lang]}</h3>
+              <p>{text}</p>
+              <ul aria-label={en ? "Two suggested tags" : "Два тега из подборки"}>
+                {matches.map(({ tag }) => <li key={tag} lang="en">{tag}</li>)}
+              </ul>
+              <p className="tg-case-reason">{item.why[lang]}</p>
+            </article>
+          );
+        })}
+      </div>
+    </section>
+  );
+});
 
 type Result = ReturnType<typeof describeProject> & { description: string; selected: string[]; mode: "description" | "example" };
 
@@ -454,6 +489,7 @@ export function TagGeneratorPage() {
               </Link>}
           </div>
         </section>
+        <TagExamples lang={lang} />
         <section className="tg-help">
           <details>
             <summary>{en ? "How are these tags chosen?" : "Как подобраны эти теги?"}<Icon name="down"/></summary>
