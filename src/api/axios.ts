@@ -1,5 +1,6 @@
 import { readLocalStorage, removeLocalStorage } from "../utils/browserStorage";
 import axios from "axios";
+import { beginRequest, finishRequest, requestTimeout } from "../services/networkMetrics";
 
 const getBaseUrl = () => {
   if (import.meta.env.VITE_API_URL) {
@@ -26,6 +27,8 @@ const api = axios.create({
 // Перехватчик запросов: автоматически добавляем JWT-токен
 api.interceptors.request.use(
   (config) => {
+    if (!config.timeout) config.timeout = requestTimeout(config);
+    beginRequest(config);
     const token = readLocalStorage("token");
     if (token && config.headers) {
       config.headers.Authorization = `Bearer ${token}`;
@@ -39,8 +42,12 @@ api.interceptors.request.use(
 
 // Перехватчик ответов: при 401 сбрасываем авторизацию
 api.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    finishRequest(response.config, response.status);
+    return response;
+  },
   (error) => {
+    finishRequest(error?.config, error?.response?.status, error?.code);
     const failedToken = error.config?.headers?.Authorization;
     const currentToken = readLocalStorage("token");
     // A late guest request must not log out a newer authenticated session.

@@ -1,0 +1,26 @@
+[Unit]
+Description=BeRanked public HTTPS measurements in Russia and Germany
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -I -B /usr/local/lib/beranked-external/monitor.py tick
+DynamicUser=yes
+StateDirectory=beranked-external
+StateDirectoryMode=0700
+UMask=0077
+TimeoutStartSec=53s
+MemoryMax=96M
+CPUQuota=30%
+TasksMax=12
+PrivateTmp=yes
+PrivateDevices=yes
+NoNewPrivileges=yes
+ProtectHome=yes
+ProtectSystem=strict
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+CapabilityBoundingSet=

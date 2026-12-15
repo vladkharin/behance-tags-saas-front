@@ -268,8 +268,11 @@ describe("A project link through real authentication components", () => {
     expect(callsTo("/auth/verify-code")[1][0].data).not.toContain("behance.net");
     failImport = true;
     fireEvent.click(screen.getByRole("button", { name: i18n.t("modals.addProject.submitBtn") }));
-    await screen.findByText("Не удалось добавить проект. Повторите попытку.");
-    expect(screen.getByDisplayValue(projectUrl)).toBeInTheDocument();
+    await screen.findByText(/Возможно, запрос уже принят/);
+    expect(screen.getByDisplayValue(projectUrl)).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "Обновить данные" }));
+    await waitFor(() => expect(screen.getByDisplayValue(projectUrl)).toBeEnabled());
+    expect(callsTo("/scraper/import-case")).toHaveLength(1);
     expect(readPendingProject()?.url).toBe(projectUrl);
     failImport = false;
     fireEvent.click(screen.getByRole("button", { name: i18n.t("modals.addProject.submitBtn") }));

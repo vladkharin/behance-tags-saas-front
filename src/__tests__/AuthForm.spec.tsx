@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { act, render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { AuthForm } from '../components/AuthForm';
 
 const mockLogin = vi.fn();
@@ -9,6 +9,7 @@ const mockResendCode = vi.fn();
 const mockShowToast = vi.fn();
 const mockNavigatePrivacy = vi.fn();
 const mockNavigateTerms = vi.fn();
+let mockLoading = false;
 
 vi.mock('../hooks/useAuth', () => ({
   useAuth: () => ({
@@ -16,7 +17,7 @@ vi.mock('../hooks/useAuth', () => ({
     register: mockRegister,
     verifyCode: mockVerifyCode,
     resendCode: mockResendCode,
-    isLoading: false,
+    isLoading: mockLoading,
   }),
 }));
 
@@ -48,6 +49,25 @@ vi.mock('react-i18next', () => ({
 describe('AuthForm', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockLoading = false;
+  });
+
+  it('explains a slow request without unlocking submit or resending it', () => {
+    vi.useFakeTimers();
+    try {
+      mockLoading = true;
+      const { rerender } = render(<AuthForm onNavigatePrivacy={mockNavigatePrivacy} onNavigateTerms={mockNavigateTerms} />);
+      expect(screen.getByRole('status')).toHaveTextContent('auth.loading');
+      act(() => vi.advanceTimersByTime(8000));
+      expect(screen.getByRole('status')).toHaveTextContent('Ждём ответа сервера');
+      expect(screen.getByRole('status').closest('button')).toBeDisabled();
+      expect(mockLogin).not.toHaveBeenCalled();
+      mockLoading = false;
+      rerender(<AuthForm onNavigatePrivacy={mockNavigatePrivacy} onNavigateTerms={mockNavigateTerms} />);
+      expect(screen.queryByRole('status')).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('renders login form by default', () => {
@@ -227,6 +247,47 @@ describe('AuthForm', () => {
       });
       expect(mockShowToast).toHaveBeenCalledWith('auth.verifySuccess', 'success');
     });
+    expect(mockVerifyCode).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps form data and only retries a timed-out login on explicit submit', async () => {
+    mockLogin.mockRejectedValueOnce({ code: 'ETIMEDOUT', message: 'timeout of 10000ms exceeded' }).mockResolvedValueOnce({});
+    render(<AuthForm onNavigatePrivacy={mockNavigatePrivacy} onNavigateTerms={mockNavigateTerms} />);
+    fireEvent.change(screen.getByPlaceholderText('example@domain.com'), { target: { value: 'user@example.com' } });
+    fireEvent.change(screen.getByPlaceholderText('••••••••'), { target: { value: 'password' } });
+    fireEvent.click(screen.getByRole('button', { name: 'auth.loginBtn' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Сервер не ответил вовремя');
+    expect(mockLogin).toHaveBeenCalledTimes(1);
+    expect(screen.getByPlaceholderText('••••••••')).toHaveValue('password');
+    fireEvent.click(screen.getByRole('button', { name: 'Попробовать войти ещё раз' }));
+    await waitFor(() => expect(mockLogin).toHaveBeenCalledTimes(2));
+    expect(mockLogin).toHaveBeenLastCalledWith({ email: 'user@example.com', password: 'password' });
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('lets the user enter an emailed code after ambiguous registration and sign in after a lost OTP response', async () => {
+    mockRegister.mockRejectedValueOnce({ code: 'ERR_NETWORK' });
+    mockVerifyCode.mockRejectedValueOnce({ response: { status: 502, data: { message: 'Bad Gateway' } } });
+    render(<AuthForm initialMode="register" onNavigatePrivacy={mockNavigatePrivacy} onNavigateTerms={mockNavigateTerms} />);
+    fireEvent.change(screen.getByPlaceholderText('example@domain.com'), { target: { value: 'user@example.com' } });
+    fireEvent.change(screen.getByPlaceholderText('••••••••'), { target: { value: 'password' } });
+    fireEvent.click(screen.getByRole('checkbox'));
+    const form = screen.getByRole('button', { name: 'auth.registerBtn' }).closest('form')!;
+    fireEvent.submit(form);
+    fireEvent.submit(form);
+    expect(await screen.findByRole('alert')).toHaveTextContent('проверьте почту');
+    expect(mockRegister).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Ввести код из письма' }));
+    expect(mockShowToast).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByPlaceholderText('••••••'), { target: { value: '123456' } });
+    expect(await screen.findByRole('alert')).toHaveTextContent('Возможно, код уже принят');
+    fireEvent.click(screen.getByRole('button', { name: 'Перейти ко входу' }));
+    expect(screen.getByRole('button', { name: 'auth.loginBtn' })).toBeEnabled();
+    expect(screen.getByPlaceholderText('example@domain.com')).toHaveValue('user@example.com');
+    expect(mockVerifyCode).toHaveBeenCalledTimes(1);
+    expect(mockRegister).toHaveBeenCalledTimes(1);
+    expect(mockResendCode).not.toHaveBeenCalled();
+    expect(mockLogin).not.toHaveBeenCalled();
   });
   it('preserves leading and trailing spaces in passwords', async () => {
     mockLogin.mockResolvedValueOnce({});

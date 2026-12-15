@@ -20,8 +20,9 @@ vi.mock("../context/ThemeContextInstance", () => ({
 
 const mockShowToast = vi.fn();
 const mockConfirm = vi.fn();
+const mockCloseConfirm = vi.fn();
 vi.mock("../context/ToastContext", () => ({
-  useToast: () => ({ showToast: mockShowToast, confirm: mockConfirm }),
+  useToast: () => ({ showToast: mockShowToast, confirm: mockConfirm, closeConfirm: mockCloseConfirm }),
 }));
 
 const mockUseAuth = vi.fn();
@@ -86,6 +87,70 @@ describe("Plans Page Component", () => {
     await waitFor(() => expect(analyticsService.createPayment).toHaveBeenCalledWith({
       expectedUserId: "confirmed-owner", target: "PRO_STREAM", type: "PLAN", currency: "RUB",
     }));
+  });
+
+  it("checks the account again on manual retry and never replays an uncertain checkout", async () => {
+    vi.mocked(authService.getProfile).mockRejectedValueOnce({ code: "ERR_NETWORK" });
+    vi.mocked(analyticsService.createPayment).mockRejectedValueOnce({ code: "ECONNABORTED" });
+    renderPlans();
+    const pro = screen.getByText("plans.buttons.getPro");
+    fireEvent.click(pro);
+    await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith(expect.stringContaining("Проверьте соединение"), "error"));
+    expect(mockConfirm).not.toHaveBeenCalled();
+    expect(analyticsService.createPayment).not.toHaveBeenCalled();
+    fireEvent.click(pro);
+    await waitFor(() => expect(mockConfirm).toHaveBeenCalledOnce());
+    const submit = mockConfirm.mock.calls[0][0].onConfirm;
+    await act(async () => { await Promise.all([submit(), submit()]); });
+    expect(analyticsService.createPayment).toHaveBeenCalledOnce();
+    expect(mockShowToast).toHaveBeenLastCalledWith(expect.stringContaining("Заказ мог быть создан"), "error", undefined, expect.any(Number));
+    expect(pro).toBeEnabled();
+  });
+
+  it("ignores an old confirmation after leaving the pricing page", async () => {
+    const { unmount } = renderPlans();
+    fireEvent.click(screen.getByText("plans.buttons.getPro"));
+    await waitFor(() => expect(mockConfirm).toHaveBeenCalledOnce());
+    unmount();
+    await act(async () => mockConfirm.mock.calls[0][0].onConfirm());
+    expect(analyticsService.createPayment).not.toHaveBeenCalled();
+  });
+
+  it("does not submit a confirmed checkout after the session changed in another tab", async () => {
+    renderPlans();
+    fireEvent.click(screen.getByText("plans.buttons.getPro"));
+    await waitFor(() => expect(mockConfirm).toHaveBeenCalledOnce());
+    localStorage.setItem("token", "new-session");
+    try {
+      await act(async () => mockConfirm.mock.calls[0][0].onConfirm());
+      expect(analyticsService.createPayment).not.toHaveBeenCalled();
+      expect(mockShowToast).toHaveBeenCalledWith("plans.checkout.accountChanged", "error");
+    } finally {
+      localStorage.removeItem("token");
+    }
+  });
+
+  it("closes the old dialog on A to B to A and leaves the new checkout usable", async () => {
+    const view = (user: string) => {
+      mockUseAuth.mockReturnValue({ isAuthenticated: true, user });
+      return <MemoryRouter><Plans onBack={vi.fn()} onNavigateLegal={vi.fn()} /></MemoryRouter>;
+    };
+    const { rerender } = render(view("confirmed-owner"));
+    const pro = screen.getByText("plans.buttons.getPro");
+    fireEvent.click(pro);
+    await waitFor(() => expect(mockConfirm).toHaveBeenCalledOnce());
+    const oldConfirm = mockConfirm.mock.calls[0][0].onConfirm;
+    rerender(view("other-owner"));
+    expect(mockCloseConfirm).toHaveBeenCalledOnce();
+    rerender(view("confirmed-owner"));
+    expect(pro).toBeEnabled();
+    fireEvent.click(pro);
+    await waitFor(() => expect(mockConfirm).toHaveBeenCalledTimes(2));
+    await act(async () => oldConfirm());
+    expect(analyticsService.createPayment).not.toHaveBeenCalled();
+    expect(pro).toBeDisabled();
+    act(() => mockConfirm.mock.calls[1][0].onCancel());
+    expect(pro).toBeEnabled();
   });
 
   it("cancelling confirmation never creates a payment", async () => {

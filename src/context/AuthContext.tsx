@@ -13,10 +13,13 @@ import {
   readPendingProject,
 } from "../services/pendingProject";
 import { readLocalStorage, writeLocalStorage, removeLocalStorage } from "../utils/browserStorage";
+import { getNetworkMessage } from "../utils/networkError";
+import { normalizeLanguage } from "../utils/language";
 import { useTranslation } from "react-i18next";
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const english = normalizeLanguage(i18n?.language) === "en";
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(() => {
     return !!readLocalStorage("token");
@@ -26,10 +29,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return readLocalStorage("userId");
   });
 
-  const [isAdmin, setIsAdmin] = useState<boolean>(() => {
-    return readLocalStorage("isAdmin") === "true";
-  });
-
+  // A stored token can be rechecked, but a stored role must never grant access.
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [checkingProfile, setCheckingProfile] = useState(isAuthenticated);
+  const [profileError, setProfileError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const activeSession = useRef({ user, authenticated: isAuthenticated });
   const authGeneration = useRef(0);
@@ -63,6 +66,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     removeLocalStorage("userPlan");
     setUser(null);
     setProfile(null);
+    setCheckingProfile(false);
+    setProfileError(null);
     setIsAdmin(false);
     setIsAuthenticated(false);
     setIsLoading(false);
@@ -74,11 +79,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const profileRequest = ++profileGeneration.current;
     const token = readLocalStorage("token");
     if (!mounted.current || !token) return;
+    const current = () => mounted.current && generation === authGeneration.current
+      && profileRequest === profileGeneration.current && readLocalStorage("token") === token;
+    setCheckingProfile(true);
 
     try {
       const pendingObservation = beginPendingProjectObservation();
       const res = await api.get<UserProfile>("/auth/me");
-      if (!mounted.current || generation !== authGeneration.current || profileRequest !== profileGeneration.current || readLocalStorage("token") !== token) return;
+      if (!current()) return;
+      setProfileError(null);
       if (res.data.id) {
         observeAccountPendingProject(res.data.id, res.data.isEmailVerified === true ? res.data.pendingProject : null, pendingObservation);
       }
@@ -89,7 +98,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setUser(res.data.id);
         writeLocalStorage("userId", res.data.id);
       }
-      const adminStatus = !!res.data.isAdmin;
+      const adminStatus = res.data.isAdmin === true;
       setIsAdmin(adminStatus);
       writeLocalStorage("isAdmin", String(adminStatus));
       if (res.data.plan) {
@@ -98,19 +107,21 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (res.data.email) {
         writeLocalStorage("userEmail", res.data.email);
       }
-    } catch {
-      // Игнорируем ошибки фоновой проверки
+    } catch (error) {
+      // The 401 interceptor owns logout. Never discard a session on a timeout.
+      if (current()) setProfileError(getNetworkMessage(error));
+    } finally {
+      if (current()) setCheckingProfile(false);
     }
   }, []);
 
   useEffect(() => {
-    if (isAuthenticated) {
+    // Login, OTP and cross-tab changes already check their own token once.
+    if (activeSession.current.authenticated) {
       clearPendingProjectOnAccountChange(activeSession.current.user);
-      // Refresh the persisted session on mount.
-      // eslint-disable-next-line react-hooks/set-state-in-effect
       void verifyProfile();
     }
-  }, [isAuthenticated, verifyProfile]);
+  }, [verifyProfile]);
 
   // Слушаем событие разлогина из axios interceptor (401)
   useEffect(() => {
@@ -137,6 +148,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setUser(nextUser);
       setIsAdmin(false);
       setProfile(null);
+      setCheckingProfile(!!token);
+      setProfileError(null);
       setIsLoading(false);
       if (token) void verifyProfile();
     };
@@ -147,7 +160,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const handleAuthResponse = (res: AuthResponse) => {
     const fetchedUserId = res.user;
     const token = res.access_token;
-    const adminStatus = !!res.isAdmin;
 
     if (!fetchedUserId || !token) throw new Error("Некорректный ответ авторизации");
     // Keep authentication fail-closed when storage cannot persist credentials.
@@ -164,6 +176,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     removeLocalStorage("userEmail");
     removeLocalStorage("userPlan");
     setProfile(null);
+    setProfileError(null);
 
     if (fetchedUserId) {
       setUser(fetchedUserId);
@@ -173,8 +186,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setIsAuthenticated(true);
     }
 
-    setIsAdmin(adminStatus);
-    writeLocalStorage("isAdmin", String(adminStatus));
+    setIsAdmin(false);
+    removeLocalStorage("isAdmin");
   };
 
   const login = async (data: AuthCredentials) => {
@@ -243,7 +256,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         user,
         profile,
         isAdmin,
-        isLoading,
+        isLoading: isLoading || checkingProfile,
         login,
         register,
         verifyCode,
@@ -251,6 +264,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         logout,
       }}
     >
+      {isAuthenticated && profileError && (
+        <div role="alert" className="flex flex-wrap items-center justify-center gap-3 bg-amber-50 px-4 py-3 text-center text-sm text-amber-950 dark:bg-amber-950 dark:text-amber-100">
+          <span>{english ? "Couldn't load your profile." : "Не удалось загрузить профиль."} {profileError}</span>
+          <button type="button" className="font-bold underline underline-offset-4 disabled:opacity-60"
+            disabled={checkingProfile} onClick={() => void verifyProfile()}>
+            {checkingProfile ? t("auth.loading") : english ? "Retry loading profile" : "Загрузить профиль ещё раз"}
+          </button>
+        </div>
+      )}
       {children}
     </AuthContext.Provider>
   );

@@ -1,0 +1,14 @@
+/var/log/nginx/beranked/*.log {
+    daily
+    rotate 14
+    maxage 14
+    missingok
+    ifempty
+    compress
+    delaycompress
+    create 0640 www-data adm
+    sharedscripts
+    postrotate
+        invoke-rc.d nginx rotate >/dev/null 2>&1
+    endscript
+}

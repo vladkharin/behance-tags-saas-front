@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useTheme } from "../context/ThemeContextInstance";
 import { useTranslation, Trans } from "react-i18next";
@@ -6,6 +6,8 @@ import { useToast } from "../context/ToastContext";
 import { useAuth } from "../hooks/useAuth";
 import { Footer } from "../components/Footer";
 import { analyticsService } from "../services/analyticsService";
+import { getNetworkMessage } from "../utils/networkError";
+import { readLocalStorage } from "../utils/browserStorage";
 import { authService } from "../api/auth.service";
 
 type Currency = "RUB" | "USD";
@@ -19,13 +21,26 @@ export const Plans: React.FC<PlansProps> = ({ onBack, onNavigateLegal }) => {
   const navigate = useNavigate();
   const { hash, key } = useLocation();
   const fuelSection = useRef<HTMLElement>(null);
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, user } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const { t, i18n } = useTranslation();
-  const { showToast, confirm } = useToast();
+  const { showToast, confirm, closeConfirm } = useToast();
   const isDark = theme === "dark";
   const [currency, setCurrency] = useState<Currency>("RUB");
   const [loadingTarget, setLoadingTarget] = useState<string | null>(null);
+  const checkout = useRef(0);
+  const checkoutDialogOpen = useRef(false);
+  const sessionToken = readLocalStorage("token");
+
+  // Clear the old account's dialog before the next account is displayed.
+  useLayoutEffect(() => () => {
+    ++checkout.current;
+    setLoadingTarget(null);
+    if (checkoutDialogOpen.current) {
+      checkoutDialogOpen.current = false;
+      closeConfirm();
+    }
+  }, [isAuthenticated, user, sessionToken, closeConfirm]);
 
   useEffect(() => {
     // Wait until route effects finish before positioning the mounted section.
@@ -55,43 +70,73 @@ export const Plans: React.FC<PlansProps> = ({ onBack, onNavigateLegal }) => {
       return;
     }
 
+    const request = ++checkout.current;
+    const token = readLocalStorage("token");
+    const isCurrent = () => request === checkout.current && token === readLocalStorage("token");
+    const finish = () => {
+      if (request !== checkout.current) return;
+      ++checkout.current;
+      checkoutDialogOpen.current = false;
+      setLoadingTarget(null);
+    };
     setLoadingTarget(target);
     try {
       const account = await authService.getProfile();
+      if (!isCurrent() || (user && account.id !== user)) {
+        if (request === checkout.current) showToast(t("plans.checkout.accountChanged"), "error");
+        finish();
+        return;
+      }
       if (!account.id || !account.email) throw new Error("Account unavailable");
       const product = type === "PLAN" ? PLANS.find(p => p.id === target) : FUEL_PACKS.find(p => p.id === target);
       if (!product) throw new Error("Product unavailable");
       const productName = type === "PLAN" ? (product as typeof PLANS[number]).name : t("plans.fuel.pack", { amount: target });
       const selectedCurrency = currency;
+      checkoutDialogOpen.current = true;
       confirm({
         title: t("plans.checkout.title"),
         message: t("plans.checkout.message", { email: account.email, product: productName, price: product.price[selectedCurrency] }),
         confirmText: t("plans.checkout.confirm"),
         cancelText: t("plans.checkout.cancel"),
-        onCancel: () => setLoadingTarget(null),
-        onConfirm: () => {
-          void (async () => {
-            try {
-              const res = await analyticsService.createPayment({ target, type, currency: selectedCurrency, expectedUserId: account.id });
-              if (!res.url) throw new Error("Payment URL unavailable");
-              window.location.href = res.url;
-            } catch (error) {
-              const status = (error as { response?: { status?: number } })?.response?.status;
-              showToast(t(status === 409 ? "plans.checkout.accountChanged" : "plans.checkout.failed"), "error");
-            } finally {
-              setLoadingTarget(null);
+        onCancel: finish,
+        onConfirm: async () => {
+          if (request !== checkout.current || !checkoutDialogOpen.current) return;
+          checkoutDialogOpen.current = false;
+          try {
+            if (!isCurrent()) {
+              showToast(t("plans.checkout.accountChanged"), "error");
+              return;
             }
-          })();
+            const res = await analyticsService.createPayment({ target, type, currency: selectedCurrency, expectedUserId: account.id });
+            if (!isCurrent()) return;
+            if (!res.url) throw new Error("Payment URL unavailable");
+            window.location.href = res.url;
+          } catch (error) {
+            if (!isCurrent()) return;
+            const status = (error as { response?: { status?: number } })?.response?.status;
+            const reason = getNetworkMessage(error, i18n.language);
+            if (reason) {
+              const advice = i18n.language === "ru"
+                ? "Заказ мог быть создан. Перед повторной оплатой проверьте, было ли списание."
+                : "An order may have been created. Check for a charge before paying again.";
+              showToast(`${reason} ${advice}`, "error", undefined, 9000);
+            } else {
+              showToast(t(status === 409 ? "plans.checkout.accountChanged" : "plans.checkout.failed"), "error");
+            }
+          } finally {
+            finish();
+          }
         },
       });
-    } catch {
-      showToast(
-        i18n.language === "ru"
-          ? "Не удалось инициализировать оплату. Попробуйте позже."
-          : "Failed to initialize payment. Please try again later.",
-        "error"
-      );
-      setLoadingTarget(null);
+    } catch (error) {
+      if (isCurrent()) {
+        const reason = getNetworkMessage(error, i18n.language);
+        const advice = i18n.language === "ru"
+          ? "Не удалось проверить аккаунт. Выберите тариф или пакет ещё раз."
+          : "Could not verify your account. Select the plan or pack again.";
+        showToast(reason ? `${reason} ${advice}` : advice, "error");
+      }
+      finish();
     }
   };
 
@@ -196,6 +241,7 @@ export const Plans: React.FC<PlansProps> = ({ onBack, onNavigateLegal }) => {
 
           <div className="inline-flex p-1.5 rounded-2xl bg-gray-200/60 dark:bg-white/5 backdrop-blur-md mb-8 shadow-inner text-black dark:text-white font-black">
             <button
+              disabled={Boolean(loadingTarget)}
               onClick={() => setCurrency("RUB")}
               type="button"
               className={`px-6 md:px-8 py-2 rounded-xl text-[10px] font-black uppercase transition-all cursor-pointer ${
@@ -205,6 +251,7 @@ export const Plans: React.FC<PlansProps> = ({ onBack, onNavigateLegal }) => {
               RUB
             </button>
             <button
+              disabled={Boolean(loadingTarget)}
               onClick={() => setCurrency("USD")}
               type="button"
               className={`px-6 md:px-8 py-2 rounded-xl text-[10px] font-black uppercase transition-all cursor-pointer ${

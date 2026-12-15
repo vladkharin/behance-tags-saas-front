@@ -1,10 +1,15 @@
 import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
+import { AdminDashboard } from "../pages/AdminDashboard";
+import { ToastProvider } from "../context/ToastContext";
+import { ToastContainer } from "../components/ui/ToastContainer";
+import { adminService } from "../services/adminService";
 import { AdminOverviewTab } from "../components/admin/AdminOverviewTab";
 import { ThemeProvider } from "../context/ThemeContext";
 import type { AdminSummaryResponse } from "../types/admin.types";
 
+vi.mock("../services/adminService", () => ({ adminService: { getSummary: vi.fn() } }));
 vi.mock("recharts", () => ({
   ResponsiveContainer: ({children}:{children:ReactNode}) => <div>{children}</div>,
   AreaChart: ({children, data}:{children:ReactNode; data:Array<{revenueEur:number}>}) => <div data-testid="chart" data-eur={data[0]?.revenueEur}>{children}</div>,
@@ -37,4 +42,21 @@ describe("Admin revenue currencies", () => {
     expect(screen.queryByText(/€NaN/)).not.toBeInTheDocument();
     expect(screen.getByText("390 ₽")).toBeInTheDocument();
   });
+});
+
+it("keeps the previous admin summary on failure and only announces a successful refresh after retry", async () => {
+  vi.mocked(adminService.getSummary)
+    .mockResolvedValueOnce(summary)
+    .mockRejectedValueOnce({ response: { status: 504 } })
+    .mockResolvedValueOnce({ ...summary, finance: { ...summary.finance, totalRevenueRub: 890 } });
+  render(<ThemeProvider><ToastProvider><AdminDashboard onBackToApp={vi.fn()} /><ToastContainer /></ToastProvider></ThemeProvider>);
+  await screen.findByText("390 ₽");
+  fireEvent.click(screen.getByTitle("Обновить данные"));
+  expect(await screen.findByRole("alert")).toHaveTextContent("Сервер не ответил вовремя.");
+  expect(screen.getByText("390 ₽")).toBeInTheDocument();
+  expect(screen.queryByText("Данные успешно обновлены")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Повторить загрузку" }));
+  expect(await screen.findByText("890 ₽")).toBeInTheDocument();
+  expect(screen.queryByRole("alert")).toBeNull();
+  expect(screen.getByText("Данные успешно обновлены")).toBeInTheDocument();
 });
