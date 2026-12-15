@@ -1,3 +1,4 @@
+import { sourceLabel } from "./funnelSources";
 import { Link } from "react-router-dom";
 export interface AcquisitionMetrics {
   visitors: number;
@@ -23,18 +24,6 @@ export interface AcquisitionReport {
   internalExcludedVisitors: number;
   internalExcludedUsers: number;
 }
-const sourceLabels: Record<string, string> = {
-  google: "Google: поисковый переход",
-  yandex: "Яндекс: поисковый переход",
-  direct: "Прямой / источник не передан",
-  referral: "Другие сайты",
-  campaign: "Кампания / размеченный переход",
-  dsgners: "Dsgners: статья о статистике Behance",
-  "dsgners-case-presentation": "Dsgners: оформление SaaS-кейса",
-  "dsgners-uiux-query-selection": "Dsgners: подбор UI/UX-фраз",
-  behance: "Behance: UI/UX-кейс BeRanked",
-  dprofile: "Dprofile: UI/UX-кейс BeRanked",
-};
 function percent(value: number | null | undefined) {
   return typeof value === "number" && Number.isFinite(value)
     ? `${value}%`
@@ -84,11 +73,9 @@ export function AcquisitionFunnel({ report }: { report?: AcquisitionReport }) {
         </p>
       </div>
       <p className="text-sm">
-        Новая модель собирает данные с{" "}
         {report.trackingSince
-          ? new Date(report.trackingSince).toLocaleString("ru-RU")
-          : "первого измеряемого посещения (событий ещё нет)"}
-        . История до внедрения не восстановлена.
+          ? `Первое посещение в данных воронки — ${new Date(report.trackingSince).toLocaleString("ru-RU")}.`
+          : "В этой воронке событий ещё нет."}
       </p>
       <ol className="grid grid-cols-2 gap-3 lg:grid-cols-6">
         {steps.map(([label, value], index) => (
@@ -113,7 +100,7 @@ export function AcquisitionFunnel({ report }: { report?: AcquisitionReport }) {
       </p>
       {typeof report.totals.tagHelperPrepared === "number" && typeof report.totals.tagHelperCopied === "number" && (
         <section aria-label="Использование помощника тегов" className="space-y-3 rounded-2xl border border-zinc-300 dark:border-zinc-700 p-4">
-          <h3 className="font-bold">Помощник подготовки тегов</h3>
+          <h3 className="font-bold">Помощник подготовки тегов в гайде</h3>
           <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div><dt className="text-sm">Подготовили непустой список</dt><dd className="text-2xl font-bold">{count(report.totals.tagHelperPrepared)}</dd></div>
             <div><dt className="text-sm">Скопировали результат</dt><dd className="text-2xl font-bold">{count(report.totals.tagHelperCopied)}</dd></div>
@@ -133,7 +120,7 @@ export function AcquisitionFunnel({ report }: { report?: AcquisitionReport }) {
                 <tbody>
                   {report.groups.length ? report.groups.map((group) => (
                     <tr key={`${group.source}:${group.landingPath}`}>
-                      <td className="p-2">{sourceLabels[group.source] || "Источник не определён"}<br /><Link className="text-blue-500 underline break-all" to={group.landingPath}>{group.landingPath}</Link></td>
+                      <td className="p-2">{sourceLabel(group.source)}<br /><Link className="text-blue-500 underline break-all" to={group.landingPath}>{group.landingPath}</Link></td>
                       <td className="p-2">{count(group.tagHelperPrepared)}</td>
                       <td className="p-2">{count(group.tagHelperCopied)}</td>
                     </tr>
@@ -177,7 +164,7 @@ export function AcquisitionFunnel({ report }: { report?: AcquisitionReport }) {
                   className="border-t border-zinc-200 dark:border-zinc-800"
                 >
                   <td className="p-3">
-                    {sourceLabels[group.source] || "Источник не определён"}
+                    {sourceLabel(group.source)}
                     <br />
                     <Link
                       className="text-blue-500 underline break-all"

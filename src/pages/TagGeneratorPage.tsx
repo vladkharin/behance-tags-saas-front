@@ -4,7 +4,10 @@ import { Link, useSearchParams } from "react-router-dom";
 import { useTheme } from "../context/ThemeContextInstance";
 import { directions, explainTag } from "../data/tagGenerator";
 import { useAuth } from "../hooks/useAuth";
-import { recordCtaClick, TAG_HELPER_PATH } from "../services/acquisition";
+import {
+  recordCtaClick, recordTagGeneratorAction, TAG_GENERATOR_PATH, TAG_HELPER_PATH,
+  type TagGeneratorAction,
+} from "../services/acquisition";
 import { copyText } from "../utils/clipboard";
 import { BEHANCE_PROJECT_TAG_LIMIT as LIMIT } from "../utils/projectTagHelper";
 import { downloadTagJournal } from "../utils/tagGeneratorCsv";
@@ -47,6 +50,9 @@ function TagArt() {
 }
 
 const keyOf = (value: string) => value.normalize("NFC").toLowerCase();
+function observe(action: TagGeneratorAction) {
+  void recordTagGeneratorAction(TAG_GENERATOR_PATH, action).catch(() => undefined);
+}
 type Feedback = "duplicate" | "limit" | "empty" | "copied" | "manual" | "download" | "failed" | "pending";
 
 export function TagGeneratorPage() {
@@ -76,6 +82,7 @@ export function TagGeneratorPage() {
   function change(newTags: string[]) {
     clearFeedback();
     setDrafts({ ...drafts, [id]: newTags });
+    observe("edit");
   }
   function remove(tag: string) {
     change(tags.filter(value => keyOf(value) !== keyOf(tag)));
@@ -104,6 +111,7 @@ export function TagGeneratorPage() {
     const version = ++revision.current;
     setStatus("pending");
     const ok = await copyText(list);
+    if (ok) observe("copy");
     if (revision.current === version) setStatus(ok ? "copied" : "manual");
   }
   const feedback = {
@@ -147,6 +155,7 @@ export function TagGeneratorPage() {
                 <button key={item.slug} aria-pressed={item === direction} onClick={() => {
                   if (item === direction) return;
                   setSlug(item.slug); setType(0); setInput(""); clearFeedback();
+                  observe("edit");
                 }}>
                   <Icon name={item.slug as keyof typeof paths} />{item[lang]}
                 </button>
@@ -154,7 +163,10 @@ export function TagGeneratorPage() {
             </div>
             <label htmlFor="tg-type">{en ? "Project type" : "Тип проекта"}</label>
             <select id="tg-type" value={type} onChange={event => {
-              setType(Number(event.target.value)); setInput(""); clearFeedback();
+              const nextType = Number(event.target.value);
+              if (nextType === type) return;
+              setType(nextType); setInput(""); clearFeedback();
+              observe("edit");
             }}>
               {direction.projects.map((p, index) => <option key={p.en} value={index}>{p[lang]}</option>)}
             </select>
@@ -208,7 +220,10 @@ export function TagGeneratorPage() {
                 <Icon name={status === "copied" ? "check" : "copy"} />{en ? "Copy tags" : "Скопировать теги"}
               </button>
               <button disabled={!tags.length} onClick={() => {
-                clearFeedback(); setStatus(downloadTagJournal(tags, en) ? "download" : "failed");
+                clearFeedback();
+                const requested = downloadTagJournal(tags, en);
+                setStatus(requested ? "download" : "failed");
+                if (requested) observe("csv");
               }}><Icon name="download" />{en ? "Download CSV journal" : "Скачать журнал CSV"}</button>
             </div>
           </section>
@@ -235,7 +250,7 @@ export function TagGeneratorPage() {
                 : "Записывайте результаты в журнал CSV или добавьте опубликованный проект в кабинет BeRanked."}</p>
             </div>
             {isAuthenticated ? <Link to="/">{en ? "Open dashboard" : "В кабинет"} →</Link> :
-              <Link to="/auth?mode=register" onClick={() => void recordCtaClick("/behance-tag-generator", "generator_register").catch(() => undefined)}>
+              <Link to="/auth?mode=register" onClick={() => void recordCtaClick(TAG_GENERATOR_PATH, "generator_register").catch(() => undefined)}>
                 {en ? "Sign up" : "Зарегистрироваться"}
               </Link>}
           </div>

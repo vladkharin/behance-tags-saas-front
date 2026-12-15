@@ -225,6 +225,7 @@ export const GuideDetailPage: React.FC = () => {
             </a>
             <Link
               to="/behance-tag-generator"
+              onClick={() => void recordCtaClick(pathname, "guide_tags_generator").catch(() => undefined)}
               className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-blue-200 bg-blue-50 px-3 py-2 text-center text-blue-800 transition-colors hover:bg-blue-100 dark:border-blue-400/30 dark:bg-blue-500/10 dark:text-blue-200 dark:hover:bg-blue-500/20"
             >
               {language === "en" ? "Find tags for free" : "Подобрать теги бесплатно"}

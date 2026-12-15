@@ -1,3 +1,10 @@
+import { sourceLabel } from "./funnelSources";
+import {
+  TrafficQualityPanel,
+  TagGeneratorPanel,
+  type TrafficQuality,
+  type TagGeneratorReport,
+} from "./TrafficPanels";
 import { AcquisitionFunnel, type AcquisitionReport } from "./AcquisitionFunnel";
 import { CtaInteractions, type InteractionReport } from "./CtaInteractions";
 import {
@@ -14,6 +21,8 @@ interface Funnel {
   paidUsers: number;
   acquisition?: AcquisitionReport;
   interactions?: InteractionReport;
+  trafficQuality?: TrafficQuality;
+  tagGenerator?: TagGeneratorReport;
 }
 interface Operations {
   status: string;
@@ -162,11 +171,17 @@ export function AdminFunnelTab() {
         )}
         {preferenceMessage && <p role="status">{preferenceMessage}</p>}
       </div>
+      {funnel?.trafficQuality && (
+        <TrafficQualityPanel counts={funnel.trafficQuality} />
+      )}
+      {funnel?.tagGenerator && (
+        <TagGeneratorPanel report={funnel.tagGenerator} />
+      )}
       {funnel && <AcquisitionFunnel report={funnel.acquisition} />}
       {funnel && <CtaInteractions report={funnel.interactions} />}
       <details className="space-y-4">
         <summary className="cursor-pointer font-semibold">
-          Отдельный срез регистраций и прежних событий
+          Регистрации и отдельная разбивка посещений по источникам
         </summary>
         <p className="text-sm text-zinc-500">
           Новые аккаунты за последние 30 дней. Каждый следующий этап требует
@@ -181,30 +196,15 @@ export function AdminFunnelTab() {
                 Отдельный срез идентификаторов посещений
               </h2>
               <p className="text-sm text-zinc-500">
-                Прежние события и идентификаторы разной длительности. Это не
-                число людей или единая метрика сессий; этот срез нельзя
-                сопоставлять со сквозной воронкой выше. Исторические категории
-                источников не пересчитаны.
+                {funnel.trafficQuality
+                  ? "Уникальные идентификаторы браузеров по источникам за 30 дней после фильтрации. Учитываются и повторные посетители."
+                  : "Старые события используют идентификаторы разной длительности. Этот срез нельзя сопоставлять со сквозной воронкой."}
               </p>
               <ul>
                 {funnel.traffic.length ? (
                   funnel.traffic.map((item) => (
                     <li key={item.source}>
-                      {(
-                        {
-                          direct: "Прямой / источник не передан",
-                          google: "Google",
-                          yandex: "Яндекс",
-                          referral: "Другие сайты",
-                          campaign: "Кампании",
-                          dsgners: "Dsgners: статья о статистике Behance",
-                          "dsgners-case-presentation": "Dsgners: оформление SaaS-кейса",
-                          "dsgners-uiux-query-selection": "Dsgners: подбор UI/UX-фраз",
-                          behance: "Behance: UI/UX-кейс BeRanked",
-                          dprofile: "Dprofile: UI/UX-кейс BeRanked",
-                        } as Record<string, string>
-                      )[item.source] || item.source}
-                      : {item.sessions}
+                      {sourceLabel(item.source)} · {item.sessions}
                     </li>
                   ))
                 ) : (

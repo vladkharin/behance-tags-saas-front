@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { AdminFunnelTab } from "../components/admin/AdminFunnelTab";
 import api from "../api/axios";
@@ -26,7 +26,7 @@ beforeEach(() => {
   );
 });
 describe("Admin browser exclusions", () => {
-  it.each([["dsgners-case-presentation", "Dsgners: оформление SaaS-кейса"], ["dsgners-uiux-query-selection", "Dsgners: подбор UI/UX-фраз"], ["behance", "Behance: UI/UX-кейс BeRanked"], ["dprofile", "Dprofile: UI/UX-кейс BeRanked"]])("recognizes the %s case label in the separate legacy observation slice", async (source, label) => {
+  it.each([["dsgners-coffee-tags", "Dsgners: теги для упаковки кофе"], ["dsgners-case-presentation", "Dsgners: оформление SaaS-кейса"], ["dsgners-uiux-query-selection", "Dsgners: подбор UI/UX-фраз"], ["behance", "Behance: UI/UX-кейс BeRanked"], ["dprofile", "Dprofile: UI/UX-кейс BeRanked"]])("recognizes the %s case label in the separate legacy observation slice", async (source, label) => {
     vi.mocked(api.get).mockImplementation(path => path === "/admin/funnel"
       ? Promise.resolve({ data: { ...oldFunnel, traffic: [{ source, sessions: 2 }] } })
       : Promise.reject(new Error("unavailable")));
@@ -64,5 +64,84 @@ describe("Admin browser exclusions", () => {
       screen.queryByRole("button", { name: "Повторить отправку исключения" }),
     ).not.toBeInTheDocument();
     await waitFor(() => expect(api.get).toHaveBeenCalledWith("/admin/funnel"));
+  });
+});
+
+describe("Filtered traffic and tag generator", () => {
+  function showFunnel(fields: object) {
+    vi.mocked(api.get).mockResolvedValueOnce({ data: { ...oldFunnel, ...fields } });
+    render(<MemoryRouter><AdminFunnelTab /></MemoryRouter>);
+  }
+
+  it("keeps historical events and each excluded class separate from browser observations", async () => {
+    showFunnel({
+      trafficQuality: { browser: 15, bot: 47, probe: 4, internal: 6, unknown: 2, legacy: 63 },
+    });
+    const panel = await screen.findByRole("region", { name: "Фильтрация трафика" });
+    for (const [label, count] of [
+      ["Учтено в отчётах", "15"],
+      ["Боты", "47"],
+      ["Автопроверки", "4"],
+      ["Внутренние проверки", "6"],
+      ["Не удалось определить", "2"],
+      ["До включения фильтра", "63"],
+    ]) {
+      expect(within(panel).getByText(label).nextElementSibling).toHaveTextContent(count);
+    }
+    expect(panel).toHaveTextContent("События посещения страниц за 30 дней");
+    expect(screen.queryByRole("region", { name: "Бесплатный подборщик тегов" })).not.toBeInTheDocument();
+  });
+
+  it("displays independent unique picker actions and actual registrations by article", async () => {
+    const totals = { visitors: 15, edited: 4, copied: 8, csvStarted: 3, registerClicks: 2, registered: 1 };
+    showFunnel({
+      tagGenerator: {
+        totals,
+        groups: [
+          { ...totals, visitors: 12, copied: 7, source: "dsgners-coffee-tags" },
+          { visitors: 3, edited: 0, copied: 1, csvStarted: 0, registerClicks: 0, registered: 0, source: "google" },
+        ],
+      },
+    });
+    const panel = await screen.findByRole("region", { name: "Бесплатный подборщик тегов" });
+    expect(within(panel).getAllByRole("definition").map((el) => el.textContent))
+      .toEqual(["15", "4", "8", "3", "2", "1"]);
+    expect(panel).toHaveTextContent("Для CSV виден только запуск выгрузки");
+    fireEvent.click(within(panel).getByText("По первому источнику перехода на сайт"));
+    const row = within(panel).getByRole("row", { name: /Dsgners: теги для упаковки кофе/ });
+    expect(within(row).getAllByRole("cell").map((el) => el.textContent))
+      .toEqual(["12", "4", "7", "3", "2", "1"]);
+  });
+
+  it("measures picker openings from search against guide visits, including a zero denominator", async () => {
+    showFunnel({
+      tagGenerator: {
+        totals: { visitors: 1, edited: 0, copied: 0, csvStarted: 0, registerClicks: 0, registered: 0 },
+        groups: [],
+        guideSearch: [
+          { source: "google", visitors: 3, clicked: 2, opened: 1 },
+          { source: "yandex", visitors: 0, clicked: 0, opened: 0 },
+        ],
+      },
+    });
+    const table = await screen.findByRole("table", { name: "Переходы из поиска через гайд по тегам" });
+    const cells = (name: RegExp) => within(within(table).getByRole("row", { name }))
+      .getAllByRole("cell").map((el) => el.textContent);
+    expect(cells(/Google/)).toEqual(["3", "2", "1", "33,3%"]);
+    expect(cells(/Яндекс/)).toEqual(["0", "0", "0", "—"]);
+  });
+
+  it("distinguishes no data after filtering from a missing report", async () => {
+    showFunnel({
+      tagGenerator: {
+        totals: { visitors: 0, edited: 0, copied: 0, csvStarted: 0, registerClicks: 0, registered: 0 },
+        groups: [],
+      },
+    });
+    const panel = await screen.findByRole("region", { name: "Бесплатный подборщик тегов" });
+    expect(within(panel).getAllByText("0")).toHaveLength(6);
+    expect(panel).toHaveTextContent("Пока нет посещений подборщика после фильтрации.");
+    expect(within(panel).queryByRole("table", { hidden: true })).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Фильтрация трафика" })).not.toBeInTheDocument();
   });
 });

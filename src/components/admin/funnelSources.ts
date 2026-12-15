@@ -1,0 +1,19 @@
+const sourceLabels: Record<string, string> = {
+  google: "Google: поисковый переход",
+  yandex: "Яндекс: поисковый переход",
+  direct: "Прямой / источник не передан",
+  referral: "Другие сайты",
+  campaign: "Кампания / размеченный переход",
+  dsgners: "Dsgners · статистика, дневник и контрольный поиск",
+  "dsgners-case-presentation": "Dsgners: оформление SaaS-кейса",
+  "dsgners-uiux-query-selection": "Dsgners: подбор UI/UX-фраз",
+  "dsgners-coffee-tags": "Dsgners: теги для упаковки кофе",
+  behance: "Behance: UI/UX-кейс BeRanked",
+  dprofile: "Dprofile: UI/UX-кейс BeRanked",
+};
+
+export function sourceLabel(source: string): string {
+  return Object.hasOwn(sourceLabels, source)
+    ? sourceLabels[source]
+    : "Источник не определён";
+}
