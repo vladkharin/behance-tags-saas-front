@@ -50,6 +50,8 @@ export const TAG_HELPER_ACTIONS = ["prepare", "copy"] as const;
 export type TagHelperAction = (typeof TAG_HELPER_ACTIONS)[number];
 export const TAG_GENERATOR_PATH = "/behance-tag-generator";
 const TAG_GENERATOR_ACTIONS = ["edit", "copy", "csv"] as const;
+const GENERATOR_MODES = ["manual", "description", "example"] as const;
+export type GeneratorMode = (typeof GENERATOR_MODES)[number];
 export type TagGeneratorAction = (typeof TAG_GENERATOR_ACTIONS)[number];
 
 function validCtaPath(path: string, cta: CtaId): boolean {
@@ -240,26 +242,32 @@ export async function recordTagHelperAction(path: string, action: TagHelperActio
   return recordTagAction("tag-helper", path, action);
 }
 
-export async function recordTagGeneratorAction(path: string, action: TagGeneratorAction): Promise<void> {
+export async function recordTagGeneratorAction(
+  path: string, action: TagGeneratorAction, mode?: GeneratorMode,
+): Promise<void> {
+  if (mode !== undefined && !GENERATOR_MODES.includes(mode)) return;
   if (path !== TAG_GENERATOR_PATH || !TAG_GENERATOR_ACTIONS.includes(action)) return;
-  return recordTagAction("tag-generator", path, action);
+  return recordTagAction("tag-generator", path, action, mode);
 }
 
 async function recordTagAction(
   tool: "tag-helper" | "tag-generator",
   path: string,
   action: TagHelperAction | TagGeneratorAction,
+  mode?: GeneratorMode,
 ): Promise<void> {
   try {
     const internal = analyticsInternal();
     if (!internal && localStorage.getItem("token")) return;
     const touch = firstTouch();
     if (!touch || document.visibilityState !== "visible") return;
-    const key = `${tool}:${touch.visitorId}:${path}:${action}:${internal}`;
+    const key = [tool, touch.visitorId, path, action, mode, internal].join(":");
     if (sent.has(key)) return;
     sent.add(key);
     try {
-      await api.post(`/events/${tool}`, {
+      // Fixed mode only. Neither project text nor tag values belong in this request.
+      const endpoint = "/events/" + tool + (mode ? "?mode=" + mode : "");
+      await api.post(endpoint, {
         visitorId: touch.visitorId,
         path,
         action,

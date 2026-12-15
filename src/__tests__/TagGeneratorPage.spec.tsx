@@ -29,7 +29,7 @@ function CurrentUrl() {
   return <output aria-label="URL">{pathname}{search}{hash}</output>;
 }
 
-function view(query = "") {
+function view(query = "?mode=manual") {
   render(<MemoryRouter initialEntries={[generator + query]}>
     <Routes>
       <Route path={generator} element={<TagGeneratorPage />} />
@@ -72,7 +72,7 @@ describe("TagGeneratorPage", () => {
     fireEvent.change(screen.getByRole("textbox"), { target: { value: "private phrase" } });
     expect(recordTagGeneratorAction).not.toHaveBeenCalled();
     fireEvent.click(button("Добавить"));
-    expect(recordTagGeneratorAction).toHaveBeenCalledExactlyOnceWith(generator, "edit");
+    expect(recordTagGeneratorAction).toHaveBeenCalledExactlyOnceWith(generator, "edit", "manual");
   });
 
   it.each([
@@ -83,7 +83,7 @@ describe("TagGeneratorPage", () => {
   ] as const)("observes an intentional %s change", (_, choose) => {
     view();
     choose();
-    expect(recordTagGeneratorAction).toHaveBeenCalledExactlyOnceWith(generator, "edit");
+    expect(recordTagGeneratorAction).toHaveBeenCalledExactlyOnceWith(generator, "edit", "manual");
   });
 
   it("observes only completed clipboard writes and initiated downloads, even for an unedited preset", async () => {
@@ -95,13 +95,13 @@ describe("TagGeneratorPage", () => {
     vi.mocked(recordTagGeneratorAction).mockRejectedValueOnce(new Error("offline"));
     await act(async () => { finish(true); });
     expect(screen.getByText("Теги скопированы")).toBeInTheDocument();
-    expect(recordTagGeneratorAction).toHaveBeenCalledExactlyOnceWith(generator, "copy");
+    expect(recordTagGeneratorAction).toHaveBeenCalledExactlyOnceWith(generator, "copy", "manual");
     vi.mocked(downloadTagJournal).mockReturnValueOnce(false);
     fireEvent.click(button("Скачать журнал CSV"));
     expect(recordTagGeneratorAction).toHaveBeenCalledTimes(1);
     fireEvent.click(button("Скачать журнал CSV"));
     expect(recordTagGeneratorAction).toHaveBeenCalledTimes(2);
-    expect(recordTagGeneratorAction).toHaveBeenLastCalledWith(generator, "csv");
+    expect(recordTagGeneratorAction).toHaveBeenLastCalledWith(generator, "csv", "manual");
   });
 
   it("keeps multi-word phrases separate when pasting a column of tags", () => {
@@ -287,7 +287,8 @@ describe("TagGeneratorPage", () => {
   it("sends authenticated readers to their dashboard without a registration CTA", () => {
     auth.isAuthenticated = true;
     view();
-    expect(screen.getByRole("link", { name: /В кабинет/ })).toHaveAttribute("href", "/");
+    const links = screen.getAllByRole("link", { name: /В кабинет/ });
+    for (const link of links) expect(link).toHaveAttribute("href", "/");
     expect(screen.queryByRole("link", { name: "Зарегистрироваться" })).not.toBeInTheDocument();
     expect(recordCtaClick).not.toHaveBeenCalled();
   });
@@ -298,5 +299,177 @@ describe("TagGeneratorPage", () => {
     expect(screen.getByRole("combobox", { name: "Project type" })).toHaveDisplayValue("Mobile app");
     fireEvent.click(button(/download.*csv/i));
     expect(downloadTagJournal).toHaveBeenCalledExactlyOnceWith(mobile, true);
+  });
+});
+
+describe("TagGeneratorPage description mode", () => {
+  const editor = () => screen.getByRole("textbox", { name: "Описание проекта" });
+  const enter = (value: string) => fireEvent.change(editor(), { target: { value } });
+  const generate = () => fireEvent.click(button("Подобрать теги"));
+
+  it("starts empty, validates missing and unknown descriptions, and recovers without a preset", () => {
+    view("");
+    expect(button("По описанию")).toHaveAttribute("aria-pressed", "true");
+    expect(editor()).toHaveValue("");
+    expect(tags()).toEqual([]);
+    expect(button("Скопировать теги")).toBeDisabled();
+    expect(button("Скачать журнал CSV")).toBeDisabled();
+    enter("   ");
+    generate();
+    expect(screen.getByRole("alert")).toHaveTextContent(/Опишите проект/);
+    expect(editor()).toHaveFocus();
+    enter("Вчера проехали мимо парка");
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    generate();
+    expect(screen.getByRole("alert")).toHaveTextContent(/Не удалось подобрать теги/);
+    expect(editor()).toHaveAttribute("aria-invalid", "true");
+    expect(tags()).toEqual([]);
+    expect(recordTagGeneratorAction).not.toHaveBeenCalled();
+    enter("Логотип без градиентов");
+    generate();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(tags()).toEqual(["logo design"]);
+    expect(recordTagGeneratorAction).toHaveBeenCalledExactlyOnceWith(generator, "edit", "description");
+  });
+
+  it("keeps a private brief, evidence and custom tags out of telemetry and navigation", async () => {
+    view("");
+    expect(editor()).toHaveClass("ym-disable-keys");
+    expect(editor().closest(".ym-hide-content")).not.toBeNull();
+    expect(editor()).toHaveAttribute("autocomplete", "off");
+    expect(editor()).toHaveAttribute("maxlength", "1500");
+    enter("Частный проект NeptunX. Упаковка кофе с этикеткой без логотипа.");
+    expect(recordTagGeneratorAction).not.toHaveBeenCalled();
+    generate();
+    expect(tags()).toEqual(expect.arrayContaining(["coffee packaging", "label design"]));
+    expect(tags()).not.toContain("logo design");
+    expect(screen.getByLabelText("URL").textContent).toBe(generator);
+    generate();
+    expect(recordTagGeneratorAction).toHaveBeenCalledExactlyOnceWith(generator, "edit", "description");
+    fireEvent.click(button("Удалить label design"));
+    add("Secret Client");
+    expect(tags()).not.toContain("label design");
+    expect(tags()).toContain("Secret Client");
+    fireEvent.click(screen.getByText("Почему эти теги?"));
+    expect(screen.getByText("«кофе»")).toBeInTheDocument();
+    expect(screen.getByText("Добавлен вручную")).toBeInTheDocument();
+    expect(screen.getByText("«кофе»").closest(".ym-hide-content")).not.toBeNull();
+    const selection = tags();
+    fireEvent.click(button("Скопировать теги"));
+    await waitFor(() => expect(copyText).toHaveBeenCalledExactlyOnceWith(selection.join(", ")));
+    fireEvent.click(button("Скачать журнал CSV"));
+    expect(downloadTagJournal).toHaveBeenCalledExactlyOnceWith(selection, false);
+    expect(vi.mocked(recordTagGeneratorAction).mock.calls).toEqual(
+      ["edit", "edit", "edit", "copy", "csv"].map(action => [generator, action, "description"]),
+    );
+    expect(screen.getByLabelText("URL").textContent).toBe(generator);
+    fireEvent.click(screen.getByRole("link", { name: "Зарегистрироваться" }));
+    expect(recordCtaClick).toHaveBeenCalledExactlyOnceWith(generator, "generator_register");
+    expect(screen.getByLabelText("URL").textContent).toBe("/auth?mode=register");
+  });
+
+  it.each([
+    ["Приложение", "Мобильное приложение", "mobile banking"],
+    ["Кофейня", "Айдентика кофейни", "cafe branding"],
+    ["Магазин", "Интернет-магазин", "ecommerce website"],
+  ])("turns the %s example into an editable, resettable set", (example, prefix, expected) => {
+    view("");
+    fireEvent.click(button(example));
+    expect((editor() as HTMLTextAreaElement).value.startsWith(prefix)).toBe(true);
+    const initial = tags();
+    expect(initial).toContain(expected);
+    fireEvent.click(button("Удалить " + expected));
+    expect(tags()).not.toContain(expected);
+    fireEvent.click(button("Сбросить"));
+    expect(tags()).toEqual(initial);
+  });
+
+  it("distinguishes example actions from the submitted text and restores the correct mode", () => {
+    view("");
+    fireEvent.click(button("Кофейня"));
+    expect(recordTagGeneratorAction).toHaveBeenLastCalledWith(generator, "edit", "example");
+    generate();
+    fireEvent.click(button("Скачать журнал CSV"));
+    expect(recordTagGeneratorAction).toHaveBeenLastCalledWith(generator, "csv", "example");
+    enter("Дизайн этикетки для кофе");
+    generate();
+    expect(recordTagGeneratorAction).toHaveBeenLastCalledWith(generator, "edit", "description");
+    fireEvent.click(button("Прошлый набор"));
+    fireEvent.click(button("Скачать журнал CSV"));
+    expect(recordTagGeneratorAction).toHaveBeenLastCalledWith(generator, "csv", "example");
+  });
+
+  it("uses details of the recognised project as optional refinements", () => {
+    view("");
+    enter("Упаковка кофе");
+    generate();
+    expect(tags()).not.toContain("label design");
+    fireEvent.click(screen.getByText("Уточнить детали проекта"));
+    fireEvent.click(button("Этикетка"));
+    expect(tags()).toContain("label design");
+    expect(editor()).toHaveValue("Упаковка кофе");
+    expect(button("По описанию")).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("preserves independent drafts, warns about stale results, and restores a previous edited set", () => {
+    view("");
+    enter("Фирменный стиль");
+    generate();
+    add("custom identity");
+    const initial = tags();
+    fireEvent.click(button("Вручную"));
+    expect(tags()).toEqual(mobile);
+    add("manual only");
+    fireEvent.click(button("По описанию"));
+    expect(editor()).toHaveValue("Фирменный стиль");
+    expect(tags()).toEqual(initial);
+    enter("???");
+    generate();
+    expect(screen.getByRole("alert")).toBeInTheDocument();
+    expect(tags()).toEqual(initial);
+    expect(screen.getByText(/из прошлого описания/)).toBeInTheDocument();
+    enter("Мобильное приложение для банка");
+    fireEvent.keyDown(editor(), { key: "Enter", metaKey: true });
+    expect(tags()).toContain("mobile banking");
+    expect(tags()).not.toContain("custom identity");
+    fireEvent.click(button("Прошлый набор"));
+    expect(editor()).toHaveValue("Фирменный стиль");
+    expect(tags()).toEqual(initial);
+    expect(screen.queryByText(/из прошлого описания/)).not.toBeInTheDocument();
+    fireEvent.click(button("Вручную"));
+    expect(tags()).toEqual([...mobile, "manual only"]);
+  });
+
+  it("caps output at ten tags and makes space for an alternative after removal", () => {
+    view("");
+    enter("Mobile banking app for iOS and Android. Payment dashboard, charts, dark mode, Figma, wallet, user flows, onboarding, wireframes, icons, UI components, typography and money transfers.");
+    generate();
+    const first = tags();
+    expect(first).toHaveLength(10);
+    expect(new Set(first).size).toBe(10);
+    const options = screen.getByText("Ещё варианты").parentElement!;
+    const alternative = within(options).getAllByRole("button")[0];
+    const label = alternative.textContent!;
+    fireEvent.click(alternative);
+    expect(tags()).toEqual(first);
+    expect(screen.getByText(/Можно выбрать до 10 тегов/)).toBeInTheDocument();
+    fireEvent.click(button("Удалить " + first[0]));
+    fireEvent.click(button(label));
+    expect(tags()).toEqual([...first.slice(1), label]);
+  });
+
+  it("supports English briefs and export without passing the brief to the journal", async () => {
+    await i18n.changeLanguage("en");
+    view("");
+    const description = screen.getByRole("textbox", { name: "Project description" });
+    fireEvent.change(description, { target: { value: "A private wordmark logo and lettering." } });
+    fireEvent.click(button("Generate tags"));
+    expect(button("Remove wordmark logo")).toBeInTheDocument();
+    expect(button("Remove lettering")).toBeInTheDocument();
+    const selected = screen.getAllByRole("button", { name: /^Remove / })
+      .map(element => element.getAttribute("aria-label")!.slice("Remove ".length));
+    fireEvent.click(button("Download CSV journal"));
+    expect(downloadTagJournal).toHaveBeenCalledExactlyOnceWith(selected, true);
+    expect(selected.join(",")).not.toContain("private");
   });
 });

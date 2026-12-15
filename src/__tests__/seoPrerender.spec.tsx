@@ -10,7 +10,18 @@ describe("Public HTML without browser APIs", () => {
     const html = await renderPage("/");
     expect(html).toContain("<h1");
     expect(html).toContain("Узнайте, где ваш кейс на Behance.");
+    expect(html).toContain('href="/behance-tag-generator"');
+    expect(html).toContain("По описанию проекта или вручную");
     expect(html).not.toContain("aggregateRating");
+  });
+
+  it("renders the description field in the public generator HTML before JavaScript loads", async () => {
+    const html = await renderPage("/behance-tag-generator");
+    const label = html.match(/<label\b[^>]*\sfor="tg-description"[^>]*>(.*?)<\/label>/s)?.[1];
+    expect(label).toContain("Описание проекта");
+    const input = html.match(/<textarea\b[^>]*\sid="tg-description"[^>]*>/)?.[0];
+    expect(input).toBeDefined();
+    expect(input).not.toMatch(/\sname=/);
   });
 
   it("renders the guide body and crawlable article links", async () => {

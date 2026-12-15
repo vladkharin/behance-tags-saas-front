@@ -61,10 +61,27 @@ describe("Landing project link handoff", () => {
     const { onNavigateAuth } = view();
     const link = screen.getByRole("link", { name: language === "en" ? /Find tags for Behance/ : /Подобрать теги для Behance/ });
     expect(link).toHaveAttribute("href", "/behance-tag-generator");
+    expect(link).toHaveTextContent(language === "en" ? /Describe your project.*manually/ : /По описанию проекта или вручную/);
     expect(link.closest("form")).toBeNull();
     fireEvent.click(link);
     expect(onNavigateAuth).not.toHaveBeenCalled();
     expect(recordCtaClick).not.toHaveBeenCalled();
+    expect(savePendingProject).not.toHaveBeenCalled();
+  });
+
+  it.each(["ru", "en"])("links directly to the generator in desktop and mobile navigation (%s)", async language => {
+    await i18n.changeLanguage(language);
+    const { onNavigateAuth } = view();
+    const name = language === "en" ? "Tag generator" : "Подбор тегов";
+    const header = within(screen.getByRole("banner"));
+    expect(header.getByRole("link", { name })).toHaveAttribute("href", "/behance-tag-generator");
+    fireEvent.click(header.getByRole("button", { name: language === "en" ? "Menu" : "Меню" }));
+    const mobile = header.getByRole("navigation", { name: language === "en" ? "Navigation" : "Навигация" });
+    const link = within(mobile).getByRole("link", { name });
+    expect(link).toHaveAttribute("href", "/behance-tag-generator");
+    fireEvent.click(link);
+    expect(mobile).not.toBeInTheDocument();
+    expect(onNavigateAuth).not.toHaveBeenCalled();
     expect(savePendingProject).not.toHaveBeenCalled();
   });
 

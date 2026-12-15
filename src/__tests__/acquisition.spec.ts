@@ -714,6 +714,22 @@ describe("Tag generator observations", () => {
     expect(localStorage.getItem("beranked:acquisition:v2")).not.toMatch(/utm_|niche|packaging-label|never-save/);
   });
 
+  it("sends a fixed mode only and deduplicates per action per mode", async () => {
+    const service = await documentAt(path + "?private=hidden");
+    await service.recordTagGeneratorAction(path, "edit", "private" as never);
+    expect(post).not.toHaveBeenCalled();
+    for (const mode of ["example", "description", "manual"] as const) {
+      await service.recordTagGeneratorAction(path, "edit", mode);
+      await service.recordTagGeneratorAction(path, "edit", mode);
+    }
+    expect(post.mock.calls.map(([url]) => url)).toEqual([
+      "/events/tag-generator?mode=example",
+      "/events/tag-generator?mode=description",
+      "/events/tag-generator?mode=manual",
+    ]);
+    expect(JSON.stringify(post.mock.calls)).not.toMatch(/hidden|private/);
+  });
+
   it("rejects unknown actions and wrong routes before creating a touch", async () => {
     const service = await documentAt(path);
     for (const other of [tagGuidePath, "/demo", path + "/", path + "?tag=private"]) {

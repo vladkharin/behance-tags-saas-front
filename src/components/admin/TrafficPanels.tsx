@@ -20,9 +20,15 @@ const generatorLabels = [
 
 export type TrafficQuality = Record<(typeof qualityLabels)[number][0], number>;
 type GeneratorCounts = Record<(typeof generatorLabels)[number][0], number>;
+const modeLabels = {
+  description: "Своё описание",
+  manual: "Ручной подбор",
+  example: "Готовый пример описания",
+} as const;
 export interface TagGeneratorReport {
   totals: GeneratorCounts;
   groups: Array<GeneratorCounts & { source: string }>;
+  modes?: Array<Pick<GeneratorCounts, "edited" | "copied" | "csvStarted"> & { mode: keyof typeof modeLabels }>;
   guideSearch?: Array<{
     source: "google" | "yandex";
     visitors: number;
@@ -89,8 +95,39 @@ export function TagGeneratorPanel({ report }: { report: TagGeneratorReport }) {
       <Counts labels={generatorLabels} counts={report.totals} />
       <p className="text-sm text-zinc-600 dark:text-zinc-400">
         Копирование засчитывается, когда браузер подтверждает запись в буфер обмена.
-        Для CSV виден только запуск выгрузки. Содержание тегов в аналитику не передаётся.
+        Для CSV виден только запуск выгрузки. Введённый текст и теги в аналитику не передаются.
       </p>
+      {report.modes && report.modes.length > 0 && (
+        <div className="space-y-2 border-t border-zinc-200 pt-3 dark:border-zinc-800">
+          <div className="overflow-x-auto">
+            <table className="w-full text-right text-sm tabular-nums">
+              <caption className="pb-2 text-left text-base font-semibold">Действия по способу подбора тегов</caption>
+              <thead>
+                <tr>
+                  <th scope="col" className="p-2 text-left">Способ подбора</th>
+                  <th scope="col" className="p-2">Собрали или изменили список</th>
+                  <th scope="col" className="p-2">Скопировали теги</th>
+                  <th scope="col" className="p-2">Запустили выгрузку CSV</th>
+                </tr>
+              </thead>
+              <tbody>
+                {report.modes.map(({ mode, edited, copied, csvStarted }) => (
+                  <tr key={mode} className="border-t border-zinc-200 dark:border-zinc-800">
+                    <th scope="row" className="p-2 text-left font-medium">{modeLabels[mode]}</th>
+                    <td className="p-2">{edited.toLocaleString("ru-RU")}</td>
+                    <td className="p-2">{copied.toLocaleString("ru-RU")}</td>
+                    <td className="p-2">{csvStarted.toLocaleString("ru-RU")}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Один браузер может попасть в несколько строк, если в нём использовали разные режимы.
+            Действия до начала учёта режимов входят только в общие показатели.
+          </p>
+        </div>
+      )}
       {report.groups.length > 0 ? (
         <details>
           <summary className="cursor-pointer text-sm font-semibold">По первому источнику перехода на сайт</summary>

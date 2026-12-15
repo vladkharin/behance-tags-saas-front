@@ -27,13 +27,18 @@ describe("Search metadata", () => {
     const ru = getPageMetadata(`${path}/?utm_source=test#results`);
     const en = getPageMetadata(path, "en-US");
     expect(ru.title).toContain("Подбор тегов для Behance");
+    expect(ru.title).toContain("по описанию проекта");
+    expect(ru.description).toMatch(/вручную.*без регистрации/);
     expect(en.title).toContain("Behance Tag Generator");
+    expect(en.description).toMatch(/project description.*manually.*without signing up/);
     expect(ru.description).not.toBe(en.description);
     for (const page of [ru, en]) {
       expect(page).toMatchObject({ canonical: SITE_URL + path, robots: "index, follow", type: "website" });
       expect(renderMetadata(page)).toContain(`<meta property="og:url" content="${SITE_URL}${path}"`);
     }
-    expect(getSitemapEntries().filter(entry => entry.path === path)).toEqual([{ path, lastmod: "2026-12-14" }]);
+    expect(getSitemapEntries().filter(entry => entry.path === path)).toEqual([{ path, lastmod: "2026-12-15" }]);
+    expect(getPageMetadata(path + "?niche=packaging-label&utm_source=article")).toEqual(ru);
+    expect(getPageMetadata(path + "?mode=manual")).toEqual(ru);
     expect(getPageMetadata(`${path}/other`).robots).toBe("noindex, follow");
   });
 

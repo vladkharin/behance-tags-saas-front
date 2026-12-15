@@ -115,8 +115,14 @@ export const TagsCatalogPage: React.FC = () => {
               )}
             </div>
           </div>
+          <p className="text-sm text-white/75" id="tag-generator-hint">
+            {isEn
+              ? "Describe your project or choose tags manually. No signup required."
+              : "Подберите теги по описанию проекта или вручную. Регистрация не нужна."}
+          </p>
           <Link
             to="/behance-tag-generator"
+            aria-describedby="tag-generator-hint"
             className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-blue-400/30 bg-blue-500/10 px-5 py-3 text-sm font-bold text-blue-200 transition-colors hover:bg-blue-500/20 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-400"
           >
             {isEn ? "Build your own tag list for free" : "Собрать свой список тегов бесплатно"}
