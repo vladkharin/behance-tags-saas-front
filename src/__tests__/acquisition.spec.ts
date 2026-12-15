@@ -718,9 +718,10 @@ describe("CTA observations without replacing acquisition", () => {
 });
 
 describe.each([
-  { path: "/behance-title-generator", extra: "to_description", invalid: "download" },
-  { path: "/behance-description-generator", extra: "download", invalid: "to_description" },
-] as const)("Case tool observations on $path", ({ path, extra, invalid }) => {
+  { path: "/behance-title-generator", actions: ["generate", "copy", "save", "to_tags", "to_description"], invalid: ["download", "check", "recheck"] },
+  { path: "/behance-description-generator", actions: ["generate", "copy", "save", "to_tags", "download"], invalid: ["to_description", "check", "recheck"] },
+  { path: "/behance-cover-checker", actions: ["check", "recheck", "copy", "download"], invalid: ["generate", "save", "to_tags", "to_description"] },
+] as const)("Case tool observations on $path", ({ path, actions, invalid }) => {
 
   it("uses only the fixed public route, actions and modes without content or query parameters", async () => {
     expect(publicAcquisitionPath(path)).toBe(path);
@@ -732,12 +733,12 @@ describe.each([
     expect(post).toHaveBeenCalledWith("/events/visit", common);
     post.mockClear();
     for (const mode of ["custom", "example"] as const) {
-      for (const action of ["generate", "copy", "save", "to_tags", extra] as const) {
+      for (const action of actions) {
         await Promise.all([tool.recordCaseToolAction(path, action, mode), tool.recordCaseToolAction(path, action, mode)]);
         expect(post).toHaveBeenLastCalledWith("/events/case-tool?mode=" + mode, { ...common, action });
       }
     }
-    expect(post).toHaveBeenCalledTimes(10);
+    expect(post).toHaveBeenCalledTimes(actions.length * 2);
     expect(JSON.stringify(post.mock.calls)).not.toMatch(/secret|note/);
     expect(localStorage.getItem("beranked:acquisition:v2")).not.toMatch(/secret|note/);
   });
@@ -745,11 +746,11 @@ describe.each([
   it("refuses other paths and missing, free-form or tag-only modes and actions before storing an ID", async () => {
     const tool = await documentAt(path);
     for (const other of ["/", "/behance-tag-generator", path + "/", path + "?q=secret", path + "#private"]) {
-      await tool.recordCaseToolAction(other, "generate", "custom");
+      await tool.recordCaseToolAction(other, "copy", "custom");
     }
-    for (const value of [invalid, undefined, null, "", "generate&text=secret", "manual", "description", "csv", "edit", {}]) {
+    for (const value of [...invalid, undefined, null, "", "generate&text=secret", "check?file=secret", "manual", "description", "csv", "edit", {}]) {
       await tool.recordCaseToolAction(path, value as never, "custom");
-      await tool.recordCaseToolAction(path, "generate", value as never);
+      await tool.recordCaseToolAction(path, "copy", value as never);
     }
     expect(post).not.toHaveBeenCalled();
     expect(localStorage.getItem("beranked:acquisition:v2")).toBeNull();
@@ -758,18 +759,35 @@ describe.each([
   it("skips hidden or signed-in visits and marks explicit QA as internal, with retry after a failed observation", async () => {
     const tool = await documentAt(path);
     vi.spyOn(document, "visibilityState", "get").mockReturnValueOnce("hidden");
-    await tool.recordCaseToolAction(path, "generate", "custom");
+    await tool.recordCaseToolAction(path, actions[0], "custom");
     localStorage.setItem("token", "private-token");
-    await tool.recordCaseToolAction(path, "generate", "custom");
+    await tool.recordCaseToolAction(path, actions[0], "custom");
     expect(post).not.toHaveBeenCalled();
     const qa = await documentAt(path + "?beranked_qa=1");
     post.mockRejectedValueOnce(new Error("network"));
-    await qa.recordCaseToolAction(path, "save", "example");
-    await qa.recordCaseToolAction(path, "save", "example");
+    await qa.recordCaseToolAction(path, actions[0], "example");
+    await qa.recordCaseToolAction(path, actions[0], "example");
     expect(post).toHaveBeenCalledTimes(2);
     expect(post).toHaveBeenLastCalledWith("/events/case-tool?mode=example", expect.objectContaining({ internal: true, path }));
     expect(JSON.stringify(post.mock.calls)).not.toContain("private-token");
   });
+});
+
+it("keeps image, local file details and reports out of cover requests and attribution storage", async () => {
+  const path = "/behance-cover-checker";
+  const tool = await documentAt(path + "?filename=private.png&width=8181#private-report");
+  expect(tool.COVER_TOOL_PATH).toBe(path);
+  const fields = { visitorId: tool.acquisition().visitorId, landingPath: path, path, source: "direct", internal: false };
+  await tool.recordVisit(path);
+  await tool.recordCaseToolAction(path, { action: "check", image: "data:image/png;base64,private" } as never, "custom");
+  await tool.recordCaseToolAction(path, "check", "custom");
+  await tool.recordCaseToolAction(path, "recheck", "example");
+  expect(post.mock.calls).toEqual([
+    ["/events/visit", fields],
+    ["/events/case-tool?mode=custom", { ...fields, action: "check" }],
+    ["/events/case-tool?mode=example", { ...fields, action: "recheck" }],
+  ]);
+  expect(localStorage.getItem("beranked:acquisition:v2")).not.toMatch(/private|filename|width|image|report/);
 });
 
 describe("Title to description to tags", () => {

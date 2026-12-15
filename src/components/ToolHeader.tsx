@@ -6,7 +6,7 @@ import { useAuth } from "../hooks/useAuth";
 import { Icon } from "./toolIcons";
 import "../styles/tag-generator.css";
 
-export function ToolHeader({ en, current = "tags" }: { en: boolean; current?: "titles" | "tags" | "description" }) {
+export function ToolHeader({ en, current = "tags" }: { en: boolean; current?: "titles" | "tags" | "description" | "cover" }) {
   const { theme, toggleTheme } = useTheme();
   const { isAuthenticated } = useAuth();
   const { i18n } = useTranslation();
@@ -25,6 +25,9 @@ export function ToolHeader({ en, current = "tags" }: { en: boolean; current?: "t
           {current === "description"
             ? <a aria-current="page" href="#tg-editor" onClick={() => setOpen(false)}>{en ? "Description" : "Описание"}</a>
             : <Link to="/behance-description-generator">{en ? "Description" : "Описание"}</Link>}
+          {current === "cover"
+            ? <a aria-current="page" href="#tg-editor" onClick={()=>setOpen(false)}>{en ? "Cover" : "Обложка"}</a>
+            : <Link to="/behance-cover-checker">{en ? "Cover" : "Обложка"}</Link>}
           {current === "tags"
             ? <a aria-current="page" href="#tg-editor" onClick={() => setOpen(false)}>{en ? "Tag generator" : "Подбор тегов"}</a>
             : <Link to="/behance-tag-generator">{en ? "Tag generator" : "Подбор тегов"}</Link>}

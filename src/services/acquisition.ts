@@ -2,6 +2,7 @@ import api from "../api/axios";
 import {
   ACQUISITION_SOURCES,
   CASE_TOOL_PATH,
+  COVER_TOOL_PATH,
   DESCRIPTION_TOOL_PATH,
   classifyAcquisition,
   publicAcquisitionPath,
@@ -53,11 +54,12 @@ const TAG_GENERATOR_ACTIONS = ["edit", "copy", "csv"] as const;
 const GENERATOR_MODES = ["manual", "description", "example"] as const;
 export type GeneratorMode = (typeof GENERATOR_MODES)[number];
 export type TagGeneratorAction = (typeof TAG_GENERATOR_ACTIONS)[number];
-export { CASE_TOOL_PATH, DESCRIPTION_TOOL_PATH };
+export { CASE_TOOL_PATH, DESCRIPTION_TOOL_PATH, COVER_TOOL_PATH };
 const COMMON_CASE_ACTIONS = ["generate", "copy", "save", "to_tags"] as const;
 const CASE_TOOL_ACTIONS = {
   [CASE_TOOL_PATH]: [...COMMON_CASE_ACTIONS, "to_description"],
   [DESCRIPTION_TOOL_PATH]: [...COMMON_CASE_ACTIONS, "download"],
+  [COVER_TOOL_PATH]: ["check", "recheck", "download", "copy"],
 } as const;
 const CASE_TOOL_MODES = ["custom", "example"] as const;
 export type CaseToolAction = (typeof CASE_TOOL_ACTIONS)[keyof typeof CASE_TOOL_ACTIONS][number];
@@ -262,7 +264,7 @@ export async function recordTagGeneratorAction(
 export async function recordCaseToolAction(
   path: string, action: CaseToolAction, mode: CaseToolMode,
 ): Promise<void> {
-  if (path !== CASE_TOOL_PATH && path !== DESCRIPTION_TOOL_PATH) return;
+  if (path !== CASE_TOOL_PATH && path !== DESCRIPTION_TOOL_PATH && path !== COVER_TOOL_PATH) return;
   const allowed: readonly CaseToolAction[] = CASE_TOOL_ACTIONS[path];
   if (!allowed.includes(action) || !CASE_TOOL_MODES.includes(mode)) return;
   return recordToolAction("case-tool", path, action, mode);

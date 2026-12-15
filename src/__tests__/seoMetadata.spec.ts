@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { getLocalizedArticle, GUIDES_ARTICLES } from "../data/guidesData";
 import { NICHE_TAGS_DATA } from "../data/nicheTagsData";
 import { buildCaseTitles } from "../utils/caseTitle";
+import { center, cropCover, thumbnailSize } from "../utils/coverAnalysis";
 import { getPageMetadata, getSitemapEntries, renderMetadata, renderSitemap, SITE_URL } from "../seo/metadata";
 
 describe("Search metadata", () => {
@@ -60,6 +61,34 @@ describe("Search metadata", () => {
     expect(getSitemapEntries().filter(entry => entry.path === path)).toEqual([{ path, lastmod: "2026-12-16" }]);
   });
 
+  it("gives the cover checker its own indexable URL and localized size previews", () => {
+    const path = "/behance-cover-checker";
+    const ru = getPageMetadata(path);
+    const en = getPageMetadata(path, "en-US");
+    expect(ru.title).toContain("Проверка обложки Behance");
+    expect(en.title).toContain("Behance cover checker");
+    for (const page of [ru, en]) {
+      expect(page).toMatchObject({ canonical: SITE_URL + path, robots: "index, follow", type: "website" });
+      expect(page.description).toMatch(/808 × 632.*202 × 158/);
+      expect(renderMetadata(page)).toContain(`<meta property="og:url" content="${SITE_URL}${path}"`);
+    }
+    expect(getPageMetadata(path + "/?utm_source=test#cc-examples")).toEqual(ru);
+    expect(getPageMetadata(path + "/unknown").robots).toBe("noindex, follow");
+    expect(getSitemapEntries().filter(entry => entry.path === path)).toEqual([{ path, lastmod: "2026-12-16" }]);
+  });
+
+  it("keeps the case guide examples in sync with the cover checker", () => {
+    const guide = GUIDES_ARTICLES.find(article => article.slug === "kak-oformit-kejs-chtoby-ego-zametili-klienty")!;
+    const wide = cropCover({ width: 1600, height: 900 }, center);
+    const square = cropCover({ width: 1080, height: 1080 }, center);
+    for (const language of ["ru", "en"]) {
+      const { contentHtml } = getLocalizedArticle(guide, language);
+      expect(contentHtml).toContain(`${Math.round(wide.width / 1600 * 100)}%`);
+      expect(contentHtml).toContain(`${Math.round(square.height / 1080 * 100)}%`);
+      expect(contentHtml).toContain(`${thumbnailSize.width} × ${thumbnailSize.height} px`);
+    }
+  });
+
   it("indexes the title generator separately", () => {
     const path = "/behance-title-generator";
     const ru = getPageMetadata(path);
@@ -77,7 +106,7 @@ describe("Search metadata", () => {
     expect(getSitemapEntries().filter(entry => entry.path === path)).toEqual([{ path, lastmod: "2026-12-15" }]);
   });
 
-  it.each(["/behance-title-generator", "/behance-description-generator"])("links to %s in both languages of the publishing guides", path => {
+  it.each(["/behance-title-generator", "/behance-description-generator", "/behance-cover-checker"])("links to %s in both languages of the publishing guides", path => {
     for (const slug of ["kak-oformit-kejs-chtoby-ego-zametili-klienty", "kak-vyvesti-kejs-v-top-poiska-behance"]) {
       const guide = GUIDES_ARTICLES.find(article => article.slug === slug)!;
       for (const lang of ["ru", "en"]) {

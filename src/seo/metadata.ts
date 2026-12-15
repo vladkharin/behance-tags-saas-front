@@ -19,8 +19,8 @@ export interface SitemapEntry {
 
 const STATIC_PAGES: Record<string, { ru: [string, string]; en: [string, string] }> = {
   "/": {
-    ru: ["BeRanked — Аналитика и трекинг тегов на Behance", "Подготовьте название, описание и теги для проекта на Behance. После публикации добавьте ссылку на кейс и отслеживайте его позиции в поиске по каждому тегу."],
-    en: ["BeRanked — Behance Tag Analytics & Rank Tracker", "Prepare a title, description and tags for your Behance project. After publishing, add the project link to track how it ranks in search for each tag."],
+    ru: ["BeRanked — Аналитика и трекинг тегов на Behance", "Подготовьте название, описание и теги для проекта на Behance, проверьте обложку в миниатюре. После публикации отслеживайте позиции кейса по тегам."],
+    en: ["BeRanked — Behance Tag Analytics & Rank Tracker", "Prepare your Behance title, description and tags, then check the cover at thumbnail size. After publishing, track where your project ranks for each tag."],
   },
   "/tags": {
     ru: ["Теги для Behance по нишам: UI/UX, брендинг, 3D — BeRanked", "Каталог тегов для проектов на Behance: интерфейсы, брендинг, 3D, веб-дизайн и упаковка. Копируйте готовые подборки и проверяйте позиции своих кейсов."],
@@ -37,6 +37,10 @@ const STATIC_PAGES: Record<string, { ru: [string, string]; en: [string, string] 
   "/behance-description-generator": {
     ru: ["Описание проекта на Behance — генератор текста | BeRanked", "Укажите задачу, свою роль и результат. Получите короткое описание проекта для Behance и развёрнутый текст кейса. Отредактируйте оба варианта перед публикацией."],
     en: ["Behance project description generator — BeRanked", "Turn the brief, your role and the outcome into a short Behance project description and a full case study. Edit both drafts before publishing."],
+  },
+  "/behance-cover-checker": {
+    ru: ["Проверка обложки Behance — размер и кадрирование | BeRanked", "Проверьте размер обложки для Behance, настройте кадр 808 × 632 и сравните два варианта в миниатюре 202 × 158. Изображение остаётся в браузере."],
+    en: ["Behance cover checker — size and crop preview | BeRanked", "Check your Behance cover size, adjust the 808 × 632 crop and compare two versions as 202 × 158 thumbnails. Your image stays in your browser."],
   },
   "/guides": {
     ru: ["Гайды по продвижению проектов и тегам Behance — BeRanked", "Руководства для дизайнеров: подбор тегов, проверка позиций и работа над видимостью проектов в поиске Behance."],
@@ -113,7 +117,7 @@ export function getSitemapEntries(): SitemapEntry[] {
   return [
     ...Object.keys(STATIC_PAGES).map(path => ({
       path,
-      ...(["/", "/behance-description-generator"].includes(path) ? { lastmod: "2026-12-16" } : {}),
+      ...(["/", "/behance-description-generator", "/behance-cover-checker"].includes(path) ? { lastmod: "2026-12-16" } : {}),
       ...(["/tags", "/behance-tag-generator", "/behance-title-generator"].includes(path) ? { lastmod: "2026-12-15" } : {}),
       ...(path === "/plans" ? { lastmod: "2026-12-13" } : {}),
       ...(path === "/guides" ? { lastmod: GUIDES_ARTICLES.reduce((latest, article) => article.updatedAt > latest ? article.updatedAt : latest, "") } : {}),
@@ -158,7 +162,7 @@ export function renderSitemap(): string {
 
 /** Fixed aliases for published HTML only. This is build-time data, never a request path. */
 export function renderPublicCanonicalNginx(entries: readonly SitemapEntry[] = getSitemapEntries()): string {
-  const allowed = /^(?:\/|\/(?:tags|guides|behance-tag-generator|behance-title-generator|behance-description-generator|plans|help|terms|privacy|refund)|\/(?:tags|guides)\/[a-z0-9]+(?:-[a-z0-9]+)*)$/;
+  const allowed = /^(?:\/|\/(?:tags|guides|behance-tag-generator|behance-title-generator|behance-description-generator|behance-cover-checker|plans|help|terms|privacy|refund)|\/(?:tags|guides)\/[a-z0-9]+(?:-[a-z0-9]+)*)$/;
   const paths = entries.map(entry => entry.path);
   if (paths.some(path => typeof path !== "string" || path !== path.trim() || !allowed.test(path))) {
     throw new Error("Canonical Nginx routes must be fixed public paths");
