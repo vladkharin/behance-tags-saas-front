@@ -1,5 +1,5 @@
 import { useContext, useRef, useState, type FormEvent } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { ToolHeader } from "../components/ToolHeader";
 import { Icon } from "../components/toolIcons";
@@ -48,7 +48,9 @@ export function TitleGeneratorPage() {
   const l = en ? 1 : 0;
   const navigate = useNavigate();
   const workspace = useContext(CaseWorkspace);
-  const [brief, setBrief] = useState<TitleBrief>(() => workspace.title?.brief ?? emptyBrief(lang));
+  const { key } = useLocation();
+  const [inputs, setBrief] = useState<TitleBrief | null>(() => workspace.title?.brief ?? null);
+  const brief = inputs ?? emptyBrief(lang);
   const [result, setResult] = useState<Selection | null>(() =>
     workspace.title ? selectionFor(workspace.title.brief, workspace.title.text, workspace.title.active) : null);
   const [stored, setStored] = useState(readTitleDraft);
@@ -104,7 +106,7 @@ export function TitleGeneratorPage() {
     const error = checkBrief(b);
     if (error) {
       setIssue(error);
-      document.getElementById(error === "work" ? "ct-work" : "ct-issue")?.focus();
+      if (error === "work") document.getElementById("ct-work")?.focus();
       return;
     }
     setBrief(b);
@@ -144,10 +146,10 @@ export function TitleGeneratorPage() {
     const item = selected();
     if (!item) return;
     workspace.keepTitle(item); observe("to_tags");
-    navigate("/behance-tag-generator", { state: { fromCaseTitle: true } });
+    navigate("/behance-tag-generator", { state: { caseTitleKey: key } });
   }
   function clearForm() {
-    update(emptyBrief(brief.language)); setResult(null); workspace.keepTitle(null);
+    clearNotice(); setBrief(null); setResult(null); workspace.keepTitle(null);
     document.getElementById("ct-work")?.focus();
   }
   const firstExample = localizeBrief(titleSamples[0], brief.language);
@@ -196,7 +198,9 @@ export function TitleGeneratorPage() {
             {titleSamples.map((sample, index) => <button type="button" key={sample.brand}
               onClick={() => generate(localizeBrief(sample, brief.language))}>{sampleLabels[lang][index]}</button>)}
           </div>
-          {issue && <p id="ct-issue" role="alert" tabIndex={-1}>{errors[issue]}</p>}
+          {issue && <p id="ct-issue" role="alert" tabIndex={-1} ref={node => {
+            if (node && issue !== "work") node.focus();
+          }}>{errors[issue]}</p>}
           {mixedLanguage && <p className="ct-caption">{en
             ? "Some terms are still in Russian. Translate them manually if needed."
             : "Часть фраз осталась на русском. При необходимости переведите их вручную."}</p>}

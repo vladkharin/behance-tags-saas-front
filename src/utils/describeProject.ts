@@ -85,6 +85,7 @@ const signals = {
   watercolor: /акварел[а-я]*|watercolou?r/,
   mascot: /маскот[а-я]*|mascots?/,
   book: /облож[а-я]* (?:для )?книг[а-я]*|книжн[а-я]* облож[а-я]*|book covers?/,
+  bookDesign: /дизайн(?:а|у|ом|е)? книги?|book design/,
   album: /облож[а-я]* (?:для )?(?:альбом[а-я]*|сингл[а-я]*)|album (?:cover|artwork|art)/,
   illustration: /иллюстраци[а-я]*|illustrations?|illustrated/,
   vector: /векторн[а-я]*|vector/,
@@ -166,6 +167,9 @@ function phrases(source: string) {
     for (const hit of clean.matchAll(expression)) {
       const end = hit.index + hit[0].length;
       if (excludedAfter(normalized.slice(end))) continue;
+      // "Brand book design" and "look book design" describe different deliverables.
+      if (key === "bookDesign" && hit[1].startsWith("book") &&
+          /(?:^|[^a-zа-я0-9])(?:brand|look) +$/.test(clean.slice(0, end - hit[1].length))) continue;
       if (hit[1].length > 48 || /[^a-zа-я0-9 éё/–—‑‐.-]/i.test(source.slice(end - hit[1].length, end))) continue;
       result[key] = source.slice(end - hit[1].length, end);
       break;
@@ -315,6 +319,7 @@ export function describeProject(text: string): ProjectDescription {
   } else add("editorial design", s.editorial, 7);
   add("mascot design", s.mascot, 8);
   add("book cover design", s.book, 9);
+  add("book design", s.bookDesign, 9);
   add("album cover design", s.album, 9);
   add("watercolor", s.watercolor, 6);
   add("poster design", s.poster, 8);

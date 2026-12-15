@@ -1,13 +1,11 @@
-import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation, useNavigate } from "react-router-dom";
-import { CaseWorkspace } from "../context/caseWorkspace";
+import { CaseWorkspace, useCaseWorkspace } from "../context/caseWorkspace";
 import { TagGeneratorPage } from "../pages/TagGeneratorPage";
 import { TitleGeneratorPage } from "../pages/TitleGeneratorPage";
 import { recordCaseToolAction, recordTagGeneratorAction } from "../services/acquisition";
 import { i18n } from "../test/setup";
-import type { TitleSelection } from "../utils/caseTitle";
 import { copyText } from "../utils/clipboard";
 import { readTitleDraft } from "../utils/titleSession";
 
@@ -27,10 +25,10 @@ const titles = "/behance-title-generator";
 const tags = "/behance-tag-generator";
 
 function WorkspaceRoutes() {
-  const [title, keepTitle] = useState<TitleSelection | null>(null);
+  const workspace = useCaseWorkspace();
   const { pathname, search, hash, state } = useLocation();
   const navigate = useNavigate();
-  return <CaseWorkspace.Provider value={{ title, keepTitle }}>
+  return <CaseWorkspace.Provider value={workspace}>
     <Routes>
       <Route path={titles} element={<TitleGeneratorPage />} />
       <Route path={tags} element={<TagGeneratorPage />} />
@@ -79,7 +77,7 @@ describe("TitleGeneratorPage", () => {
     click(/^Работа /);
     enter(/^Итоговое название/, custom);
     click(transfer);
-    expect(screen.getByTestId("route").textContent).toBe(JSON.stringify([tags, "", "", { fromCaseTitle: true }]));
+    expect(screen.getByTestId("route").textContent).toBe(JSON.stringify([tags, "", "", { caseTitleKey: "default" }]));
     expect(screen.getByLabelText("Описание проекта")).toHaveValue(custom);
     expect(recordTagGeneratorAction).not.toHaveBeenCalled();
     click("Подобрать теги");
@@ -104,6 +102,48 @@ describe("TitleGeneratorPage", () => {
     click("Back");
     expect(screen.queryByLabelText(/^Итоговое название/)).not.toBeInTheDocument();
     expect(screen.getByLabelText(/^Бренд или проект/)).toHaveValue("");
+  });
+
+  it("restores each transferred title from its own history entry and clears old transfers", () => {
+    view();
+    createCustom();
+    enter(/^Итоговое название/, custom);
+    click(transfer);
+    expect(screen.getByLabelText("Описание проекта")).toHaveFocus();
+    fireEvent.click(screen.getByRole("link", { name: "Названия" }));
+    click("Кофе");
+    const coffee = finalTitle().value;
+    expect(coffee).not.toBe(custom);
+    click(transfer);
+    expect(screen.getByLabelText("Описание проекта")).toHaveValue(coffee);
+    expect(screen.getByTestId("route")).not.toHaveTextContent(coffee);
+    click("Back");
+    expect(finalTitle()).toHaveValue(coffee);
+    click("Back");
+    expect(screen.getByLabelText("Описание проекта")).toHaveValue(custom);
+    click("Back");
+    expect(finalTitle()).toHaveValue(custom);
+    click("Очистить");
+    expect(screen.queryByLabelText(/^Итоговое название/)).toBeNull();
+  });
+
+  it("follows the interface language on an untouched form and respects the explicit title language", async () => {
+    view();
+    const header = within(screen.getByRole("banner"));
+    fireEvent.click(header.getByRole("button", { name: "EN" }));
+    const language = within(await screen.findByRole("group", { name: "Title language" }));
+    expect(language.getByRole("button", { name: "EN" })).toHaveAttribute("aria-pressed", "true");
+    click("Banking");
+    expect(screen.getByLabelText(/^Final title/)).toHaveValue("Linea — Mobile Banking App Design");
+    fireEvent.click(header.getByRole("button", { name: "RU" }));
+    expect(await screen.findByLabelText(/^Итоговое название/)).toHaveValue("Linea — Mobile Banking App Design");
+  });
+
+  it("focuses the first error about missing detail once it mounts", () => {
+    view();
+    enter("Что вы сделали?", "Мобильное приложение");
+    generate();
+    expect(screen.getByRole("alert")).toHaveFocus();
   });
 
   it("requires a type of work and a distinct, meaningful detail before reporting generation", () => {

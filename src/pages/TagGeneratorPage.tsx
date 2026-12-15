@@ -1,4 +1,4 @@
-import { memo, useRef, useState, type FormEvent } from "react";
+import { memo, useEffect, useRef, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useSearchParams } from "react-router-dom";
 import { useContext } from "react";
@@ -87,7 +87,7 @@ export function TagGeneratorPage() {
   const id = direction.slug + ":" + type;
   const [drafts, setDrafts] = useState<Record<string, string[]>>({});
   const workspace = useContext(CaseWorkspace);
-  const cameFromTitle = useLocation().state?.fromCaseTitle === true && !!workspace.title;
+  const cameFromTitle = typeof useLocation().state?.caseTitleKey === "string" && !!workspace.title;
   const [description, setDescription] = useState(() => cameFromTitle ? workspace.title!.text : "");
   const [result, setResult] = useState<Result>();
   const [previous, setPrevious] = useState<Result>();
@@ -96,6 +96,11 @@ export function TagGeneratorPage() {
   const [status, setStatus] = useState<Feedback>();
   const output = useRef<HTMLElement>(null);
   const editor = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    if (!cameFromTitle) return;
+    editor.current?.focus({ preventScroll: true });
+    editor.current?.scrollIntoView?.({ block: "center" });
+  }, [cameFromTitle]);
   const revision = useRef(0);
   const stale = !manualMode && result && result.description !== description.trim();
   const tags = manualMode

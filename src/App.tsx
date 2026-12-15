@@ -1,6 +1,5 @@
-import { useEffect, useState } from "react";
-import { CaseWorkspace } from "./context/caseWorkspace";
-import type { TitleSelection } from "./utils/caseTitle";
+import { useEffect } from "react";
+import { CaseWorkspace, useCaseWorkspace } from "./context/caseWorkspace";
 import { TitleGeneratorPage } from "./pages/TitleGeneratorPage";
 import { recordVisit } from "./services/acquisition";
 import React from "react";
@@ -75,7 +74,7 @@ const RootRoute: React.FC = () => {
 };
 
 export const MainApp: React.FC = () => {
-  const [title, keepTitle] = useState<TitleSelection | null>(null);
+  const workspace = useCaseWorkspace();
   const navigate = useNavigate();
   const location = useLocation();
   useEffect(() => {
@@ -91,7 +90,7 @@ export const MainApp: React.FC = () => {
   return (
     <div className="min-h-screen bg-behance-grayBg dark:bg-behance-darkBg">
       <PageMetadata />
-      <CaseWorkspace.Provider value={{ title, keepTitle }}>
+      <CaseWorkspace.Provider value={workspace}>
       <Routes>
         {/* Главный роут: Лендинг для гостей, Dashboard для авторизованных */}
         <Route path="/" element={<RootRoute />} />

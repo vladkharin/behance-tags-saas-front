@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { directions } from "../data/tagGenerator";
+import { buildCaseTitles, titleTypes } from "../utils/caseTitle";
 import { describeProject } from "../utils/describeProject";
 
 const words = (text: string) => describeProject(text).tags.map(item => item.tag);
@@ -56,6 +57,29 @@ describe("local description matching", () => {
     expect(words("Обложка книги. Иллюстрация акварелью и леттеринг."))
       .toEqual(["book cover design", "illustration", "watercolor", "lettering"]);
     expect(words("Album cover and poster design")).toEqual(["album cover design", "poster design"]);
+  });
+
+  it.each(titleTypes)("finds tags for every built-in title type in both languages: %s / %s", (ru, en) => {
+    const variants = (work: string, language: "ru" | "en") =>
+      buildCaseTitles({ work, language, brand: "Sol", subject: "", detail: "" }).map(v => words(v.text));
+    const russian = variants(ru, "ru");
+    expect(russian.length).toBeGreaterThan(0);
+    for (const tags of russian) expect(tags.length).toBeGreaterThan(0);
+    expect(variants(en, "en")).toEqual(russian);
+  });
+
+  it("recognises book design without assuming a cover, lookbook or brand book", () => {
+    for (const evidence of ["дизайн книги", "Book Design"]) {
+      expect(describeProject("Sol — " + evidence)).toEqual({ tags: [{ tag: "book design", evidence }] });
+    }
+    expect(words("Book cover design")).toEqual(["book cover design"]);
+    expect(words("Brand book design")).toContain("brand guidelines");
+    expect(words("Look book design")).toContain("lookbook");
+    for (const text of [
+      "Brand book design", "Look book design", "Lookbook design", "Дизайн книжного магазина",
+      "Книги по дизайну", "No book design", "Дизайн книги не входил в проект", "Book design not included",
+    ]) expect(words(text), text).not.toContain("book design");
+    expect(words("Brand book design. Book design.")).toContain("book design");
   });
 
   it("recognises websites and takeout from transferred titles without treating every café as a website", () => {
