@@ -46,6 +46,29 @@ function inspectPage(html, expected, route) {
       if (to.origin === window.location.origin && paths.has(to.pathname)) links.add(to.pathname);
     }
     linkGraph.set(route, links);
+    const caseGuide = "/guides/kak-oformit-kejs-chtoby-ego-zametili-klienty";
+    if (["/", caseGuide, "/guides/kak-vyvesti-kejs-v-top-poiska-behance"].includes(route)) {
+      assert.ok(links.has("/behance-description-generator"), route + ": missing crawlable link to the description tool");
+    }
+    if (route === "/behance-description-generator") {
+      assert.equal(heading.textContent.trim(), "Описание проекта на Behance");
+      assert.match(one('label[for="cd-task"]').textContent, /Задача/);
+      for (const field of ["title", "task", "role", "process", "result"]) {
+        const element = one("textarea#cd-" + field);
+        assert.ok(!element.hasAttribute("name"), "Never submit project details in a URL");
+      }
+      const examples = one("section#cd-examples");
+      assert.equal(examples.querySelector("h2")?.textContent.trim(), "Примеры описаний для Behance");
+      const cards = [...examples.querySelectorAll("article")];
+      assert.equal(cards.length, 2, "Both description examples must be readable without JavaScript");
+      for (const project of ["Tierra", "Linea"]) {
+        const card = cards.find(node => node.querySelector("h3")?.textContent.includes(project));
+        assert.ok(card?.querySelector("p:not(.tg-case-reason)")?.textContent.trim(), "Missing project description for " + project);
+      }
+      for (const target of ["/behance-title-generator", "/behance-tag-generator", caseGuide]) {
+        assert.ok(links.has(target), route + ": missing link to " + target);
+      }
+    }
     if (route === "/behance-title-generator") {
       const examples = one("section#ct-examples");
       assert.equal(examples.querySelectorAll("article").length, 3, "Missing title examples in HTML");

@@ -233,7 +233,7 @@ export const GUIDES_ARTICLES: GuideArticle[] = [
     readTime: "3 мин",
     readTimeEn: "2 min",
     publishedAt: "2026-08-22",
-    updatedAt: "2026-12-15",
+    updatedAt: "2026-12-16",
     author: {
       name: "Влад Харин",
       nameEn: "Vlad Kharin",
@@ -272,6 +272,7 @@ export const GUIDES_ARTICLES: GuideArticle[] = [
       <h2 id="golden-hours">Подготовьте план публикации</h2>
       <p>Продвижение начинается с понятного проекта: что вы сделали, для кого и какие решения приняли. Подготовьте название, обложку, описание своей роли и теги по содержанию. Оформление можно сверить с <a href="/guides/kak-oformit-kejs-chtoby-ego-zametili-klienty">чек-листом кейса</a>.</p>
       <p>Попробуйте <a href="/behance-title-generator">составить несколько названий для Behance</a>. Прочитайте их без обложки. Сможет ли заказчик понять, что именно вы создали для кофейни — сайт или айдентику? Сохраните выбранный заголовок вместе с датой публикации.</p>
+      <p>В <a href="/behance-description-generator">коротком описании проекта</a> уточните, за что отвечали лично вы. Если сайт кофейни ещё не запущен, укажите, что уже можно посмотреть в прототипе, например выбор напитка и времени самовывоза.</p>
       <p>Разделите подготовку, публикацию, внешнее распространение и наблюдение. Для каждого этапа заранее решите, что сделаете и что запишете: иначе изменение обложки, тегов и источника переходов легко смешать в одно событие.</p>
       <h2 id="cover-impact">Что проверить в обложке</h2>
       <p>Посмотрите на обложку в размере карточки: понятен ли тип работы, читается ли название, не теряется ли главный объект? Сравните несколько вариантов с человеком, который не видел кейс. Это проверка понятности, а не доказательство влияния обложки на ранжирование.</p>
@@ -314,6 +315,7 @@ export const GUIDES_ARTICLES: GuideArticle[] = [
     contentHtmlEn: `
       <h2 id="golden-hours">Prepare a publishing plan</h2><p>Explain the work, your role and the decisions you made. Prepare a descriptive title, cover and relevant tags. Use the <a href="/guides/kak-oformit-kejs-chtoby-ego-zametili-klienty">case study checklist</a> before publishing.</p>
       <p><a href="/behance-title-generator">Draft a few Behance project titles</a> and read them without the cover. Can a client tell whether you designed a café website or its visual identity? Record your chosen title with the publication date.</p>
+      <p>Use the <a href="/behance-description-generator">short project description</a> to explain your own contribution. If the café website has yet to launch, tell readers what they can try in the prototype, such as choosing a drink and a pickup time.</p>
       <p>Separate preparation, publication, external sharing and observation. Decide what to do and record at each stage so that changes to the cover, tags and referral source do not become one indistinguishable event.</p>
       <h2 id="cover-impact">Check the project cover</h2><p>View it at card size. Can someone unfamiliar with the project recognise the work and read its title? Compare alternatives for clarity. This does not establish a cover's effect on search ranking.</p>
       <h2 id="timing">Choose a publishing time</h2><p>Publish when you can check the page and answer questions. There is no universal best weekday or hour for every audience. Record timing and referral sources across comparable projects before drawing conclusions.</p>
@@ -536,7 +538,7 @@ export const GUIDES_ARTICLES: GuideArticle[] = [
     readTime: "7 мин",
     readTimeEn: "7 min",
     publishedAt: "2026-08-26",
-    updatedAt: "2026-12-15",
+    updatedAt: "2026-12-16",
     author: {
       name: "Влад Харин",
       nameEn: "Vlad Kharin",
@@ -596,6 +598,8 @@ export const GUIDES_ARTICLES: GuideArticle[] = [
         <section><h3>После: понятный кейс</h3><p>«Сайт кофейни: меню и заказ навынос». В начале — задача и ваша роль, затем путь от выбора напитка к заказу, крупные детали меню и мобильные состояния. В конце — статус концепта и контакт.</p></section>
       </div>
       <p>Откройте <a href="/behance-title-generator">генератор названий для Behance</a>. Введите «Alba», «Дизайн сайта», «Кофейня» и «заказ навынос». Сравните «Alba — дизайн сайта кофейни» и «Дизайн сайта кофейни — заказ навынос». В первом заголовке заметнее бренд, во втором — сценарий заказа. Если в макетах есть только меню, оставьте первый вариант. Выбранный заголовок можно отредактировать и перенести в подборщик тегов.</p>
+      <p>Как описать этот проект для заказчика? В <a href="/behance-description-generator">генераторе описания проекта для Behance</a> укажите задачу, свою роль и одно решение. Проверьте, что это решение видно на макетах.</p>
+      <p>«Alba — концепт сайта кофейни. Я спроектировала заказ напитка к выбранному времени. Чтобы покупатель мог проверить заказ перед оплатой, я собрала состав, цену и время выдачи на одном экране».</p>
       <p>Попробуйте сформулировать подпись к каждому экрану: «Что здесь показано и почему это важно для задачи?». Если ответ повторяется, часть изображений можно убрать.</p>
       <h3 id="beranked-case-example">Реальный пример: как собран кейс BeRanked</h3>
       <p>Посмотрите <a href="https://www.behance.net/gallery/255061209/BeRanked-SaaS-Dashboard-UIUX-for-Behance-Search" target="_blank" rel="noopener noreferrer">кейс дизайна BeRanked на Behance</a>: семь панелей собраны в три изображения шириной 1400 px. Четыре отдельных текстовых блока редактора объясняют задачу, решения интерфейса и границы измерений, а завершающий блок ведёт на демо. Это проверяемый пример сборки презентации, а не исследование влияния оформления на просмотры.</p>
@@ -694,6 +698,8 @@ export const GUIDES_ARTICLES: GuideArticle[] = [
         <section><h3>After: a clear story</h3><p>“Café website: menu and takeaway orders”. Start with the problem and your role, explain the ordering journey, show menu details and mobile states, then label the concept and add a contact.</p></section>
       </div>
       <p>Open the <a href="/behance-title-generator">Behance project title generator</a>. Enter “Alba”, “Website Design”, “Coffee Shop” and “Takeaway Orders”. Compare “Alba — Coffee Shop Website Design” with “Coffee Shop Website Design — Takeaway Orders”. The first leads with the brand. The second highlights the ordering flow. If the screens only show a menu, use the first. You can edit the title and use it to pick tags.</p>
+      <p>What would a client want to know about Alba? Enter the brief, your role and one design decision in the <a href="/behance-description-generator">Behance project description generator</a>. Make sure the screens show that decision.</p>
+      <p>“Alba is a café website concept. I designed a way to order a drink for a specific time. To help customers review the order before paying, I put the ingredients, price and pickup time on one screen.”</p>
       <p>For each screen, answer: “What does this show, and why does it matter to the brief?” Repeated answers can reveal images you do not need.</p>
       <h3 id="beranked-case-example">Real example: assembling the BeRanked case</h3>
       <p>Explore the <a href="https://www.behance.net/gallery/255061209/BeRanked-SaaS-Dashboard-UIUX-for-Behance-Search" target="_blank" rel="noopener noreferrer">BeRanked design case on Behance</a>: seven panels form three images, each 1400 px wide. Four separate editor text blocks explain the brief, interface decisions and measurement limits, then close with a demo link. This is a verifiable presentation example, not a study of design's effect on views.</p>

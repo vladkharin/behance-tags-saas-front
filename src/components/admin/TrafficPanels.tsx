@@ -1,5 +1,5 @@
 import { sourceLabel } from "./funnelSources";
-import { CASE_TOOL_PATH } from "../../services/sourceAttribution";
+import { CASE_TOOL_PATH, DESCRIPTION_TOOL_PATH } from "../../services/sourceAttribution";
 import type { CaseToolMode } from "../../services/acquisition";
 
 const qualityLabels = [
@@ -44,48 +44,66 @@ export interface CaseToolReport {
   visitors: number;
   modes: Array<{
     mode: CaseToolMode;
+    activeVisitors?: number;
     generated: number;
     copied: number;
     saved: number;
     toTags: number;
+    toDescription?: number;
+    downloadStarted?: number;
   }>;
 }
 
 const caseModeLabels = { custom: "Свой проект", example: "Готовый пример" } as const;
 
 export function CaseToolsPanel({ reports }: { reports: CaseToolReport[] }) {
-  const report = reports.find(item => item.path === CASE_TOOL_PATH);
-  if (!report) return null;
+  return <>{[CASE_TOOL_PATH, DESCRIPTION_TOOL_PATH].map(path => {
+    const report = reports.find(item => item.path === path);
+    return report ? <CaseToolPanel key={path} report={report} /> : null;
+  })}</>;
+}
+
+function CaseToolPanel({ report }: { report: CaseToolReport }) {
+  const isTitle = report.path === CASE_TOOL_PATH;
+  const heading = isTitle ? "Подбор названия для Behance" : "Описание проекта для Behance";
+  const extra = isTitle ? "toDescription" : "downloadStarted";
+  // Old title reports have no counts for these fields. Missing data is not zero.
+  const showActive = report.modes.some(row => row.activeVisitors !== undefined);
+  const showExtra = report.modes.some(row => row[extra] !== undefined);
   return (
     <section
-      aria-label="Подбор названия для Behance"
+      aria-label={heading}
       className="min-w-0 space-y-3 rounded-2xl border border-zinc-300 p-4 dark:border-zinc-700"
     >
-      <h2 className="text-xl font-bold">Подбор названия для Behance</h2>
+      <h2 className="text-xl font-bold">{heading}</h2>
       <p className="text-sm">
         Уникальные браузеры за 30 дней — <strong>{report.visitors.toLocaleString("ru-RU")}</strong>.
         Внутренние проверки и распознанные боты исключены.
       </p>
       <div className="overflow-x-auto">
         <table className="w-full text-right text-sm tabular-nums">
-          <caption className="sr-only">Действия при подборе названия</caption>
+          <caption className="sr-only">{isTitle ? "Действия при подборе названия" : "Действия при составлении описания"}</caption>
           <thead>
             <tr>
               <th scope="col" className="p-2 text-left">Режим</th>
-              <th scope="col" className="p-2">Получили варианты</th>
+              {showActive && <th scope="col" className="p-2">Любое действие</th>}
+              <th scope="col" className="p-2">{isTitle ? "Получили варианты" : "Составили описание"}</th>
               <th scope="col" className="p-2">Скопировали</th>
               <th scope="col" className="p-2">Сохранили</th>
-              <th scope="col" className="p-2">Перешли к тегам</th>
+              <th scope="col" className="p-2">Выбрали переход к тегам</th>
+              {showExtra && <th scope="col" className="p-2">{isTitle ? "Выбрали перенос в описание" : "Запустили выгрузку TXT"}</th>}
             </tr>
           </thead>
           <tbody>
             {report.modes.map(row => (
               <tr key={row.mode} className="border-t border-zinc-200 dark:border-zinc-800">
                 <th scope="row" className="p-2 text-left font-medium">{caseModeLabels[row.mode]}</th>
+                {showActive && <td className="p-2">{row.activeVisitors?.toLocaleString("ru-RU") ?? "—"}</td>}
                 <td className="p-2">{row.generated.toLocaleString("ru-RU")}</td>
                 <td className="p-2">{row.copied.toLocaleString("ru-RU")}</td>
                 <td className="p-2">{row.saved.toLocaleString("ru-RU")}</td>
                 <td className="p-2">{row.toTags.toLocaleString("ru-RU")}</td>
+                {showExtra && <td className="p-2">{row[extra]?.toLocaleString("ru-RU") ?? "—"}</td>}
               </tr>
             ))}
           </tbody>
@@ -93,7 +111,8 @@ export function CaseToolsPanel({ reports }: { reports: CaseToolReport[] }) {
       </div>
       <p className="text-sm text-zinc-600 dark:text-zinc-400">
         Каждый браузер учитывается один раз для каждого действия в каждом режиме.
-        Введённый текст и названия в аналитику не передаются.
+        {" "}Оба режима могут включать одни и те же браузеры.
+        {" "}{isTitle ? "Введённый текст и названия в аналитику не передаются." : "Текст описания в аналитику не передаётся. Браузер не подтверждает сохранение TXT."}
       </p>
     </section>
   );

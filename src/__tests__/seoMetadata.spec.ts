@@ -43,7 +43,24 @@ describe("Search metadata", () => {
     expect(getPageMetadata(`${path}/other`).robots).toBe("noindex, follow");
   });
 
-  it("indexes the title generator separately and links to it from the two publishing guides", () => {
+  it("gives the description tool a clean standalone URL and explains both editable formats", () => {
+    const path = "/behance-description-generator";
+    const ru = getPageMetadata(path);
+    const en = getPageMetadata(path, "en-US");
+    expect(ru.title).toContain("Описание проекта на Behance");
+    expect(en.title).toContain("Behance project description generator");
+    expect(ru.description).toMatch(/короткое описание.*развёрнутый текст кейса.*Отредактируйте/);
+    expect(en.description).toMatch(/short Behance project description.*full case study.*Edit/);
+    for (const page of [ru, en]) {
+      expect(page).toMatchObject({ canonical: SITE_URL + path, robots: "index, follow", type: "website" });
+      expect(renderMetadata(page)).toContain(`<meta property="og:url" content="${SITE_URL}${path}"`);
+    }
+    expect(getPageMetadata(path + "/?utm_source=test#cd-examples")).toEqual(ru);
+    expect(getPageMetadata(path + "/unknown").robots).toBe("noindex, follow");
+    expect(getSitemapEntries().filter(entry => entry.path === path)).toEqual([{ path, lastmod: "2026-12-16" }]);
+  });
+
+  it("indexes the title generator separately", () => {
     const path = "/behance-title-generator";
     const ru = getPageMetadata(path);
     const en = getPageMetadata(path, "en-US");
@@ -58,6 +75,9 @@ describe("Search metadata", () => {
     expect(getPageMetadata(path + "/?utm_source=test#result")).toEqual(ru);
     expect(getPageMetadata(path + "/unknown").robots).toBe("noindex, follow");
     expect(getSitemapEntries().filter(entry => entry.path === path)).toEqual([{ path, lastmod: "2026-12-15" }]);
+  });
+
+  it.each(["/behance-title-generator", "/behance-description-generator"])("links to %s in both languages of the publishing guides", path => {
     for (const slug of ["kak-oformit-kejs-chtoby-ego-zametili-klienty", "kak-vyvesti-kejs-v-top-poiska-behance"]) {
       const guide = GUIDES_ARTICLES.find(article => article.slug === slug)!;
       for (const lang of ["ru", "en"]) {

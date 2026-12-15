@@ -4,6 +4,7 @@ import { renderPage } from "../entry-server";
 import { GUIDES_ARTICLES } from "../data/guidesData";
 import { RELATED_GUIDES } from "../seo/relatedGuides";
 import { buildCaseTitles, titleSamples } from "../utils/caseTitle";
+import { composeDescription, outputText, samples } from "../utils/caseDescription";
 
 describe("Public HTML without browser APIs", () => {
   it("renders the actual landing page and omits the unverified review rating", async () => {
@@ -13,6 +14,8 @@ describe("Public HTML without browser APIs", () => {
     expect(html).toContain("Узнайте, где ваш кейс на Behance.");
     expect(html).toContain('href="/behance-tag-generator"');
     expect(html).toContain('href="/behance-title-generator"');
+    expect(html).toContain('href="/behance-description-generator"');
+    expect(html).toContain("Описание проекта на Behance");
     expect(html).toContain("Генератор названий для Behance");
     expect(html).toContain("По описанию проекта или вручную");
     expect(html).not.toContain("aggregateRating");
@@ -52,10 +55,34 @@ describe("Public HTML without browser APIs", () => {
     expect(html).not.toContain("Страница не найдена");
   });
 
-  it("exposes the title generator in both publishing guides before JavaScript loads", async () => {
+  it("renders a separate description tool with the task field, worked examples and related links", async () => {
+    const html = await renderPage("/behance-description-generator");
+    const headings = [...html.matchAll(/<h1\b[^>]*>([\s\S]*?)<\/h1>/g)];
+    expect(headings).toHaveLength(1);
+    expect(headings[0][1].replace(/<[^>]+>/g, "").trim()).toBe("Описание проекта на Behance");
+    expect(html.match(/<label\b[^>]*\sfor="cd-task"[^>]*>(.*?)<\/label>/s)?.[1]).toContain("Задача");
+    const task = html.match(/<textarea\b[^>]*\sid="cd-task"[^>]*>/)?.[0];
+    expect(task).toBeDefined();
+    expect(task).not.toMatch(/\sname=/);
+    const examples = html.match(/<section\b[^>]*id="cd-examples"[^>]*>([\s\S]*?)<\/section>/)?.[1] ?? "";
+    expect(examples).toMatch(/<h2\b[^>]*>Примеры описаний для Behance<\/h2>/);
+    const cards = [...examples.matchAll(/<article\b[^>]*>([\s\S]*?)<\/article>/g)];
+    expect(cards).toHaveLength(2);
+    for (const sample of samples.ru) {
+      const card = cards.find(([, content]) => content.includes(`<h3>${sample.title}</h3>`))?.[1];
+      const description = outputText({ ...composeDescription(sample, "ru"), compact: true });
+      expect(card).toContain(`<p>${description}</p>`);
+    }
+    expect(html).toContain('href="/guides/kak-oformit-kejs-chtoby-ego-zametili-klienty"');
+    expect(html).toContain('href="/behance-title-generator"');
+    expect(html).toContain('href="/behance-tag-generator"');
+  });
+
+  it("exposes both writing tools in the publishing guides before JavaScript loads", async () => {
     for (const slug of ["kak-oformit-kejs-chtoby-ego-zametili-klienty", "kak-vyvesti-kejs-v-top-poiska-behance"]) {
       const html = await renderPage(`/guides/${slug}`);
       expect(html).toMatch(/<a\b[^>]*\shref="\/behance-title-generator"[^>]*>[^<]+<\/a>/);
+      expect(html).toMatch(/<a\b[^>]*\shref="\/behance-description-generator"[^>]*>[^<]+<\/a>/);
     }
   });
 
