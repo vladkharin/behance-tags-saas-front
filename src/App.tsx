@@ -1,4 +1,7 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import { CaseWorkspace } from "./context/caseWorkspace";
+import type { TitleSelection } from "./utils/caseTitle";
+import { TitleGeneratorPage } from "./pages/TitleGeneratorPage";
 import { recordVisit } from "./services/acquisition";
 import React from "react";
 import { BrowserRouter, Routes, Route, Navigate, useNavigate, useSearchParams, useLocation } from "react-router-dom";
@@ -72,6 +75,7 @@ const RootRoute: React.FC = () => {
 };
 
 export const MainApp: React.FC = () => {
+  const [title, keepTitle] = useState<TitleSelection | null>(null);
   const navigate = useNavigate();
   const location = useLocation();
   useEffect(() => {
@@ -87,6 +91,7 @@ export const MainApp: React.FC = () => {
   return (
     <div className="min-h-screen bg-behance-grayBg dark:bg-behance-darkBg">
       <PageMetadata />
+      <CaseWorkspace.Provider value={{ title, keepTitle }}>
       <Routes>
         {/* Главный роут: Лендинг для гостей, Dashboard для авторизованных */}
         <Route path="/" element={<RootRoute />} />
@@ -116,6 +121,7 @@ export const MainApp: React.FC = () => {
         {/* Каталог примеров тегов по направлениям */}
         <Route path="/tags" element={<TagsCatalogPage />} />
         <Route path="/tags/:slug" element={<NicheTagDetailPage />} />
+        <Route path="/behance-title-generator" element={<TitleGeneratorPage />} />
         <Route path="/behance-tag-generator" element={<TagGeneratorPage />} />
 
         {/* Публичные страницы (доступны всем) */}
@@ -143,6 +149,7 @@ export const MainApp: React.FC = () => {
 
         <Route path="*" element={<NotFoundPage />} />
       </Routes>
+      </CaseWorkspace.Provider>
     </div>
   );
 };

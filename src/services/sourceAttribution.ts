@@ -1,17 +1,12 @@
-export type AcquisitionSource =
-  | "direct"
-  | "google"
-  | "yandex"
-  | "referral"
-  | "campaign"
-  | "dsgners"
-  | "dsgners-case-presentation"
-  | "dsgners-uiux-query-selection"
-  | "dsgners-coffee-tags"
-  | "behance"
-  | "dprofile";
+export const ACQUISITION_SOURCES = [
+  "direct", "google", "yandex", "referral", "campaign", "dsgners",
+  "dsgners-case-presentation", "dsgners-uiux-query-selection", "dsgners-coffee-tags", "behance", "dprofile",
+  "dsgners-lookbook", "dprofile-lookbook", "behance-lookbook", "cyrillicdesign-lookbook",
+] as const;
+export type AcquisitionSource = (typeof ACQUISITION_SOURCES)[number];
+export const CASE_TOOL_PATH = "/behance-title-generator";
 export const PUBLIC_ACQUISITION_PATH =
-  /^\/(?:tags(?:\/[a-z0-9-]+)?|guides(?:\/[a-z0-9-]+)?|behance-tag-generator|plans|help|demo|auth)?$/;
+  /^\/(?:tags(?:\/[a-z0-9-]+)?|guides(?:\/[a-z0-9-]+)?|behance-tag-generator|behance-title-generator|plans|help|demo|auth)?$/;
 
 export function publicAcquisitionPath(path: string): string | undefined {
   return path.length <= 200 && PUBLIC_ACQUISITION_PATH.test(path)
@@ -90,6 +85,13 @@ const DPROFILE_CASE = {
   utm_medium: "portfolio",
   utm_campaign: "beranked-uiux-20261211",
 };
+const LOOKBOOK = "beranked-lookbook-p04-202612";
+const LOOKBOOK_MARKERS = [
+  ["dsgners-lookbook", { utm_source: "dsgners", utm_medium: "article", utm_campaign: LOOKBOOK }],
+  ["dprofile-lookbook", { utm_source: "dprofile", utm_medium: "portfolio", utm_campaign: LOOKBOOK }],
+  ["behance-lookbook", { utm_source: "behance", utm_medium: "portfolio", utm_campaign: LOOKBOOK }],
+  ["cyrillicdesign-lookbook", { utm_source: "cyrillicdesign", utm_medium: "community", utm_campaign: LOOKBOOK }],
+] as const;
 
 export function classifyAcquisition(
   entryUrl: string,
@@ -106,6 +108,7 @@ export function classifyAcquisition(
       ["dsgners-coffee-tags", DSGNERS_COFFEE_TAGS],
       ["behance", BEHANCE_CASE],
       ["dprofile", DPROFILE_CASE],
+      ...LOOKBOOK_MARKERS,
     ] as const) {
       if (
         Object.entries(marker).every(

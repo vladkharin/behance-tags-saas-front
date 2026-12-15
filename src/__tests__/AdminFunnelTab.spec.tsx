@@ -26,6 +26,17 @@ beforeEach(() => {
   );
 });
 describe("Admin browser exclusions", () => {
+  it.each([
+    ["dsgners-lookbook", "Dsgners · лукбук"],
+    ["dprofile-lookbook", "Dprofile · лукбук"],
+    ["behance-lookbook", "Behance · лукбук"],
+    ["cyrillicdesign-lookbook", "дизайнерс.сайты · лукбук"],
+  ])("labels %s separately from earlier publications", async (source, label) => {
+    vi.mocked(api.get).mockResolvedValueOnce({ data: { ...oldFunnel, traffic: [{ source, sessions: 1 }] } });
+    render(<MemoryRouter><AdminFunnelTab /></MemoryRouter>);
+    expect(await screen.findByText(text => text.includes(label))).toBeInTheDocument();
+  });
+
   it.each([["dsgners-coffee-tags", "Dsgners: теги для упаковки кофе"], ["dsgners-case-presentation", "Dsgners: оформление SaaS-кейса"], ["dsgners-uiux-query-selection", "Dsgners: подбор UI/UX-фраз"], ["behance", "Behance: UI/UX-кейс BeRanked"], ["dprofile", "Dprofile: UI/UX-кейс BeRanked"]])("recognizes the %s case label in the separate legacy observation slice", async (source, label) => {
     vi.mocked(api.get).mockImplementation(path => path === "/admin/funnel"
       ? Promise.resolve({ data: { ...oldFunnel, traffic: [{ source, sessions: 2 }] } })
@@ -72,6 +83,35 @@ describe("Filtered traffic and tag generator", () => {
     vi.mocked(api.get).mockResolvedValueOnce({ data: { ...oldFunnel, ...fields } });
     render(<MemoryRouter><AdminFunnelTab /></MemoryRouter>);
   }
+
+  it("reports title generation, copy, save and tag handoffs separately for custom text and examples", async () => {
+    showFunnel({
+      caseTools: [
+        { path: "/future-tool", visitors: 99, modes: [] },
+        { path: "/behance-title-generator", visitors: 7, modes: [
+          { mode: "example", generated: 5, copied: 2, saved: 0, toTags: 1 },
+          { mode: "custom", generated: 6, copied: 4, saved: 3, toTags: 2 },
+        ] },
+      ],
+    });
+    const panel = await screen.findByRole("region", { name: "Подбор названия для Behance" });
+    expect(panel).toHaveTextContent("Уникальные браузеры за 30 дней — 7");
+    const table = within(panel).getByRole("table", { name: "Действия при подборе названия" });
+    const cells = (name: RegExp) => within(within(table).getByRole("row", { name }))
+      .getAllByRole("cell").map(el => el.textContent);
+    expect(cells(/Свой проект/)).toEqual(["6", "4", "3", "2"]);
+    expect(cells(/Готовый пример/)).toEqual(["5", "2", "0", "1"]);
+    expect(panel).toHaveTextContent("Введённый текст и названия в аналитику не передаются");
+    expect(panel).not.toHaveTextContent("future-tool");
+  });
+
+  it.each([{}, { caseTools: [] }, { caseTools: [{ path: "/future-tool", visitors: 2, modes: [] }] }])(
+    "keeps the existing funnel without an available title report", async fields => {
+      showFunnel(fields);
+      await screen.findByText(/Сквозная атрибуция пока недоступна/);
+      expect(screen.queryByRole("region", { name: "Подбор названия для Behance" })).not.toBeInTheDocument();
+    },
+  );
 
   it("keeps historical events and each excluded class separate from browser observations", async () => {
     showFunnel({

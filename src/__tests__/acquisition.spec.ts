@@ -53,6 +53,31 @@ afterEach(() => {
 });
 
 describe("Source classification without service-subdomain inflation", () => {
+  it.each([
+    ["dsgners", "article", "dsgners-lookbook"],
+    ["dprofile", "portfolio", "dprofile-lookbook"],
+    ["behance", "portfolio", "behance-lookbook"],
+    ["cyrillicdesign", "community", "cyrillicdesign-lookbook"],
+  ])("retains the exact P04 %s publication across tool visits without saving raw parameters", async (platform, medium, source) => {
+    const path = "/behance-tag-generator";
+    const campaign = "beranked-lookbook-p04-202612";
+    const query = `utm_source=${platform}&utm_medium=${medium}&utm_campaign=${campaign}`;
+    const url = `${base}${path}?`;
+    expect(classifyAcquisition(url + query, "")).toBe(source);
+    for (const invalid of [
+      query.replace(platform, platform.toUpperCase()), query.replace(medium, "other"),
+      query.replace(campaign, campaign + "-other"), query.replace("utm_campaign=" + campaign, ""),
+      query + "&utm_campaign=" + campaign, query + "&utm_medium=" + medium, query + "&utm_source=" + platform,
+    ]) expect(classifyAcquisition(url + invalid, "https://www.google.com/")).toBe("campaign");
+    const entry = await documentAt(path + "?" + query + "&private=secret", "https://www.google.com/");
+    const first = entry.acquisition();
+    expect(first).toMatchObject({ acquisitionSource: source, acquisitionLandingPath: path });
+    const tool = await documentAt("/behance-title-generator");
+    expect(tool.acquisition()).toEqual(first);
+    await tool.recordCaseToolAction(tool.CASE_TOOL_PATH, "generate", "custom");
+    expect(post).toHaveBeenCalledWith("/events/case-tool?mode=custom", expect.objectContaining({ source, landingPath: path }));
+    expect(localStorage.getItem("beranked:acquisition:v2")).not.toMatch(/utm_|secret|p04-202612/);
+  });
   it.each(postingMarkers)("keeps the exact $source publication distinct, with or without a referrer", ({ source, campaign, path }) => {
     expect(classifyAcquisition(`${base}${path}${postingQuery(campaign)}`, "")).toBe(source);
     expect(classifyAcquisition(`${base}${path}?utm_campaign=${campaign}&utm_medium=article&utm_source=dsgners`, "https://www.google.com/")).toBe(source);
@@ -688,6 +713,59 @@ describe("CTA observations without replacing acquisition", () => {
     const qa = await documentAt("/demo?beranked_qa=1");
     await qa.recordCtaClick("/demo", "demo_register");
     expect(post).toHaveBeenCalledWith("/events/cta", expect.objectContaining({ internal: true }));
+    expect(JSON.stringify(post.mock.calls)).not.toContain("private-token");
+  });
+});
+
+describe("Title generator observations", () => {
+  const path = "/behance-title-generator";
+
+  it("uses only the fixed public route, actions and modes without content or query parameters", async () => {
+    expect(publicAcquisitionPath(path)).toBe(path);
+    const tool = await documentAt(path + "?private=secret#note", "https://www.google.com/");
+    const first = tool.acquisition();
+    expect(first).toMatchObject({ acquisitionLandingPath: path, acquisitionSource: "google" });
+    const common = { visitorId: first.visitorId, path, source: "google", landingPath: path, internal: false };
+    await tool.recordVisit(path);
+    expect(post).toHaveBeenCalledWith("/events/visit", common);
+    post.mockClear();
+    for (const mode of ["custom", "example"] as const) {
+      for (const action of ["generate", "copy", "save", "to_tags"] as const) {
+        await Promise.all([tool.recordCaseToolAction(path, action, mode), tool.recordCaseToolAction(path, action, mode)]);
+        expect(post).toHaveBeenLastCalledWith("/events/case-tool?mode=" + mode, { ...common, action });
+      }
+    }
+    expect(post).toHaveBeenCalledTimes(8);
+    expect(JSON.stringify(post.mock.calls)).not.toMatch(/secret|note/);
+    expect(localStorage.getItem("beranked:acquisition:v2")).not.toMatch(/secret|note/);
+  });
+
+  it("refuses other paths and missing, free-form or tag-only modes and actions before storing an ID", async () => {
+    const tool = await documentAt(path);
+    for (const other of ["/", "/behance-tag-generator", path + "/", path + "?q=secret", path + "#private"]) {
+      await tool.recordCaseToolAction(other, "generate", "custom");
+    }
+    for (const value of [undefined, null, "", "generate&text=secret", "manual", "description", "csv", "edit", {}]) {
+      await tool.recordCaseToolAction(path, value as never, "custom");
+      await tool.recordCaseToolAction(path, "generate", value as never);
+    }
+    expect(post).not.toHaveBeenCalled();
+    expect(localStorage.getItem("beranked:acquisition:v2")).toBeNull();
+  });
+
+  it("skips hidden or signed-in visits and marks explicit QA as internal, with retry after a failed observation", async () => {
+    const tool = await documentAt(path);
+    vi.spyOn(document, "visibilityState", "get").mockReturnValueOnce("hidden");
+    await tool.recordCaseToolAction(path, "generate", "custom");
+    localStorage.setItem("token", "private-token");
+    await tool.recordCaseToolAction(path, "generate", "custom");
+    expect(post).not.toHaveBeenCalled();
+    const qa = await documentAt(path + "?beranked_qa=1");
+    post.mockRejectedValueOnce(new Error("network"));
+    await qa.recordCaseToolAction(path, "save", "example");
+    await qa.recordCaseToolAction(path, "save", "example");
+    expect(post).toHaveBeenCalledTimes(2);
+    expect(post).toHaveBeenLastCalledWith("/events/case-tool?mode=example", expect.objectContaining({ internal: true, path }));
     expect(JSON.stringify(post.mock.calls)).not.toContain("private-token");
   });
 });

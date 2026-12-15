@@ -1,4 +1,6 @@
 import { sourceLabel } from "./funnelSources";
+import { CASE_TOOL_PATH } from "../../services/sourceAttribution";
+import type { CaseToolMode } from "../../services/acquisition";
 
 const qualityLabels = [
   ["browser", "Учтено в отчётах"],
@@ -35,6 +37,66 @@ export interface TagGeneratorReport {
     clicked: number;
     opened: number;
   }>;
+}
+
+export interface CaseToolReport {
+  path: string;
+  visitors: number;
+  modes: Array<{
+    mode: CaseToolMode;
+    generated: number;
+    copied: number;
+    saved: number;
+    toTags: number;
+  }>;
+}
+
+const caseModeLabels = { custom: "Свой проект", example: "Готовый пример" } as const;
+
+export function CaseToolsPanel({ reports }: { reports: CaseToolReport[] }) {
+  const report = reports.find(item => item.path === CASE_TOOL_PATH);
+  if (!report) return null;
+  return (
+    <section
+      aria-label="Подбор названия для Behance"
+      className="min-w-0 space-y-3 rounded-2xl border border-zinc-300 p-4 dark:border-zinc-700"
+    >
+      <h2 className="text-xl font-bold">Подбор названия для Behance</h2>
+      <p className="text-sm">
+        Уникальные браузеры за 30 дней — <strong>{report.visitors.toLocaleString("ru-RU")}</strong>.
+        Внутренние проверки и распознанные боты исключены.
+      </p>
+      <div className="overflow-x-auto">
+        <table className="w-full text-right text-sm tabular-nums">
+          <caption className="sr-only">Действия при подборе названия</caption>
+          <thead>
+            <tr>
+              <th scope="col" className="p-2 text-left">Режим</th>
+              <th scope="col" className="p-2">Получили варианты</th>
+              <th scope="col" className="p-2">Скопировали</th>
+              <th scope="col" className="p-2">Сохранили</th>
+              <th scope="col" className="p-2">Перешли к тегам</th>
+            </tr>
+          </thead>
+          <tbody>
+            {report.modes.map(row => (
+              <tr key={row.mode} className="border-t border-zinc-200 dark:border-zinc-800">
+                <th scope="row" className="p-2 text-left font-medium">{caseModeLabels[row.mode]}</th>
+                <td className="p-2">{row.generated.toLocaleString("ru-RU")}</td>
+                <td className="p-2">{row.copied.toLocaleString("ru-RU")}</td>
+                <td className="p-2">{row.saved.toLocaleString("ru-RU")}</td>
+                <td className="p-2">{row.toTags.toLocaleString("ru-RU")}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="text-sm text-zinc-600 dark:text-zinc-400">
+        Каждый браузер учитывается один раз для каждого действия в каждом режиме.
+        Введённый текст и названия в аналитику не передаются.
+      </p>
+    </section>
+  );
 }
 
 function Counts<K extends string>({

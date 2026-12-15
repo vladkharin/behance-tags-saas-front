@@ -727,7 +727,8 @@
       "startFree": "Start Free",
       "guides": "📚 Guides",
       "tagsCatalog": "Tags Directory",
-      "tagGenerator": "Tag generator"
+      "tagGenerator": "Tag generator",
+      "titleGenerator": "Title generator"
     },
     "hero": {
       "safetyBadge": "No Adobe ID access required",
@@ -735,6 +736,8 @@
       "subtitle": "Choose tags for your next project. After you publish, see which tags bring up your work in Behance search.",
       "tagGeneratorLink": "Find tags for Behance",
       "tagGeneratorHint": "Describe your project or choose tags manually. Free, no signup required.",
+      "titleGeneratorLink": "Behance project title generator",
+      "titleGeneratorHint": "Compare title ideas, see why they work and edit your favorite.",
       "startFreeBtn": "Try for free",
       "viewDemoBtn": "Explore the demo",
       "trustNote": "All you need is a public project link",

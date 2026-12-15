@@ -46,6 +46,19 @@ function inspectPage(html, expected, route) {
       if (to.origin === window.location.origin && paths.has(to.pathname)) links.add(to.pathname);
     }
     linkGraph.set(route, links);
+    if (route === "/behance-title-generator") {
+      const examples = one("section#ct-examples");
+      assert.equal(examples.querySelectorAll("article").length, 3, "Missing title examples in HTML");
+      for (const card of examples.querySelectorAll("article")) {
+        assert.ok(card.querySelector("h3")?.textContent.trim(), "Missing project title");
+        assert.ok(card.querySelector(".tg-case-reason")?.textContent.trim(), "Missing title explanation");
+      }
+      for (const field of ["work", "brand", "subject", "detail"]) {
+        assert.ok(one('label[for="ct-' + field + '"]').textContent.trim(), "Missing project label");
+        assert.ok(!one("#ct-" + field).hasAttribute("name"), "Never submit the brief in a URL");
+      }
+      assert.ok(links.has("/behance-tag-generator"), "Missing link to tag picker");
+    }
     if (route === "/behance-tag-generator") {
       const examples = one("section#tg-case-examples");
       assert.ok(examples.querySelector("h2")?.textContent.trim(), "Examples need a heading");

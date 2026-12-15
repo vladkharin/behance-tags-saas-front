@@ -50,6 +50,7 @@ const signals = {
   site: /сайт(?:а|у|ом|е|ы|ов)?|веб ?дизайн[а-я]*|web ?(?:design|sites?)|веб ?сайт[а-я]*/,
   responsive: /мобильн[а-я]* адаптаци[а-я]*|адаптивн[а-я]* (?:верстк[а-я]*|дизайн[а-я]*)|адаптив[а-я]*|responsive(?: (?:web )?design)?/,
   product: /карточ[а-я]* товар[а-я]*|страниц[а-я]* товар[а-я]*|product (?:detail )?(?:page|card)s?/,
+  pickup: /заказ[а-я]* (?:кофе |еды |напитков )?(?:с собой|навынос)|самовывоз[а-я]*|click and collect|(?:pickup|takeaway|takeout) orders?|order (?:ahead|for pickup)/,
   checkout: /оформлени[а-я]* заказ[а-я]*|checkout/,
   identity: /айдентик[а-я]*|фирменн[а-я]* стил[а-я]*|визуальн[а-я]* идентичност[а-я]*|(?:brand|visual|corporate) identity|identity/,
   branding: /(?:ре)?брендинг[а-я]*|(?:re)?branding/,
@@ -239,6 +240,7 @@ export function describeProject(text: string): ProjectDescription {
     add("real estate website", s.estate, 8);
     add("education website", s.education, 8);
     add("restaurant website", s.restaurant, 8);
+    add("cafe website", s.cafe, 9);
     add("portfolio website", s.portfolio, 9);
     add("saas website", s.saas, 9);
     add("web animation", s.animation);
@@ -247,6 +249,7 @@ export function describeProject(text: string): ProjectDescription {
   add("responsive website", s.responsive);
   add("product page", s.product, 7);
   add("checkout design", s.checkout, 7);
+  if ((site || app) && (s.cafe || s.restaurant)) add("online ordering", s.pickup, 8);
 
   add("streetwear", s.streetwear, 9);
   add("fashion brand", s.apparelBrand, 8);

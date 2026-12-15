@@ -63,6 +63,11 @@ describe("Landing project link handoff", () => {
     expect(link).toHaveAttribute("href", "/behance-tag-generator");
     expect(link).toHaveTextContent(language === "en" ? /Describe your project.*manually/ : /По описанию проекта или вручную/);
     expect(link.closest("form")).toBeNull();
+    const titles = screen.getByRole("link", { name: language === "en" ? /Behance project title generator/ : /Генератор названий для Behance/ });
+    expect(titles).toHaveAttribute("href", "/behance-title-generator");
+    expect(titles.closest("form")).toBeNull();
+    expect(titles.parentElement).toBe(link.parentElement);
+    fireEvent.click(titles);
     fireEvent.click(link);
     expect(onNavigateAuth).not.toHaveBeenCalled();
     expect(recordCtaClick).not.toHaveBeenCalled();
@@ -73,11 +78,14 @@ describe("Landing project link handoff", () => {
     await i18n.changeLanguage(language);
     const { onNavigateAuth } = view();
     const name = language === "en" ? "Tag generator" : "Подбор тегов";
+    const titleName = language === "en" ? "Title generator" : "Название кейса";
     const header = within(screen.getByRole("banner"));
+    expect(header.getByRole("link", { name: titleName })).toHaveAttribute("href", "/behance-title-generator");
     expect(header.getByRole("link", { name })).toHaveAttribute("href", "/behance-tag-generator");
     fireEvent.click(header.getByRole("button", { name: language === "en" ? "Menu" : "Меню" }));
     const mobile = header.getByRole("navigation", { name: language === "en" ? "Navigation" : "Навигация" });
     const link = within(mobile).getByRole("link", { name });
+    expect(within(mobile).getByRole("link", { name: titleName })).toHaveAttribute("href", "/behance-title-generator");
     expect(link).toHaveAttribute("href", "/behance-tag-generator");
     fireEvent.click(link);
     expect(mobile).not.toBeInTheDocument();

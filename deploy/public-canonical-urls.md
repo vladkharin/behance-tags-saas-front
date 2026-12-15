@@ -3,9 +3,10 @@
 `src/seo/metadata.ts` generates `deploy/nginx-public-canonical.conf` from
 `getSitemapEntries()` during the build. `npm run check:seo` requires an exact
 byte match, the complete alias set, fixed-origin redirects, and the home/file/
-method guards. The 21 public pages include `/behance-tag-generator` and have
-61 aliases in total. The homepage has `/index.html`. Each other page has
-`.html`, trailing `/` and `/index.html` aliases. The list excludes auth, demo,
+method guards. The 22 public pages include `/behance-tag-generator` and
+`/behance-title-generator` and have 64 aliases in total. The homepage has
+`/index.html`. Each other page has `.html`, trailing `/` and `/index.html`
+aliases. The list excludes auth, demo,
 admin, assets, downloads, error pages and unknown paths.
 
 The snippet redirects GET/HEAD only. A missing canonical HTML file remains 404,
@@ -47,7 +48,7 @@ the deployment wrapper. Future changes to the route list need this separate
 reviewed installation; a normal article release preserves installed snippets.
 
 Run `nginx -t` against the actual installed production Nginx before a graceful
-reload. Check all 61 alias responses and query-preserving Locations, all 21 clean
+reload. Check all 64 alias responses and query-preserving Locations, all 22 clean
 pages, the homepage without a redirect loop, all 10 legacy aliases, an unknown
 404, 404 when the canonical file is missing, non-GET behaviour, gzip/Vary, auth/demo/admin, assets and
 downloads. Compare protected application/container/resource/proxy state and

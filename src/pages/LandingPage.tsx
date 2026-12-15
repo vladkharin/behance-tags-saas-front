@@ -151,6 +151,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             <a href="#pricing" className="hover:text-behance-blue transition-colors">
               {t("landing.nav.pricing")}
             </a>
+            <Link to="/behance-title-generator" className="text-behance-blue hover:underline underline-offset-4">
+              {t("landing.nav.titleGenerator")}
+            </Link>
             <Link to="/behance-tag-generator" className="text-behance-blue hover:underline underline-offset-4">
               {t("landing.nav.tagGenerator")}
             </Link>
@@ -210,6 +213,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         {menuOpen && <nav id="br-mobile-nav" className="br-mobile-nav" aria-label={i18n.language === 'ru' ? 'Навигация' : 'Navigation'} onClick={() => setMenuOpen(false)}>
           <a href="#features">{t("landing.nav.features")}</a>
           <a href="#how-it-works">{t("landing.nav.howItWorks")}</a>
+          <Link to="/behance-title-generator">{t("landing.nav.titleGenerator")}</Link>
           <Link to="/behance-tag-generator">{t("landing.nav.tagGenerator")}</Link>
           <Link to="/tags">{t("landing.nav.tagsCatalog")}</Link>
           <Link to="/guides">{t("landing.nav.guides")}</Link>
@@ -301,21 +305,25 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             <span>{t("landing.hero.trustNote")}</span>
           </div>
 
-          <Link
-            to="/behance-tag-generator"
-            className="group inline-flex w-full max-w-xl items-center gap-3 rounded-2xl border border-blue-200 bg-blue-50 px-4 py-3 text-left text-blue-800 transition-colors hover:bg-blue-100 dark:border-blue-400/25 dark:bg-blue-500/10 dark:text-blue-200 dark:hover:bg-blue-500/20"
-          >
-            <span aria-hidden="true" className="text-xl font-black">#</span>
-            <span className="flex-1">
-              <span className="block text-sm font-bold">
-                {t("landing.hero.tagGeneratorLink")}
-              </span>
-              <span className="block text-xs text-zinc-600 dark:text-zinc-300">
-                {t("landing.hero.tagGeneratorHint")}
-              </span>
-            </span>
-            <span aria-hidden="true" className="text-lg motion-safe:transition-transform motion-safe:group-hover:translate-x-1">→</span>
-          </Link>
+          <div className="mx-auto grid w-full max-w-2xl gap-3 sm:grid-cols-2">
+            {[
+              { to: "/behance-title-generator", symbol: "Tt", label: t("landing.hero.titleGeneratorLink"), hint: t("landing.hero.titleGeneratorHint") },
+              { to: "/behance-tag-generator", symbol: "#", label: t("landing.hero.tagGeneratorLink"), hint: t("landing.hero.tagGeneratorHint") },
+            ].map(({ to, symbol, label, hint }) => (
+              <Link
+                key={to}
+                to={to}
+                className="group flex items-start gap-2 rounded-2xl border border-blue-200 bg-blue-50 p-3 text-left text-blue-800 transition-colors hover:bg-blue-100 dark:border-blue-400/25 dark:bg-blue-500/10 dark:text-blue-200 dark:hover:bg-blue-500/20"
+              >
+                <span aria-hidden="true" className="w-5 shrink-0 text-center text-base font-black leading-5">{symbol}</span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-bold">{label}</span>
+                  <span className="mt-1 block text-xs text-zinc-600 dark:text-zinc-300">{hint}</span>
+                </span>
+                <span aria-hidden="true" className="text-lg leading-5 motion-safe:transition-transform motion-safe:group-hover:translate-x-1">→</span>
+              </Link>
+            ))}
+          </div>
 
           {/* INTERACTIVE MOCK PREVIEW CARD */}
           <div className="br-preview pt-8 max-w-4xl mx-auto">

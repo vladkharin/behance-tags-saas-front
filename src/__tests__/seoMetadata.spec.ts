@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { GUIDES_ARTICLES } from "../data/guidesData";
+import { getLocalizedArticle, GUIDES_ARTICLES } from "../data/guidesData";
 import { NICHE_TAGS_DATA } from "../data/nicheTagsData";
+import { buildCaseTitles } from "../utils/caseTitle";
 import { getPageMetadata, getSitemapEntries, renderMetadata, renderSitemap, SITE_URL } from "../seo/metadata";
 
 describe("Search metadata", () => {
@@ -40,6 +41,42 @@ describe("Search metadata", () => {
     expect(getPageMetadata(path + "?niche=packaging-label&utm_source=article")).toEqual(ru);
     expect(getPageMetadata(path + "?mode=manual")).toEqual(ru);
     expect(getPageMetadata(`${path}/other`).robots).toBe("noindex, follow");
+  });
+
+  it("indexes the title generator separately and links to it from the two publishing guides", () => {
+    const path = "/behance-title-generator";
+    const ru = getPageMetadata(path);
+    const en = getPageMetadata(path, "en-US");
+    expect(ru.title).toBe("Генератор названий для Behance — BeRanked");
+    expect(en.title).toBe("Behance project title generator — BeRanked");
+    expect(ru.description).toMatch(/тип работы.*пояснениями.*подбору тегов/);
+    expect(en.description).toMatch(/type of work.*explanations.*tags/);
+    for (const page of [ru, en]) {
+      expect(page).toMatchObject({ canonical: SITE_URL + path, robots: "index, follow", type: "website" });
+      expect(renderMetadata(page)).toContain(`<meta property="og:url" content="${SITE_URL}${path}"`);
+    }
+    expect(getPageMetadata(path + "/?utm_source=test#result")).toEqual(ru);
+    expect(getPageMetadata(path + "/unknown").robots).toBe("noindex, follow");
+    expect(getSitemapEntries().filter(entry => entry.path === path)).toEqual([{ path, lastmod: "2026-12-15" }]);
+    for (const slug of ["kak-oformit-kejs-chtoby-ego-zametili-klienty", "kak-vyvesti-kejs-v-top-poiska-behance"]) {
+      const guide = GUIDES_ARTICLES.find(article => article.slug === slug)!;
+      for (const lang of ["ru", "en"]) {
+        expect(getLocalizedArticle(guide, lang).contentHtml).toContain(`href="${path}"`);
+      }
+    }
+  });
+
+  it("keeps the bilingual café example consistent with the title tool", () => {
+    const guide = GUIDES_ARTICLES.find(article => article.slug === "kak-oformit-kejs-chtoby-ego-zametili-klienty")!;
+    for (const brief of [
+      { brand: "Alba", work: "Дизайн сайта", subject: "Кофейня", detail: "заказ навынос", language: "ru" },
+      { brand: "Alba", work: "Website Design", subject: "Coffee Shop", detail: "Takeaway Orders", language: "en" },
+    ] as const) {
+      const { contentHtml } = getLocalizedArticle(guide, brief.language);
+      const variants = buildCaseTitles(brief).filter(({ angle }) => angle === "brand" || angle === "work");
+      expect(variants).toHaveLength(2);
+      for (const { text } of variants) expect(contentHtml).toContain(text);
+    }
   });
 
   it("uses actual guide and niche content in both languages", () => {

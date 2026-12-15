@@ -58,6 +58,18 @@ describe("local description matching", () => {
     expect(words("Album cover and poster design")).toEqual(["album cover design", "poster design"]);
   });
 
+  it("recognises websites and takeout from transferred titles without treating every café as a website", () => {
+    for (const text of [
+      "RISU — заказ кофе навынос на сайте кофейни",
+      "RISU — Coffee Shop Website Design. Order for pickup",
+    ]) {
+      expect(words(text)).toEqual(expect.arrayContaining(["cafe website", "online ordering", "web design"]));
+    }
+    expect(words("Логотип и упаковка кофейни")).not.toContain("cafe website");
+    expect(words("Café website")).not.toContain("online ordering");
+    expect(words("Дизайн сайта кофейни без самовывоза")).not.toContain("online ordering");
+  });
+
   it("uses only present details instead of the default preset", () => {
     const result = describeProject("📱 МОБИЛЬНОЕ  приложение для фитнеса, Android, тёмная тема");
     expect(result.tags).toContainEqual({ tag: "mobile app design", evidence: "МОБИЛЬНОЕ  приложение" });

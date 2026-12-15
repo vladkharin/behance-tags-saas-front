@@ -1,5 +1,7 @@
 import api from "../api/axios";
 import {
+  ACQUISITION_SOURCES,
+  CASE_TOOL_PATH,
   classifyAcquisition,
   publicAcquisitionPath,
   type AcquisitionSource,
@@ -24,10 +26,7 @@ let memoryTouchOnly = false;
 let ignoreSharedTouch = false;
 let qaApplied = false;
 const sent = new Set<string>();
-const sources = [
-  "direct", "google", "yandex", "referral", "campaign", "dsgners",
-  "dsgners-case-presentation", "dsgners-uiux-query-selection", "dsgners-coffee-tags", "behance", "dprofile",
-];
+const sources = new Set<string>(ACQUISITION_SOURCES);
 export const CTA_IDS = [
   "landing_register",
   "landing_demo",
@@ -53,6 +52,11 @@ const TAG_GENERATOR_ACTIONS = ["edit", "copy", "csv"] as const;
 const GENERATOR_MODES = ["manual", "description", "example"] as const;
 export type GeneratorMode = (typeof GENERATOR_MODES)[number];
 export type TagGeneratorAction = (typeof TAG_GENERATOR_ACTIONS)[number];
+export { CASE_TOOL_PATH };
+const CASE_TOOL_ACTIONS = ["generate", "copy", "save", "to_tags"] as const;
+const CASE_TOOL_MODES = ["custom", "example"] as const;
+export type CaseToolAction = (typeof CASE_TOOL_ACTIONS)[number];
+export type CaseToolMode = (typeof CASE_TOOL_MODES)[number];
 
 function validCtaPath(path: string, cta: CtaId): boolean {
   if (!publicAcquisitionPath(path) || !CTA_IDS.includes(cta)) return false;
@@ -76,7 +80,7 @@ function validTouch(value: unknown): value is FirstTouch {
       item.visitorId,
     ) &&
     typeof item.source === "string" &&
-    sources.includes(item.source) &&
+    sources.has(item.source) &&
     typeof item.landingPath === "string" &&
     !!publicAcquisitionPath(item.landingPath) &&
     typeof item.createdAt === "number" &&
@@ -239,7 +243,7 @@ export async function recordCtaClick(path: string, cta: CtaId): Promise<void> {
 /** Fixed utility observations; the entered tags never cross this boundary. */
 export async function recordTagHelperAction(path: string, action: TagHelperAction): Promise<void> {
   if (path !== TAG_HELPER_PATH || !TAG_HELPER_ACTIONS.includes(action)) return;
-  return recordTagAction("tag-helper", path, action);
+  return recordToolAction("tag-helper", path, action);
 }
 
 export async function recordTagGeneratorAction(
@@ -247,14 +251,21 @@ export async function recordTagGeneratorAction(
 ): Promise<void> {
   if (mode !== undefined && !GENERATOR_MODES.includes(mode)) return;
   if (path !== TAG_GENERATOR_PATH || !TAG_GENERATOR_ACTIONS.includes(action)) return;
-  return recordTagAction("tag-generator", path, action, mode);
+  return recordToolAction("tag-generator", path, action, mode);
 }
 
-async function recordTagAction(
-  tool: "tag-helper" | "tag-generator",
+export async function recordCaseToolAction(
+  path: string, action: CaseToolAction, mode: CaseToolMode,
+): Promise<void> {
+  if (path !== CASE_TOOL_PATH || !CASE_TOOL_ACTIONS.includes(action) || !CASE_TOOL_MODES.includes(mode)) return;
+  return recordToolAction("case-tool", path, action, mode);
+}
+
+async function recordToolAction(
+  tool: "tag-helper" | "tag-generator" | "case-tool",
   path: string,
-  action: TagHelperAction | TagGeneratorAction,
-  mode?: GeneratorMode,
+  action: TagHelperAction | TagGeneratorAction | CaseToolAction,
+  mode?: GeneratorMode | CaseToolMode,
 ): Promise<void> {
   try {
     const internal = analyticsInternal();

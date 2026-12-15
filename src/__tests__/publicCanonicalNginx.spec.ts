@@ -2,15 +2,17 @@ import { describe, expect, it } from "vitest";
 import { getSitemapEntries, renderPublicCanonicalNginx, SITE_URL } from "../seo/metadata";
 
 describe("Build-time public canonical Nginx snippet", () => {
-  it("redirects only the 61 aliases of the 21 published pages", () => {
+  it("redirects only the 64 aliases of the 22 published pages", () => {
     const entries = getSitemapEntries();
     const generated = renderPublicCanonicalNginx();
     const aliases = [...generated.matchAll(/^location = (\S+) \{/gm)].map(match => match[1]);
-    expect(entries).toHaveLength(21);
-    expect(aliases).toHaveLength(61);
-    expect(aliases.filter(alias => alias.startsWith("/behance-tag-generator"))).toEqual([
-      "/behance-tag-generator.html", "/behance-tag-generator/", "/behance-tag-generator/index.html",
-    ]);
+    expect(entries).toHaveLength(22);
+    expect(aliases).toHaveLength(64);
+    for (const path of ["/behance-tag-generator", "/behance-title-generator"]) {
+      expect(aliases.filter(alias => alias.startsWith(path))).toEqual([
+        `${path}.html`, `${path}/`, `${path}/index.html`,
+      ]);
+    }
     expect(new Set(aliases).size).toBe(aliases.length);
     for (const { path } of entries) {
       const expected = path === "/" ? ["/index.html"] : [`${path}.html`, `${path}/`, `${path}/index.html`];
@@ -47,6 +49,7 @@ describe("Build-time public canonical Nginx snippet", () => {
   it.each([
     "/auth", "/demo", "/admin", "/404", "/assets/main.js", "/.well-known/test", "/unknown",
     "/behance-tag-generator/other", "/behance-tag-generator?tag=private", "/behance-tag-generator-extra",
+    "/behance-title-generator/other", "/behance-title-generator?title=private", "/behance-title-generator-extra",
     "/tags/x.html", "/tags//x", "/tags/../auth", "/guides/a?x=1", "/guides/a#x", "/guides/a\n",
     "/guides/a;return", "/guides/a}", "/guides/теги", "https://example.test/guides/a",
   ])("rejects malformed or non-public build paths: %j", path => {

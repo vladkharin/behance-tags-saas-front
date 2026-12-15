@@ -3,6 +3,8 @@ import { sourceLabel } from "./funnelSources";
 import {
   TrafficQualityPanel,
   TagGeneratorPanel,
+  CaseToolsPanel,
+  type CaseToolReport,
   type TrafficQuality,
   type TagGeneratorReport,
 } from "./TrafficPanels";
@@ -24,6 +26,7 @@ interface Funnel {
   interactions?: InteractionReport;
   trafficQuality?: TrafficQuality;
   tagGenerator?: TagGeneratorReport;
+  caseTools?: CaseToolReport[];
 }
 interface Operations {
   status: string;
@@ -180,6 +183,7 @@ export function AdminFunnelTab() {
       {funnel?.tagGenerator && (
         <TagGeneratorPanel report={funnel.tagGenerator} />
       )}
+      {funnel?.caseTools && <CaseToolsPanel reports={funnel.caseTools} />}
       {funnel && <AcquisitionFunnel report={funnel.acquisition} />}
       {funnel && <CtaInteractions report={funnel.interactions} />}
       <details className="space-y-4">
