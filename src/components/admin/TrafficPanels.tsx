@@ -1,5 +1,5 @@
 import { sourceLabel } from "./funnelSources";
-import { CASE_TOOL_PATH, COVER_TOOL_PATH, DESCRIPTION_TOOL_PATH } from "../../services/sourceAttribution";
+import { AUDIT_TOOL_PATH, CASE_TOOL_PATH, COVER_TOOL_PATH, DESCRIPTION_TOOL_PATH } from "../../services/sourceAttribution";
 import type { CaseToolMode } from "../../services/acquisition";
 
 const qualityLabels = [
@@ -84,6 +84,15 @@ const casePanels = [
     columns: [
       ["checked", "Получили результат проверки"], ["rechecked", "Проверили повторно"],
       ["copied", "Скопировали отчёт"], ["downloadStarted", "Запустили выгрузку PNG"],
+    ],
+  },
+  {
+    path: AUDIT_TOOL_PATH, heading: "Аудит кейса на Behance",
+    caption: "Действия при аудите кейса",
+    note: "Содержимое полей, изображения и текст отчёта в аналитику не передаются. Браузер не подтверждает сохранение файла.",
+    columns: [
+      ["checked", "Получили результат аудита"], ["rechecked", "Проверили повторно"],
+      ["copied", "Скопировали отчёт"], ["downloadStarted", "Запустили выгрузку отчёта"],
     ],
   },
 ] as const;

@@ -56,7 +56,7 @@ afterEach(async () => {
 });
 
 describe("Landing project link handoff", () => {
-  it.each(["ru", "en"])("groups all four public tools outside the project form (%s)", async language => {
+  it.each(["ru", "en"])("groups the public tools outside the project form (%s)", async language => {
     await i18n.changeLanguage(language);
     const { onNavigateAuth } = view();
     const link = screen.getByRole("link", { name: language === "en" ? /Find tags for Behance/ : /Подобрать теги для Behance/ });
@@ -77,12 +77,18 @@ describe("Landing project link handoff", () => {
     expect(covers.closest("form")).toBeNull();
     expect(covers.parentElement).toBe(link.parentElement);
     expect(covers).toHaveTextContent("202 × 158");
+    const audit = screen.getByRole("link", { name: language === "en" ? /Behance project audit/ : /Аудит кейса Behance/ });
+    expect(audit).toHaveAttribute("href", "/behance-project-audit");
+    expect(audit.closest("form")).toBeNull();
+    expect(audit.parentElement).toBe(link.parentElement);
+    expect(audit).toHaveTextContent(language === "en" ? /required fields.*duplicate tags/ : /обязательные поля.*повторы в тегах/);
     const tools = screen.getByRole("navigation", { name: language === "en" ? "Tools for publishing on Behance" : "Инструменты для публикации на Behance" });
-    expect(within(tools).getAllByRole("link")).toEqual([titles, descriptions, covers, link]);
+    expect(within(tools).getAllByRole("link")).toEqual([titles, descriptions, covers, link, audit]);
     fireEvent.click(titles);
     fireEvent.click(descriptions);
     fireEvent.click(link);
     fireEvent.click(covers);
+    fireEvent.click(audit);
     expect(onNavigateAuth).not.toHaveBeenCalled();
     expect(recordCtaClick).not.toHaveBeenCalled();
     expect(savePendingProject).not.toHaveBeenCalled();

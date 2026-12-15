@@ -1,3 +1,5 @@
+import { outputText } from "../utils/caseDescription";
+import { useAuditTransfer } from "../context/useAuditTransfer";
 import { memo, useEffect, useRef, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useSearchParams } from "react-router-dom";
@@ -75,6 +77,7 @@ const TagExamples = memo(function TagExamples({ lang }: { lang: "ru" | "en" }) {
 type Result = ReturnType<typeof describeProject> & { description: string; selected: string[]; mode: "description" | "example" };
 
 export function TagGeneratorPage() {
+  const toAudit=useAuditTransfer();
   const { i18n } = useTranslation();
   const en = i18n.language.startsWith("en");
   const lang = en ? "en" : "ru";
@@ -412,6 +415,14 @@ export function TagGeneratorPage() {
                   if (requested) observe("csv");
                 }}><Icon name="download" />CSV</button>
             </div>
+            {tags.length>0 && <button className="tg-link pa-transfer" type="button" disabled={!!stale} onClick={()=>{
+              const source=!manualMode && incoming?.text===result?.description ? incoming : null;
+              const selected=source && "draft" in source ? {...(source.draft.facts.title ? {title:source.draft.facts.title}:{}),description:outputText(source.draft)}
+                : source ? {title:source.text} : {};
+              toAudit({tags:list,...selected,example:manualMode ? !changedSelection : !!source?.example || result?.mode==="example"});
+            }}>{!manualMode && incoming && incoming.text===result?.description
+              ? en?"Send tags and project text to audit":"В аудит с тегами и текстом проекта"
+              : en?"Send tags to audit":"Перенести теги в аудит"}<Icon name="arrow"/></button>}
             {tags.length > 0 && <details className="tg-why" key={manualMode ? id : "generated"}>
                 <summary>{en ? "Why these tags?" : "Почему эти теги?"}<Icon name="down"/></summary>
                 <p>{manualMode ? en ? "These examples follow your choices." : "Эти примеры зависят от выбранных параметров."

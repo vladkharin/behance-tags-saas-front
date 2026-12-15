@@ -1,3 +1,4 @@
+import { useAuditTransfer } from "../context/useAuditTransfer";
 import { useEffect, useRef, useState, type PointerEvent, type DragEvent } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -11,18 +12,7 @@ import { copyText } from "../utils/clipboard";
 import "../styles/title-generator.css";
 import "../styles/cover-checker.css";
 
-const errorText = {
-  type:["Выберите изображение в формате JPG, PNG или WebP.", "Choose a JPG, PNG or WebP image."],
-  size:["Файл пуст или больше 20 МиБ. Сохраните уменьшенную копию.", "Empty file or over 20 MiB. Export a smaller copy."],
-  dimensions:["Сохраните копию до 40 Мп и не более 16 000 пикселей по каждой стороне.", "Use an image up to 40 MP and 16,000 px on either side."],
-  animated:["Сохраните статичный кадр. Анимация не поддерживается.", "Export a still frame. Animations are not supported."],
-  decode:["Не удалось прочитать файл. Экспортируйте его заново в JPG или PNG.", "Could not read the file. Export a new JPG or PNG."],
-  browser:["Браузер не поддерживает обработку изображения. Откройте страницу в современном браузере.", "Image processing is unavailable. Try a current browser."],
-  download:["Не удалось скачать PNG. Попробуйте ещё раз.", "Could not download the PNG. Please retry."],
-  multiple:["Выберите один файл за раз. Загрузите следующий для сравнения.", "Choose one image at a time. Load another one to compare."],
-};
-type ErrorKey = keyof typeof errorText;
-const isKnown = (key:string):key is ErrorKey=>Object.hasOwn(errorText,key);
+import { errorText, isKnown, type ErrorKey } from "../utils/coverErrors";
 type Note = "copied"|"downloaded"|"manual"|"checked";
 const notes = {
   copied:["Отчёт скопирован.", "Report copied."],
@@ -64,6 +54,7 @@ function Compare({before,after,en}:{before:Snapshot;after:Snapshot;en:boolean}) 
 }
 
 export function CoverCheckerPage() {
+  const toAudit=useAuditTransfer();
   const {i18n}=useTranslation();
   const en=i18n.language.startsWith("en"), l=en?1:0;
   const [snapshot,setSnapshot]=useState<Snapshot|null>(null);
@@ -293,6 +284,10 @@ export function CoverCheckerPage() {
                   <Icon name="copy"/>{en?"Copy report":"Скопировать отчёт"}</button>
               </div>
               <p className="cc-note">{en?"Export at 808 × 632 px. Original file and metadata are not included.":"PNG размером 808 × 632 пикселя. Исходный файл остаётся без изменений."}</p>
+              <button type="button" disabled={busy || saving} className="ct-transfer" onClick={()=>toAudit({cover:snapshot,example:snapshot.example})}>
+                {en?"Send thumbnail and check to audit":"Передать миниатюру и проверку в аудит"}<Icon name="arrow"/>
+              </button>
+              <p className="cc-note">{en?"Download the PNG first. The original closes on leaving.":"Сначала скачайте PNG. При переходе исходник закроется."}</p>
               {note && <p className="ct-status" role="status">{notes[note][l]}</p>}
               {note==="manual" && <textarea ref={manual} aria-label={en?"Report":"Отчёт"} readOnly className="cc-manual ym-disable-keys" rows={6} value={text}/>}
             </> : <>

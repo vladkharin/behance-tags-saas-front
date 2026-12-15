@@ -1,3 +1,4 @@
+import { ProjectAuditPage } from "./pages/ProjectAuditPage";
 import { useEffect } from "react";
 import { CaseWorkspace, useCaseWorkspace } from "./context/caseWorkspace";
 import { CoverCheckerPage } from "./pages/CoverCheckerPage";
@@ -122,6 +123,7 @@ export const MainApp: React.FC = () => {
         {/* Каталог примеров тегов по направлениям */}
         <Route path="/tags" element={<TagsCatalogPage />} />
         <Route path="/tags/:slug" element={<NicheTagDetailPage />} />
+        <Route path="/behance-project-audit" element={<ProjectAuditPage />} />
         <Route path="/behance-cover-checker" element={<CoverCheckerPage />} />
         <Route path="/behance-description-generator" element={<DescriptionGeneratorPage />} />
         <Route path="/behance-title-generator" element={<TitleGeneratorPage />} />

@@ -89,6 +89,23 @@ describe("Search metadata", () => {
     }
   });
 
+  it("gives the pre-publication audit its own clean URL and describes only the submitted fields", () => {
+    const path = "/behance-project-audit";
+    const ru = getPageMetadata(path);
+    const en = getPageMetadata(path, "en-US");
+    expect(ru.title).toContain("Аудит кейса Behance перед публикацией");
+    expect(en.title).toContain("Behance project audit before publishing");
+    expect(ru.description).toMatch(/название.*направление.*размер обложки.*повторы в тегах/);
+    expect(en.description).toMatch(/title.*creative field.*cover size.*duplicate tags/);
+    for (const page of [ru, en]) {
+      expect(page).toMatchObject({ canonical: SITE_URL + path, robots: "index, follow", type: "website" });
+      expect(renderMetadata(page)).toContain(`<meta property="og:url" content="${SITE_URL}${path}"`);
+    }
+    expect(getPageMetadata(path + "/?utm_source=test#tg-editor")).toEqual(ru);
+    expect(getPageMetadata(path + "/unknown").robots).toBe("noindex, follow");
+    expect(getSitemapEntries().filter(entry => entry.path === path)).toEqual([{ path, lastmod: "2026-12-16" }]);
+  });
+
   it("indexes the title generator separately", () => {
     const path = "/behance-title-generator";
     const ru = getPageMetadata(path);
@@ -106,7 +123,7 @@ describe("Search metadata", () => {
     expect(getSitemapEntries().filter(entry => entry.path === path)).toEqual([{ path, lastmod: "2026-12-15" }]);
   });
 
-  it.each(["/behance-title-generator", "/behance-description-generator", "/behance-cover-checker"])("links to %s in both languages of the publishing guides", path => {
+  it.each(["/behance-title-generator", "/behance-description-generator", "/behance-cover-checker", "/behance-project-audit"])("links to %s in both languages of the publishing guides", path => {
     for (const slug of ["kak-oformit-kejs-chtoby-ego-zametili-klienty", "kak-vyvesti-kejs-v-top-poiska-behance"]) {
       const guide = GUIDES_ARTICLES.find(article => article.slug === slug)!;
       for (const lang of ["ru", "en"]) {

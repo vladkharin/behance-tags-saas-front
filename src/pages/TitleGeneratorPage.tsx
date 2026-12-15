@@ -1,3 +1,4 @@
+import { useAuditTransfer } from "../context/useAuditTransfer";
 import { useContext, useRef, useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -42,6 +43,7 @@ function selectionFor(brief: TitleBrief, text?: string, index?: number): Selecti
 }
 
 export function TitleGeneratorPage() {
+  const toAudit=useAuditTransfer();
   const { i18n } = useTranslation();
   const en = i18n.language.startsWith("en");
   const lang = en ? "en" : "ru";
@@ -260,6 +262,10 @@ export function TitleGeneratorPage() {
               <button type="button" disabled={!!stale} onClick={save}>{stored
                 ? en ? "Replace draft" : "Обновить черновик" : en ? "Save in tab" : "Сохранить во вкладке"}</button>
             </div>
+            <button type="button" className="ct-transfer" disabled={!!stale} onClick={() => {
+              const item=selected();
+              if(item){workspace.keepTitle(item);toAudit({title:item.text,example:item.example});}
+            }}>{en?"Send title to audit":"Перенести название в аудит"} <Icon name="arrow"/></button>
             <button type="button" className="ct-transfer" disabled={!!stale} onClick={() => transfer(true)}>
               {en ? "Use this title in a description" : "Перенести название в описание"} <Icon name="arrow"/>
             </button>

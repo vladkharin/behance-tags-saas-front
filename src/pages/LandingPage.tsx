@@ -324,11 +324,12 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 { to: "/behance-description-generator", symbol: "¶", label: t("landing.hero.descriptionGeneratorLink"), hint: t("landing.hero.descriptionGeneratorHint") },
                 { to: "/behance-cover-checker", symbol: "▣", label: t("landing.hero.coverCheckerLink"), hint: t("landing.hero.coverCheckerHint") },
                 { to: "/behance-tag-generator", symbol: "#", label: t("landing.hero.tagGeneratorLink"), hint: t("landing.hero.tagGeneratorHint") },
+                { to: "/behance-project-audit", symbol: "✓", label: t("landing.hero.projectAuditLink"), hint: t("landing.hero.projectAuditHint") },
               ].map(({ to, symbol, label, hint }) => (
                 <Link
                   key={to}
                   to={to}
-                  className="group flex min-w-0 items-start gap-2 rounded-2xl border border-blue-200 bg-blue-50 p-3 text-blue-800 transition-colors hover:bg-blue-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-behance-blue dark:border-blue-400/25 dark:bg-blue-500/10 dark:text-blue-200 dark:hover:bg-blue-500/20"
+                  className="group flex min-w-0 items-start gap-2 rounded-2xl border border-blue-200 bg-blue-50 p-3 text-blue-800 transition-colors sm:odd:last:col-span-2 hover:bg-blue-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-behance-blue dark:border-blue-400/25 dark:bg-blue-500/10 dark:text-blue-200 dark:hover:bg-blue-500/20"
                 >
                   <span aria-hidden="true" className="w-5 shrink-0 text-center text-base font-black leading-5">{symbol}</span>
                   <span className="min-w-0 flex-1">

@@ -1,3 +1,4 @@
+import { useAuditTransfer } from "../context/useAuditTransfer";
 import { useContext, useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -58,6 +59,7 @@ const guide = "/guides/kak-oformit-kejs-chtoby-ego-zametili-klienty";
 const searchInfo = "https://help.behance.net/hc/en-us/articles/204483624-FAQ-I-published-my-project-but-I-can-t-find-my-project-in-Search-Why-not";
 
 export function DescriptionGeneratorPage() {
+  const toAudit=useAuditTransfer();
   const { i18n } = useTranslation();
   const en = i18n.language.startsWith("en");
   const lang = en ? "en" : "ru";
@@ -286,6 +288,11 @@ export function DescriptionGeneratorPage() {
               <button className="cd-link" type="button" disabled={stale} onClick={()=>void act("save")}>
                 {stored ? en ? "Replace draft" : "Обновить черновик" : en ? "Save in tab" : "Сохранить во вкладке"}
               </button>
+              <button className="cd-link" type="button" disabled={stale} onClick={()=>{
+                if(!hasText(draft))return setNotice("empty");
+                workspace.keepDescription({draft,text:transferred,example:!!example});
+                toAudit({...(draft.facts.title?{title:draft.facts.title}:{}),description:output,example:!!example});
+              }}>{draft.facts.title ? en?"Send title and description to audit":"В аудит с названием и описанием" : en?"Send description to audit":"Перенести описание в аудит"}<Icon name="arrow"/></button>
               <button className="cd-link" type="button" disabled={stale || transferred.length>tagTextLimit} onClick={()=>void act("to_tags")}>
                 {en ? "Use this description to find tags" : "Перенести описание в подбор тегов"}<Icon name="arrow"/>
               </button>

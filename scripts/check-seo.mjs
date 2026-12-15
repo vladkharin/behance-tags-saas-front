@@ -48,17 +48,35 @@ function inspectPage(html, expected, route) {
     linkGraph.set(route, links);
     const caseGuide = "/guides/kak-oformit-kejs-chtoby-ego-zametili-klienty";
     const companionTools = ["/behance-title-generator", "/behance-description-generator", "/behance-tag-generator"];
+    const preparationTools = [...companionTools, "/behance-cover-checker"];
+    const audit = "/behance-project-audit";
     if (route === "/") {
       const tools = one("nav#behance-tools");
       assert.ok(tools.querySelector("h2")?.textContent.trim(), "Tool group needs a visible title");
       assert.ok(doc.querySelector('header a[href="#behance-tools"]'), "Missing jump link to the tool group");
-      for (const target of [...companionTools, "/behance-cover-checker"]) {
+      for (const target of [...preparationTools, audit]) {
         assert.ok(links.has(target) && tools.querySelector('a[href="' + target + '"]'), "Missing direct tool link to " + target);
       }
     }
-    if (["/", caseGuide, "/guides/kak-vyvesti-kejs-v-top-poiska-behance"].includes(route)) {
+    if ([caseGuide, "/guides/kak-vyvesti-kejs-v-top-poiska-behance"].includes(route)) {
       assert.ok(links.has("/behance-description-generator"), route + ": missing crawlable link to the description tool");
       assert.ok(links.has("/behance-cover-checker"), route + ": missing crawlable link to the cover checker");
+      assert.ok(links.has(audit), route + ": missing crawlable link to the audit");
+    }
+    if (preparationTools.includes(route)) {
+      assert.ok(links.has(audit), route + ": missing audit in the tool navigation");
+    }
+    if (route === audit) {
+      assert.equal(heading.textContent.trim(), "Аудит кейса Behance");
+      assert.equal(one("#tg-editor h2#pa-result-heading").textContent.trim(), "Что исправить в кейсе");
+      assert.ok([...doc.querySelectorAll("#tg-editor h3")].some(h => h.textContent.trim() === "Linea — упаковка кофе"), "Missing audit example title");
+      const cards = [...one("section.tg-cases").querySelectorAll("article")];
+      assert.equal(cards.length, 2, "Both audit examples must be readable without JavaScript");
+      assert.match(cards[0].textContent.replace(/\s+/g, " "), /12 тегов.*640 × 500/);
+      assert.match(cards[1].textContent.replace(/\s+/g, " "), /9 уникальных.*1616 × 1264/);
+      for (const target of preparationTools) {
+        assert.ok(links.has(target), route + ": missing link to " + target);
+      }
     }
     if (route === "/behance-cover-checker") {
       assert.equal(heading.textContent.trim(), "Проверка обложки Behance");

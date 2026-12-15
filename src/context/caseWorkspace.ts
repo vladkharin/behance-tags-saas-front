@@ -1,3 +1,5 @@
+import type { Dispatch, SetStateAction } from "react";
+import { emptySession, type AuditSession } from "../utils/projectAudit";
 import { createContext, useState } from "react";
 import { useLocation } from "react-router-dom";
 import type { TitleSelection } from "../utils/caseTitle";
@@ -6,12 +8,15 @@ import type { DescriptionTransfer } from "../utils/caseDescription";
 // A history entry holds only a router key. Drafts never enter URLs, history
 // state, telemetry, or any shared server store. One map per tool and mounted app.
 type Workspace = {
+  audit: AuditSession;
+  setAudit: Dispatch<SetStateAction<AuditSession>>;
   title: TitleSelection | null;
   keepTitle: (value: TitleSelection | null) => void;
   description: DescriptionTransfer | null;
   keepDescription: (value: DescriptionTransfer | null) => void;
 };
 export const CaseWorkspace = createContext<Workspace>({
+  audit:emptySession, setAudit:()=>undefined,
   title: null, keepTitle: () => undefined, description: null, keepDescription: () => undefined,
 });
 
@@ -39,5 +44,6 @@ export function useCaseWorkspace(): Workspace {
   const { state } = useLocation();
   const [title, keepTitle] = useTransfers<TitleSelection>(state?.caseTitleKey);
   const [description, keepDescription] = useTransfers<DescriptionTransfer>(state?.caseDescriptionKey, !!state?.caseTitleKey);
-  return { title, keepTitle, description, keepDescription };
+  const [audit,setAudit]=useState<AuditSession>(emptySession);
+  return { title, keepTitle, description, keepDescription, audit, setAudit };
 }

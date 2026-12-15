@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "../context/ThemeContextInstance";
@@ -6,34 +6,39 @@ import { useAuth } from "../hooks/useAuth";
 import { Icon } from "./toolIcons";
 import "../styles/tag-generator.css";
 
-export function ToolHeader({ en, current = "tags" }: { en: boolean; current?: "titles" | "tags" | "description" | "cover" }) {
+const tools = [
+  { id: "titles", to: "/behance-title-generator", ru: "Названия", en: "Title generator" },
+  { id: "description", to: "/behance-description-generator", ru: "Описание", en: "Description" },
+  { id: "cover", to: "/behance-cover-checker", ru: "Обложка", en: "Cover" },
+  { id: "tags", to: "/behance-tag-generator", ru: "Подбор тегов", en: "Tag generator" },
+  { id: "audit", to: "/behance-project-audit", ru: "Аудит", en: "Audit" },
+] as const;
+
+export function ToolHeader({ en, current = "tags" }: { en: boolean; current?: typeof tools[number]["id"] }) {
   const { theme, toggleTheme } = useTheme();
   const { isAuthenticated } = useAuth();
   const { i18n } = useTranslation();
   const [open, setOpen] = useState(false);
   const menuToggle = useRef<HTMLButtonElement>(null);
+  const nav = useRef<HTMLElement>(null);
+  useEffect(() => {
+    // The compact menu follows the toggle visually but precedes it in the tab order.
+    if (open) nav.current?.querySelector("a")?.focus({ preventScroll: true });
+  }, [open]);
   return (
     <header className="tg-header" onKeyDown={e => {
       if (e.key === "Escape" && open) { setOpen(false); menuToggle.current?.focus(); }
     }} onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false); }}>
       <div className="tg-width tg-topbar">
         <Link className="tg-brand" to="/"><span aria-hidden="true">B</span>BeRanked</Link>
-        <nav id="tg-nav" data-open={open} aria-label={en ? "Tools" : "Инструменты"}>
-          {current === "titles"
-            ? <a aria-current="page" href="#tg-editor" onClick={() => setOpen(false)}>{en ? "Title generator" : "Названия"}</a>
-            : <Link to="/behance-title-generator">{en ? "Title generator" : "Названия"}</Link>}
-          {current === "description"
-            ? <a aria-current="page" href="#tg-editor" onClick={() => setOpen(false)}>{en ? "Description" : "Описание"}</a>
-            : <Link to="/behance-description-generator">{en ? "Description" : "Описание"}</Link>}
-          {current === "cover"
-            ? <a aria-current="page" href="#tg-editor" onClick={()=>setOpen(false)}>{en ? "Cover" : "Обложка"}</a>
-            : <Link to="/behance-cover-checker">{en ? "Cover" : "Обложка"}</Link>}
-          {current === "tags"
-            ? <a aria-current="page" href="#tg-editor" onClick={() => setOpen(false)}>{en ? "Tag generator" : "Подбор тегов"}</a>
-            : <Link to="/behance-tag-generator">{en ? "Tag generator" : "Подбор тегов"}</Link>}
+        <nav ref={nav} id="tg-nav" data-open={open} aria-label={en ? "Tools" : "Инструменты"}
+          onClick={event => { if ((event.target as Element).closest("a")) setOpen(false); }}>
+          {tools.map(tool => current === tool.id
+            ? <a key={tool.id} aria-current="page" href="#tg-editor">{en ? tool.en : tool.ru}</a>
+            : <Link key={tool.id} to={tool.to}>{en ? tool.en : tool.ru}</Link>)}
           <Link to="/tags">{en ? "Tag catalog" : "Каталог тегов"}</Link>
           <Link to="/guides">{en ? "Guides" : "Гайды"}</Link>
-          <Link to="/demo">{en ? "Rank tracking demo" : "Демо мониторинга"}</Link>
+          <Link to="/demo" aria-label={en ? "Rank tracking demo" : "Демо мониторинга"}>{en ? "Demo" : "Демо"}</Link>
         </nav>
         <div className="tg-tools">
           <button onClick={() => void i18n.changeLanguage(en ? "ru" : "en")}>{en ? "RU" : "EN"}</button>
