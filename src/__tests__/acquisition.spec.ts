@@ -721,6 +721,7 @@ describe.each([
   { path: "/behance-title-generator", actions: ["generate", "copy", "save", "to_tags", "to_description"], invalid: ["download", "check", "recheck"] },
   { path: "/behance-description-generator", actions: ["generate", "copy", "save", "to_tags", "download"], invalid: ["to_description", "check", "recheck"] },
   { path: "/behance-cover-checker", actions: ["check", "recheck", "copy", "download"], invalid: ["generate", "save", "to_tags", "to_description"] },
+  { path: "/behance-project-audit", actions: ["check", "recheck", "copy", "download"], invalid: ["generate", "save", "to_tags", "to_description"] },
 ] as const)("Case tool observations on $path", ({ path, actions, invalid }) => {
 
   it("uses only the fixed public route, actions and modes without content or query parameters", async () => {
@@ -788,6 +789,30 @@ it("keeps image, local file details and reports out of cover requests and attrib
     ["/events/case-tool?mode=example", { ...fields, action: "recheck" }],
   ]);
   expect(localStorage.getItem("beranked:acquisition:v2")).not.toMatch(/private|filename|width|image|report/);
+});
+
+it("keeps cover and audit actions distinct and sends no project, report or image content", async () => {
+  const cover = "/behance-cover-checker";
+  const audit = "/behance-project-audit";
+  const service = await documentAt(cover, "https://www.google.com/");
+  expect(service.AUDIT_TOOL_PATH).toBe(audit);
+  const fields = { visitorId: service.acquisition().visitorId, landingPath: cover, source: "google", internal: false };
+  await service.recordVisit(cover);
+  await service.recordCaseToolAction(cover, "check", "custom");
+  window.history.replaceState({ photo: "data:image/png;base64,private" }, "", audit + "?title=private#report");
+  await service.recordVisit(audit);
+  await service.recordCaseToolAction(audit, { action: "check", project: "private" } as never, "custom");
+  await service.recordCaseToolAction(audit, "check", { photo: "private" } as never);
+  await service.recordCaseToolAction(audit, "check", "custom");
+  await service.recordCaseToolAction(audit, "copy", "example");
+  expect(post.mock.calls).toEqual([
+    ["/events/visit", { ...fields, path: cover }],
+    ["/events/case-tool?mode=custom", { ...fields, path: cover, action: "check" }],
+    ["/events/visit", { ...fields, path: audit }],
+    ["/events/case-tool?mode=custom", { ...fields, path: audit, action: "check" }],
+    ["/events/case-tool?mode=example", { ...fields, path: audit, action: "copy" }],
+  ]);
+  expect(localStorage.getItem("beranked:acquisition:v2")).not.toMatch(/private|photo|title|image|report/);
 });
 
 describe("Title to description to tags", () => {

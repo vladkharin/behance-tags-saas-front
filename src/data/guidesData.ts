@@ -274,6 +274,7 @@ export const GUIDES_ARTICLES: GuideArticle[] = [
       <p>Попробуйте <a href="/behance-title-generator">составить несколько названий для Behance</a>. Прочитайте их без обложки. Сможет ли заказчик понять, что именно вы создали для кофейни — сайт или айдентику? Сохраните выбранный заголовок вместе с датой публикации.</p>
       <p>В <a href="/behance-description-generator">коротком описании проекта</a> уточните, за что отвечали лично вы. Если сайт кофейни ещё не запущен, укажите, что уже можно посмотреть в прототипе, например выбор напитка и времени самовывоза.</p>
       <p>Разделите подготовку, публикацию, внешнее распространение и наблюдение. Для каждого этапа заранее решите, что сделаете и что запишете: иначе изменение обложки, тегов и источника переходов легко смешать в одно событие.</p>
+      <p>Перед публикацией проведите <a href="/behance-project-audit">аудит кейса Behance</a>. Если в черновике 12 тегов, три из которых повторяются, после удаления повторов останется девять. Десятый можно не добавлять. Сохраните итоговый список, чтобы потом проверять позиции по тем же запросам.</p>
       <h2 id="cover-impact">Что проверить в обложке</h2>
       <p><a href="/behance-cover-checker">Сравните две обложки для Behance</a> в размере миниатюры. Для кейса кофейни возьмите общий вид сайта и крупный фрагмент меню. Покажите их человеку, который не видел проект. По какой карточке ему проще понять, что вы сделали? Такой тест помогает оценить ясность обложки. По нему нельзя предсказать позицию в поиске.</p>
       <h2 id="timing">Когда публиковать проект</h2>
@@ -317,6 +318,7 @@ export const GUIDES_ARTICLES: GuideArticle[] = [
       <p><a href="/behance-title-generator">Draft a few Behance project titles</a> and read them without the cover. Can a client tell whether you designed a café website or its visual identity? Record your chosen title with the publication date.</p>
       <p>Use the <a href="/behance-description-generator">short project description</a> to explain your own contribution. If the café website has yet to launch, tell readers what they can try in the prototype, such as choosing a drink and a pickup time.</p>
       <p>Separate preparation, publication, external sharing and observation. Decide what to do and record at each stage so that changes to the cover, tags and referral source do not become one indistinguishable event.</p>
+      <p>Run a <a href="/behance-project-audit">Behance project audit</a> before publishing. If your draft has 12 tags and three are duplicates, removing the repeats leaves nine. You can leave the tenth slot empty. Keep the final list so you can check the same search terms later.</p>
       <h2 id="cover-impact">Check the project cover</h2>
       <p>Compare two thumbnails in the <a href="/behance-cover-checker">Behance cover checker</a>. For the café project, try a full website view and a close-up of the menu. Ask someone who has never seen the project which card makes it easier to tell what you designed. This tests clarity. It cannot predict search rankings.</p>
       <h2 id="timing">Choose a publishing time</h2><p>Publish when you can check the page and answer questions. There is no universal best weekday or hour for every audience. Record timing and referral sources across comparable projects before drawing conclusions.</p>
@@ -635,6 +637,7 @@ export const GUIDES_ARTICLES: GuideArticle[] = [
       <h2 id="cta-footer">Как оформить контакты</h2>
       <p>Завершите проект конкретной фразой: «Проектирую сайты для небольших брендов. В запросе расскажите о задаче, сроках и объёме работы». Добавьте свой рабочий email или ссылку на портфолио и проверьте, что ими можно воспользоваться. Не публикуйте личные данные заказчика без согласия.</p>
       <h2 id="checklist">Чек-лист перед публикацией</h2>
+      <p>Для публикации на Behance нужны название, обложка и творческое направление. Можно добавить до десяти тегов или оставить поле пустым. Для <a href="/behance-project-audit">аудита кейса перед публикацией</a> укажите данные проекта и выберите обложку. Инструмент проверяет только данные из формы. Сам кейс откройте на телефоне и пройдитесь по списку.</p>
       <ul>
         <li>Из названия и первого экрана понятны тип проекта и его результат.</li>
         <li>Указаны ваша роль, соавторы и статус работы: запущенный проект, концепт или учебная задача.</li>
@@ -731,6 +734,7 @@ export const GUIDES_ARTICLES: GuideArticle[] = [
       <h2 id="cta-footer">Contact details</h2>
       <p>Be specific: “I design websites for small brands. Tell me about your brief, scope and deadline.” Include your working email or portfolio link and test it. Do not publish a client's private contact details without permission.</p>
       <h2 id="checklist">Publishing checklist</h2>
+      <p>Behance requires a title, cover and creative field. You can add up to ten optional tags. Enter your details and select a cover in the <a href="/behance-project-audit">Behance project audit</a>. It checks only the information you supply. Open the full case study on your phone to review the points below.</p>
       <ul>
         <li>The title and opening communicate the type of work and result.</li>
         <li>Your role, collaborators and project status are clear.</li>

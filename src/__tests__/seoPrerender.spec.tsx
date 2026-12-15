@@ -5,6 +5,7 @@ import { GUIDES_ARTICLES } from "../data/guidesData";
 import { RELATED_GUIDES } from "../seo/relatedGuides";
 import { buildCaseTitles, titleSamples } from "../utils/caseTitle";
 import { composeDescription, outputText, samples } from "../utils/caseDescription";
+import { auditExample, inspectTags } from "../utils/projectAudit";
 
 describe("Public HTML without browser APIs", () => {
   it("renders the actual landing page and omits the unverified review rating", async () => {
@@ -18,10 +19,11 @@ describe("Public HTML without browser APIs", () => {
     expect(html).toContain("Описание проекта на Behance");
     expect(html).toContain('href="#behance-tools"');
     const tools = html.match(/<nav\b[^>]*id="behance-tools"[^>]*>([\s\S]*?)<\/nav>/)?.[1] ?? "";
-    for (const route of ["title-generator", "description-generator", "tag-generator", "cover-checker"]) {
+    for (const route of ["title-generator", "description-generator", "tag-generator", "cover-checker", "project-audit"]) {
       expect(tools).toContain('href="/behance-' + route + '"');
     }
     expect(tools).toContain("Проверка обложки Behance");
+    expect(tools).toContain("Аудит кейса Behance");
     expect(html).toContain("Генератор названий для Behance");
     expect(html).toContain("По описанию проекта или вручную");
     expect(html).not.toContain("aggregateRating");
@@ -109,12 +111,35 @@ describe("Public HTML without browser APIs", () => {
     expect(html).toContain('href="/behance-tag-generator"');
   });
 
-  it("exposes both writing tools and the cover checker in publishing guides before JavaScript loads", async () => {
+  it("shows the real audit example and the other tools before JavaScript loads", async () => {
+    const html = await renderPage("/behance-project-audit");
+    const headings = [...html.matchAll(/<h1\b[^>]*>([\s\S]*?)<\/h1>/g)];
+    expect(headings).toHaveLength(1);
+    expect(headings[0][1].replace(/<[^>]+>/g, "").trim()).toBe("Аудит кейса Behance");
+    expect(html).toMatch(/<h2\b[^>]*>Что исправить в кейсе<\/h2>/);
+    expect(html).toContain('id="tg-editor"');
+    const text = html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+    const before = auditExample(false);
+    const after = auditExample(false, true);
+    expect(text).toContain(before.title);
+    expect(text).toContain(inspectTags(before.tags).count + " тегов");
+    expect(text).toContain(inspectTags(after.tags).tags.length + " уникальных");
+    for (const example of [before, after]) {
+      const { width, height } = example.cover!.report.source;
+      expect(text).toContain(width + " × " + height);
+    }
+    for (const route of ["title-generator", "description-generator", "tag-generator", "cover-checker"]) {
+      expect(html).toContain('href="/behance-' + route + '"');
+    }
+  });
+
+  it("exposes the writing tools, cover checker and audit in publishing guides before JavaScript loads", async () => {
     for (const slug of ["kak-oformit-kejs-chtoby-ego-zametili-klienty", "kak-vyvesti-kejs-v-top-poiska-behance"]) {
       const html = await renderPage(`/guides/${slug}`);
       expect(html).toMatch(/<a\b[^>]*\shref="\/behance-title-generator"[^>]*>[^<]+<\/a>/);
       expect(html).toMatch(/<a\b[^>]*\shref="\/behance-description-generator"[^>]*>[^<]+<\/a>/);
       expect(html).toMatch(/<a\b[^>]*\shref="\/behance-cover-checker"[^>]*>[^<]+<\/a>/);
+      expect(html).toMatch(/<a\b[^>]*\shref="\/behance-project-audit"[^>]*>[^<]+<\/a>/);
     }
   });
 

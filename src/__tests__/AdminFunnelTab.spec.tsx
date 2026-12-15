@@ -157,6 +157,34 @@ describe("Filtered traffic and tag generator", () => {
     expect(panel).toHaveTextContent("Браузер не подтверждает сохранение PNG");
   });
 
+  it("labels audit downloads separately from cover PNG exports and keeps sample results separate", async () => {
+    showFunnel({
+      caseTools: [
+        { path: "/behance-project-audit", visitors: 15, modes: [
+          { mode: "custom", activeVisitors: 10, checked: 9, rechecked: 4, copied: 3, downloadStarted: 2, generated: 98 },
+          { mode: "example", activeVisitors: 7, checked: 7, rechecked: 1, copied: 0, downloadStarted: 0 },
+        ] },
+        { path: "/behance-cover-checker", visitors: 17, modes: [
+          { mode: "custom", activeVisitors: 11, checked: 11, rechecked: 6, copied: 2, downloadStarted: 1 },
+        ] },
+      ],
+    });
+    const audit = await screen.findByRole("region", { name: "Аудит кейса на Behance" });
+    const cover = screen.getByRole("region", { name: "Проверка обложки для Behance" });
+    const table = within(audit).getByRole("table", { name: "Действия при аудите кейса" });
+    expect(audit).toHaveTextContent("Уникальные браузеры за 30 дней — 15");
+    expect(cover).toHaveTextContent("Уникальные браузеры за 30 дней — 17");
+    expect(within(table).getAllByRole("columnheader").map(el => el.textContent)).toEqual([
+      "Режим", "Любое действие", "Получили результат аудита", "Проверили повторно", "Скопировали отчёт", "Запустили выгрузку отчёта",
+    ]);
+    const cells = (name: RegExp) => within(within(table).getByRole("row", { name }))
+      .getAllByRole("cell").map(el => el.textContent);
+    expect(cells(/Свой проект/)).toEqual(["10", "9", "4", "3", "2"]);
+    expect(cells(/Готовый пример/)).toEqual(["7", "7", "1", "0", "0"]);
+    expect(audit).not.toHaveTextContent(/PNG|98/);
+    expect(cover).toHaveTextContent("Запустили выгрузку PNG");
+  });
+
   it.each([{}, { caseTools: [] }, { caseTools: [{ path: "/future-tool", visitors: 2, modes: [] }] }])(
     "keeps the existing funnel without an available title report", async fields => {
       showFunnel(fields);

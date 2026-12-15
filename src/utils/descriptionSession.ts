@@ -41,13 +41,13 @@ export function saveDescription(draft: Description | null) {
   } catch { return false; }
 }
 
-export function downloadDescription(text: string) {
+export function downloadDescription(text: string, name="beranked-description.txt") {
   const link = document.createElement("a");
   let url: string | undefined;
   try {
     url = URL.createObjectURL(new Blob([text+"\n"], { type:"text/plain;charset=utf-8" }));
     link.href = url;
-    link.download = "beranked-description.txt";
+    link.download = name;
     document.body.appendChild(link);
     link.click();
   } finally {
