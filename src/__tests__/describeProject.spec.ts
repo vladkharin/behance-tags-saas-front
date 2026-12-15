@@ -1,0 +1,123 @@
+import { describe, expect, it } from "vitest";
+import { directions } from "../data/tagGenerator";
+import { describeProject } from "../utils/describeProject";
+
+const words = (text: string) => describeProject(text).tags.map(item => item.tag);
+
+describe("local description matching", () => {
+  const cases: [string, string, number, string[]][] = [
+    ["Мобильное приложение для банка на iOS. Тёмная тема, графики расходов и переводы. Дизайн в Figma.",
+      "ui-ux-design", 0, ["mobile app design", "mobile banking", "fintech app", "ios design", "dark mode ui", "data visualization", "money transfer", "figma design"]],
+    ["Web app, SaaS dashboard, UI components, charts", "ui-ux-design", 1,
+      ["web app design", "saas dashboard", "ui components", "data visualization"]],
+    ["Дизайн-система, иконки и дизайн-токены в Figma", "ui-ux-design", 2, ["design system", "icon design", "design tokens"]],
+    ["Обновили фирменный стиль и брендбук, отрисовали логотип", "branding-identity", 0,
+      ["visual identity", "brand guidelines", "logo design"]],
+    ["Minimalist wordmark logo and lettering", "branding-identity", 1, ["logo design", "wordmark logo", "lettering"]],
+    ["Айдентика кофейни. Логотип, меню, вывеска и упаковка кофе.", "branding-identity", 2,
+      ["cafe branding", "visual identity", "logo design", "menu design", "signage design", "coffee packaging"]],
+    ["Лендинг онлайн-школы, адаптив, типографика, Figma", "web-design-landing", 0,
+      ["landing page design", "responsive website", "typography design"]],
+    ["Интернет-магазин одежды с адаптивной вёрсткой, карточками товаров и оформлением заказа",
+      "web-design-landing", 1, ["ecommerce website", "fashion website", "responsive website", "product page", "checkout design"]],
+    ["Photography portfolio website, minimal responsive design", "web-design-landing", 2,
+      ["portfolio website", "photography portfolio", "responsive website", "minimalist web"]],
+    ["Предметная визуализация в Blender, 3D", "3d-motion-graphics", 0, ["product render 3d", "blender 3d"]],
+    ["Looping 3D character animation in Cinema 4D", "3d-motion-graphics", 1,
+      ["3d animation", "loop animation", "character animation", "cinema 4d"]],
+    ["Абстрактная 3д композиция со стеклом", "3d-motion-graphics", 2, ["abstract 3d", "glass material"]],
+    ["Придумал коробку, упаковку и этикетку", "packaging-label", 0, ["packaging design", "box design", "label design"]],
+    ["Sustainable coffee packaging and label", "packaging-label", 1, ["coffee packaging", "sustainable packaging", "label design"]],
+    ["Упаковка косметики, дизайн флакона и коробки", "packaging-label", 2, ["cosmetics packaging", "bottle design", "box design"]],
+  ];
+  it.each(cases)("%s", (source, slug, type, expected) => {
+    const result = describeProject(source);
+    expect(result.niche).toBe(slug);
+    expect(result.type).toBe(type);
+    const project = directions.find(d => d.slug === result.niche)?.projects[result.type!];
+    expect(project).toBeDefined();
+    expect(words(source).slice(0, 10)).toEqual(expect.arrayContaining(expected));
+    for (const { evidence } of result.tags) {
+      expect(source.includes(evidence)).toBe(true);
+      expect(evidence.length).toBeGreaterThan(0);
+      expect(evidence.length).toBeLessThan(45);
+    }
+  });
+
+  it("keeps English and Russian descriptions of the same examples in sync", () => {
+    expect(words("A mobile banking app for iOS. Dark mode, spending charts and money transfers. Designed in Figma."))
+      .toEqual(words(cases[0][0]));
+    expect(words("Brand identity for a coffee shop. A logo, menu, signage and coffee packaging."))
+      .toEqual(words(cases[5][0]));
+    expect(words("Responsive fashion e-commerce website with product pages and checkout."))
+      .toEqual(words(cases[7][0]));
+  });
+  it("distinguishes publication formats and does not invent a template for an illustration", () => {
+    expect(words("Обложка книги. Иллюстрация акварелью и леттеринг."))
+      .toEqual(["book cover design", "illustration", "watercolor", "lettering"]);
+    expect(words("Album cover and poster design")).toEqual(["album cover design", "poster design"]);
+  });
+
+  it("uses only present details instead of the default preset", () => {
+    const result = describeProject("📱 МОБИЛЬНОЕ  приложение для фитнеса, Android, тёмная тема");
+    expect(result.tags).toContainEqual({ tag: "mobile app design", evidence: "МОБИЛЬНОЕ  приложение" });
+    expect(result.tags).toContainEqual({ tag: "dark mode ui", evidence: "тёмная тема" });
+    expect(result.tags.map(x => x.tag)).toEqual(["mobile app design", "fitness app", "android app design", "dark mode ui", "ui ux design"]);
+  });
+  it("supports mixed Russian, English and punctuation", () => {
+    expect(words("UI/UX • мобильное приложение для банка, user flow и onboarding в Фигме"))
+      .toEqual(expect.arrayContaining(["ui ux design", "user flow", "onboarding", "figma design", "mobile banking"]));
+    expect(words("Brand identity for a café")).toContain("cafe branding");
+  });
+  it("does not infer a site from an app or a mobile bank from any fintech project", () => {
+    const found = words("Fintech mobile app with a wallet and a menu");
+    expect(found).toContain("fintech app");
+    expect(found).toContain("digital wallet");
+    expect(found).not.toContain("mobile banking");
+    expect(found).not.toContain("web design");
+    expect(found).not.toContain("menu design");
+    expect(words("Брендинг для банка")).not.toContain("fintech app");
+  });
+  it("matches an illustration outside the 15 presets without suggesting unrelated templates", () => {
+    const result = describeProject("Векторная иллюстрация к журнальной статье. Adobe Illustrator");
+    expect(result.niche).toBeUndefined();
+    expect(result.type).toBeUndefined();
+    expect(result.tags.map(x => x.tag)).toEqual(["vector illustration", "editorial illustration", "illustration", "adobe illustrator"]);
+  });
+  it("honours explicit negation while allowing positive clauses", () => {
+    expect(words("Лендинг без логотипа и анимации, с адаптивной вёрсткой. Иконок нет."))
+      .toEqual(["landing page design", "web design", "responsive website"]);
+    expect(words("No typography or logo but vector illustration. Without icons."))
+      .toEqual(["vector illustration", "illustration"]);
+    expect(words("Не использовал ни Figma, ни Photoshop. Логотипа нет."))
+      .toEqual([]);
+    expect(words("Не только айдентика, но и логотип")).toContain("visual identity");
+    expect(words("Логотип без градиентов, не лендинг.")).toEqual(["logo design"]);
+    expect(words("Лендинг без 3D, иллюстраций и логотипа.")).toEqual(["landing page design", "web design"]);
+    expect(words("Не использовал Figma. Набор иконок в Illustrator.")).toEqual(["icon design", "adobe illustrator"]);
+  });
+  it.each(["", "    ", "???", "123", "испекла пирог и готовлю кофе", "🤔", "John Doe. Random business.",
+    "Happy applicationist, dialogos & webbing", "https://example.org/app/logo?q=bank test@figma.com @branding",
+    "logo@example.test https://example.com/packaging-label/ coffee.com"])("avoids guessing from %s", source => {
+    expect(describeProject(source)).toEqual({ tags: [] });
+  });
+  it("orders the match list consistently, keeps it unique and caps suggestions at 16", () => {
+    const source = "Figma, Figma, figma, menu, Typography, Sketch app. " + cases.map(row => row[0]).join(". ");
+    const tags = words(source);
+    expect(tags).toHaveLength(16);
+    expect(tags).toEqual(words(source));
+    expect(new Set(tags).size).toBe(16);
+    expect(tags[0]).not.toBe("figma design");
+    expect(tags.every(tag => /^[a-z0-9 ]+$/.test(tag))).toBe(true);
+    expect(words("Figma FigMa figma")).toEqual(["figma design"]);
+    expect(words("a".repeat(10_000) + " logo")).toEqual([]);
+  });
+  it("distinguishes fashion identity from a shop or a title alone", () => {
+    expect(words("Independent streetwear brand")).toEqual(["streetwear", "fashion brand"]);
+    expect(words("Айдентика бренда уличной одежды. Логотип и лукбук.")).toEqual(
+      expect.arrayContaining(["streetwear", "fashion branding", "logo design", "lookbook"]));
+    expect(words("Сайт бренда одежды")).not.toContain("fashion branding");
+    expect(words("Сайт бренда одежды")).toContain("fashion website");
+    expect(words("Streetwear branding, social media and a logo")).toContain("fashion branding");
+  });
+});

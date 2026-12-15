@@ -19,16 +19,16 @@ export interface SitemapEntry {
 
 const STATIC_PAGES: Record<string, { ru: [string, string]; en: [string, string] }> = {
   "/": {
-    ru: ["BeRanked — Аналитика и трекинг тегов на Behance", "Проверяйте позиции проектов в поиске Behance, отслеживайте изменения по тегам и находите возможности для развития портфолио. Начните бесплатно."],
-    en: ["BeRanked — Behance Tag Analytics & Rank Tracker", "Check your Behance project rankings, track keyword changes and discover opportunities to improve your portfolio. Start for free."],
+    ru: ["BeRanked — Аналитика и трекинг тегов на Behance", "Подберите теги для проекта на Behance перед публикацией. Добавьте ссылку на готовый кейс и отслеживайте его позиции в поиске по каждому тегу."],
+    en: ["BeRanked — Behance Tag Analytics & Rank Tracker", "Choose tags for your Behance project before publishing. Then add the published project link to track how it ranks in search for each tag."],
   },
   "/tags": {
     ru: ["Теги для Behance по нишам: UI/UX, брендинг, 3D — BeRanked", "Каталог тегов для проектов на Behance: интерфейсы, брендинг, 3D, веб-дизайн и упаковка. Копируйте готовые подборки и проверяйте позиции своих кейсов."],
     en: ["Behance Tags by Niche: UI/UX, Branding & 3D — BeRanked", "Explore Behance tags for UI/UX, branding, 3D, web and packaging design. Copy ready-to-use tag collections and track your project rankings."],
   },
   "/behance-tag-generator": {
-    ru: ["Подбор тегов для Behance бесплатно онлайн — BeRanked", "Подберите теги для проекта на Behance без регистрации. Выберите направление дизайна, оставьте подходящие фразы и скопируйте список для публикации."],
-    en: ["Free Behance Tag Generator — BeRanked", "Find tags for your Behance project without signing up. Choose a design discipline, keep the phrases that fit your work and copy the list for publication."],
+    ru: ["Подбор тегов для Behance по описанию проекта — BeRanked", "Получите теги по описанию на русском или английском языке либо соберите список вручную. Скопируйте до 10 тегов для Behance бесплатно, без регистрации."],
+    en: ["Free Behance Tag Generator — BeRanked", "Get tag suggestions from a project description in English or Russian, or choose tags manually. Copy up to 10 Behance tags for free without signing up."],
   },
   "/guides": {
     ru: ["Гайды по продвижению проектов и тегам Behance — BeRanked", "Руководства для дизайнеров: подбор тегов, проверка позиций и работа над видимостью проектов в поиске Behance."],
@@ -105,7 +105,7 @@ export function getSitemapEntries(): SitemapEntry[] {
   return [
     ...Object.keys(STATIC_PAGES).map(path => ({
       path,
-      ...(["/", "/tags", "/behance-tag-generator"].includes(path) ? { lastmod: "2026-12-14" } : {}),
+      ...(["/", "/tags", "/behance-tag-generator"].includes(path) ? { lastmod: "2026-12-15" } : {}),
       ...(path === "/plans" ? { lastmod: "2026-12-13" } : {}),
       ...(path === "/guides" ? { lastmod: GUIDES_ARTICLES.reduce((latest, article) => article.updatedAt > latest ? article.updatedAt : latest, "") } : {}),
     })),

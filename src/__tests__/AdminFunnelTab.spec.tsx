@@ -107,10 +107,35 @@ describe("Filtered traffic and tag generator", () => {
     expect(within(panel).getAllByRole("definition").map((el) => el.textContent))
       .toEqual(["15", "4", "8", "3", "2", "1"]);
     expect(panel).toHaveTextContent("Для CSV виден только запуск выгрузки");
+    expect(within(panel).queryByRole("table", { name: "Действия по способу подбора тегов" })).not.toBeInTheDocument();
     fireEvent.click(within(panel).getByText("По первому источнику перехода на сайт"));
     const row = within(panel).getByRole("row", { name: /Dsgners: теги для упаковки кофе/ });
     expect(within(row).getAllByRole("cell").map((el) => el.textContent))
       .toEqual(["12", "4", "7", "3", "2", "1"]);
+  });
+
+  it("shows all picker modes without adding overlapping browser counts to overall totals", async () => {
+    showFunnel({
+      tagGenerator: {
+        totals: { visitors: 5, edited: 4, copied: 3, csvStarted: 1, registerClicks: 0, registered: 0 },
+        groups: [],
+        modes: [
+          { mode: "manual", edited: 2, copied: 1, csvStarted: 0 },
+          { mode: "example", edited: 1, copied: 0, csvStarted: 0 },
+          { mode: "description", edited: 4, copied: 3, csvStarted: 1 },
+        ],
+      },
+    });
+    const panel = await screen.findByRole("region", { name: "Бесплатный подборщик тегов" });
+    const table = within(panel).getByRole("table", { name: "Действия по способу подбора тегов" });
+    const cells = (name: RegExp) => within(within(table).getByRole("row", { name }))
+      .getAllByRole("cell").map(el => el.textContent);
+    expect(cells(/Своё описание/)).toEqual(["4", "3", "1"]);
+    expect(cells(/Ручной подбор/)).toEqual(["2", "1", "0"]);
+    expect(cells(/Готовый пример описания/)).toEqual(["1", "0", "0"]);
+    expect(within(panel).getAllByRole("definition").map(el => el.textContent)).toEqual(["5", "4", "3", "1", "0", "0"]);
+    expect(panel).toHaveTextContent("Один браузер может попасть в несколько строк");
+    expect(panel).toHaveTextContent("Введённый текст и теги в аналитику не передаются");
   });
 
   it("measures picker openings from search against guide visits, including a zero denominator", async () => {

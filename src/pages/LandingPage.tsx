@@ -151,6 +151,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             <a href="#pricing" className="hover:text-behance-blue transition-colors">
               {t("landing.nav.pricing")}
             </a>
+            <Link to="/behance-tag-generator" className="text-behance-blue hover:underline underline-offset-4">
+              {t("landing.nav.tagGenerator")}
+            </Link>
             <Link to="/tags" className="hover:text-behance-blue text-behance-blue transition-colors">
               🏷️ {t("landing.nav.tagsCatalog")}
             </Link>
@@ -205,7 +208,14 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           </div>
         </div>
         {menuOpen && <nav id="br-mobile-nav" className="br-mobile-nav" aria-label={i18n.language === 'ru' ? 'Навигация' : 'Navigation'} onClick={() => setMenuOpen(false)}>
-          <a href="#features">{t('landing.nav.features')}</a><a href="#how-it-works">{t('landing.nav.howItWorks')}</a><a href="#pricing">{t('landing.nav.pricing')}</a><Link to="/tags">{t('landing.nav.tagsCatalog')}</Link><Link to="/guides">{t('landing.nav.guides')}</Link><a href="#faq">FAQ</a><button type="button" onClick={() => onNavigateAuth('login')}>{t('landing.nav.login')}</button>
+          <a href="#features">{t("landing.nav.features")}</a>
+          <a href="#how-it-works">{t("landing.nav.howItWorks")}</a>
+          <Link to="/behance-tag-generator">{t("landing.nav.tagGenerator")}</Link>
+          <Link to="/tags">{t("landing.nav.tagsCatalog")}</Link>
+          <Link to="/guides">{t("landing.nav.guides")}</Link>
+          <a href="#faq">{t("landing.nav.faq")}</a>
+          <a href="#pricing">{t("landing.nav.pricing")}</a>
+          <button type="button" onClick={() => onNavigateAuth("login")}>{t("landing.nav.login")}</button>
         </nav>}
       </header>
 
@@ -298,10 +308,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             <span aria-hidden="true" className="text-xl font-black">#</span>
             <span className="flex-1">
               <span className="block text-sm font-bold">
-                {i18n.language.startsWith("en") ? "Find tags for Behance" : "Подобрать теги для Behance"}
+                {t("landing.hero.tagGeneratorLink")}
               </span>
               <span className="block text-xs text-zinc-600 dark:text-zinc-300">
-                {i18n.language.startsWith("en") ? "Free, no signup required" : "Бесплатно, без регистрации"}
+                {t("landing.hero.tagGeneratorHint")}
               </span>
             </span>
             <span aria-hidden="true" className="text-lg motion-safe:transition-transform motion-safe:group-hover:translate-x-1">→</span>

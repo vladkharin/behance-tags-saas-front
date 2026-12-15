@@ -27,6 +27,7 @@ describe("Public audit regressions", () => {
     const catalogue = renderPublic(<TagsCatalogPage />, "/tags");
     const link = screen.getByRole("link", { name: language === "en" ? "Build your own tag list for free" : "Собрать свой список тегов бесплатно" });
     expect(link).toHaveAttribute("href", "/behance-tag-generator");
+    expect(link).toHaveAccessibleDescription(language === "en" ? /Describe your project.*manually/ : /по описанию проекта или вручную/);
     catalogue.unmount();
     for (const { slug } of NICHE_TAGS_DATA) {
       const niche = renderPublic(<Routes><Route path="/tags/:slug" element={<NicheTagDetailPage />} /></Routes>, `/tags/${slug}?private=ignore`);
