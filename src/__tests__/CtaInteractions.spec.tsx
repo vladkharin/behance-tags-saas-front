@@ -6,10 +6,15 @@ describe("CTA reporting boundaries", () => {
   it("identifies the generator registration button separately from the catalogue", () => {
     render(<CtaInteractions report={{
       model: "unique-browser-cta", trackingSince: "2026-12-14T00:00:00Z",
-      rows: [{ cta: "generator_register", path: "/behance-tag-generator", visitors: 3, registered: 1, firstScan: 0 }],
+      rows: [
+        { cta: "generator_register", path: "/behance-tag-generator", visitors: 3, registered: 1, firstScan: 0 },
+        { cta: "guide_tags_generator", path: "/guides/kak-pravilno-podbirat-tegi-na-behance", visitors: 5, registered: 1, firstScan: 0 },
+      ],
     }} />);
     const row = screen.getByRole("row", { name: /Подбор тегов → регистрация/ });
     expect(within(row).getByText("/behance-tag-generator")).toBeInTheDocument();
+    const shortcut = screen.getByRole("row", { name: /Гайд о тегах → подборщик тегов/ });
+    expect(within(shortcut).getByText("/guides/kak-pravilno-podbirat-tegi-na-behance")).toBeInTheDocument();
   });
 
   it("distinguishes an older API from an empty measured window", () => {

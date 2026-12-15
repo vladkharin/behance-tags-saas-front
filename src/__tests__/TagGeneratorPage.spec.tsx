@@ -6,7 +6,7 @@ import { directions } from "../data/tagGenerator";
 import { i18n } from "../test/setup";
 import { copyText } from "../utils/clipboard";
 import { downloadTagJournal } from "../utils/tagGeneratorCsv";
-import { recordCtaClick } from "../services/acquisition";
+import { recordCtaClick, recordTagGeneratorAction } from "../services/acquisition";
 
 vi.mock("../context/ThemeContextInstance", () => ({
   useTheme: () => ({ theme: "light", toggleTheme: vi.fn() }),
@@ -16,6 +16,7 @@ vi.mock("../hooks/useAuth", () => ({ useAuth: () => auth }));
 vi.mock("../services/acquisition", async original => ({
   ...await original<typeof import("../services/acquisition")>(),
   recordCtaClick: vi.fn().mockResolvedValue(undefined),
+  recordTagGeneratorAction: vi.fn().mockResolvedValue(undefined),
 }));
 vi.mock("../utils/clipboard", () => ({ copyText: vi.fn() }));
 vi.mock("../utils/tagGeneratorCsv", () => ({ downloadTagJournal: vi.fn() }));
@@ -60,6 +61,49 @@ afterEach(async () => {
 });
 
 describe("TagGeneratorPage", () => {
+  it("ignores preselection, unchanged choices, unsubmitted text, duplicates and overflows", () => {
+    view("?niche=ui-ux-design");
+    fireEvent.click(button("UI/UX"));
+    fireEvent.change(screen.getByRole("combobox"), { target: { value: "0" } });
+    fireEvent.click(button("Сбросить"));
+    add("   ");
+    add("iOS design");
+    add("one, two, three, four, five, six");
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "private phrase" } });
+    expect(recordTagGeneratorAction).not.toHaveBeenCalled();
+    fireEvent.click(button("Добавить"));
+    expect(recordTagGeneratorAction).toHaveBeenCalledExactlyOnceWith(generator, "edit");
+  });
+
+  it.each([
+    ["direction", () => fireEvent.click(button("Брендинг"))],
+    ["project", () => fireEvent.change(screen.getByRole("combobox"), { target: { value: "1" } })],
+    ["detail", () => fireEvent.click(button("Android"))],
+    ["removal", () => fireEvent.click(button("Удалить ios design"))],
+  ] as const)("observes an intentional %s change", (_, choose) => {
+    view();
+    choose();
+    expect(recordTagGeneratorAction).toHaveBeenCalledExactlyOnceWith(generator, "edit");
+  });
+
+  it("observes only completed clipboard writes and initiated downloads, even for an unedited preset", async () => {
+    view("?niche=packaging-label");
+    let finish!: (ok: boolean) => void;
+    vi.mocked(copyText).mockReturnValueOnce(new Promise(resolve => { finish = resolve; }));
+    fireEvent.click(button("Скопировать теги"));
+    expect(recordTagGeneratorAction).not.toHaveBeenCalled();
+    vi.mocked(recordTagGeneratorAction).mockRejectedValueOnce(new Error("offline"));
+    await act(async () => { finish(true); });
+    expect(screen.getByText("Теги скопированы")).toBeInTheDocument();
+    expect(recordTagGeneratorAction).toHaveBeenCalledExactlyOnceWith(generator, "copy");
+    vi.mocked(downloadTagJournal).mockReturnValueOnce(false);
+    fireEvent.click(button("Скачать журнал CSV"));
+    expect(recordTagGeneratorAction).toHaveBeenCalledTimes(1);
+    fireEvent.click(button("Скачать журнал CSV"));
+    expect(recordTagGeneratorAction).toHaveBeenCalledTimes(2);
+    expect(recordTagGeneratorAction).toHaveBeenLastCalledWith(generator, "csv");
+  });
+
   it("keeps multi-word phrases separate when pasting a column of tags", () => {
     view();
     const field = screen.getByRole("textbox", { name: "Свой тег" });
@@ -209,6 +253,7 @@ describe("TagGeneratorPage", () => {
     view();
     fireEvent.click(button("Скопировать теги"));
     const fallback = await screen.findByDisplayValue(mobile.join(", "));
+    expect(recordTagGeneratorAction).not.toHaveBeenCalled();
     expect(fallback.tagName).toBe("TEXTAREA");
     expect(fallback).toHaveAttribute("readonly");
     fireEvent.click(button("iOS"));

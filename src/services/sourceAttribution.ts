@@ -7,6 +7,7 @@ export type AcquisitionSource =
   | "dsgners"
   | "dsgners-case-presentation"
   | "dsgners-uiux-query-selection"
+  | "dsgners-coffee-tags"
   | "behance"
   | "dprofile";
 export const PUBLIC_ACQUISITION_PATH =
@@ -74,6 +75,11 @@ const DSGNERS_UIUX_QUERY_SELECTION = {
   utm_medium: "article",
   utm_campaign: "beranked-uiux-query-selection-202612",
 };
+const DSGNERS_COFFEE_TAGS = {
+  utm_source: "dsgners",
+  utm_medium: "article",
+  utm_campaign: "beranked-coffee-tags-202612",
+};
 const BEHANCE_CASE = {
   utm_source: "behance",
   utm_medium: "portfolio",
@@ -97,6 +103,7 @@ export function classifyAcquisition(
       ["dsgners", DSGNERS_CONTROL_SEARCH],
       ["dsgners-case-presentation", DSGNERS_CASE_PRESENTATION],
       ["dsgners-uiux-query-selection", DSGNERS_UIUX_QUERY_SELECTION],
+      ["dsgners-coffee-tags", DSGNERS_COFFEE_TAGS],
       ["behance", BEHANCE_CASE],
       ["dprofile", DPROFILE_CASE],
     ] as const) {

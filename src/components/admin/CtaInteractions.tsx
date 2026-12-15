@@ -32,6 +32,7 @@ const labels: Record<CtaId, string> = {
   generator_register: "Подбор тегов → регистрация",
   guide_register: "Гайд → регистрация",
   guide_demo: "Гайд → демо",
+  guide_tags_generator: "Гайд о тегах → подборщик тегов",
   guide_tags_project_submit: "Гайд о тегах → ссылка на проект",
   guide_stats_project_submit: "Гайд о статистике → ссылка на проект",
   demo_register: "Демо → регистрация",

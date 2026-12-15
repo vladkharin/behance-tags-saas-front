@@ -19,12 +19,25 @@ function view(path = TAG_HELPER_PATH) {
   return render(<MemoryRouter initialEntries={[path]}><ThemeProvider><AuthProvider><ToastProvider><Routes>
     <Route path="/guides/:slug" element={<GuideDetailPage />} />
     <Route path="/demo" element={<p>Demo destination</p>} />
+    <Route path="/behance-tag-generator" element={<p>Generator destination</p>} />
   </Routes><Location /></ToastProvider></AuthProvider></ThemeProvider></MemoryRouter>);
 }
 function Location() { const location = useLocation(); return <output aria-label="Current URL">{location.pathname}{location.search}{location.hash}</output>; }
 afterEach(async () => { cleanup(); vi.clearAllMocks(); await i18n.changeLanguage("ru"); });
 
 describe("The guide's tag helper handoff", () => {
+  it.each(["ru", "en"])("reports only the generator shortcut and navigates even if telemetry fails (%s)", async language => {
+    await i18n.changeLanguage(language);
+    view(`${TAG_HELPER_PATH}?private=never-send`);
+    expect(recordCtaClick).not.toHaveBeenCalled();
+    vi.mocked(recordCtaClick).mockRejectedValueOnce(new Error("offline"));
+    fireEvent.click(screen.getByRole("link", { name: language === "en" ? "Find tags for free" : "Подобрать теги бесплатно" }));
+    expect(screen.getByText("Generator destination")).toBeInTheDocument();
+    expect(screen.getByLabelText("Current URL").textContent).toBe("/behance-tag-generator");
+    expect(recordCtaClick).toHaveBeenCalledExactlyOnceWith(TAG_HELPER_PATH, "guide_tags_generator");
+    expect(recordTagHelperAction).not.toHaveBeenCalled();
+  });
+
   it("normalizes the trailing slash without losing the source marker or helper anchor", () => {
     view(`${TAG_HELPER_PATH}/?utm_source=fixture#tag-list-helper`);
     expect(screen.getByLabelText("Current URL")).toHaveTextContent(`${TAG_HELPER_PATH}?utm_source=fixture#tag-list-helper`);

@@ -12,6 +12,7 @@ const controlSearchQuery = "?utm_source=dsgners&utm_medium=article&utm_campaign=
 const postingMarkers = [
   { source: "dsgners-case-presentation", campaign: "beranked-case-presentation-202612", path: "/demo" },
   { source: "dsgners-uiux-query-selection", campaign: "beranked-uiux-query-selection-202612", path: "/tags/ui-ux-design" },
+  { source: "dsgners-coffee-tags", campaign: "beranked-coffee-tags-202612", path: "/behance-tag-generator" },
 ] as const;
 const postingQuery = (campaign: string) => `?utm_source=dsgners&utm_medium=article&utm_campaign=${campaign}`;
 const statsGuidePath = "/guides/statistika-behance-i-pozicii-po-tegam";
@@ -551,6 +552,20 @@ describe("First-touch 30-day browser attribution", () => {
 });
 
 describe("CTA observations without replacing acquisition", () => {
+  it("scopes the generator shortcut to the tag guide separately from registration", async () => {
+    const service = await documentAt(tagGuidePath + "?beranked_qa=1&private=never-send");
+    for (const other of ["/", statsGuidePath, "/behance-tag-generator", tagGuidePath + "/", tagGuidePath + "?private"]) {
+      await service.recordCtaClick(other, "guide_tags_generator");
+    }
+    expect(post).not.toHaveBeenCalled();
+    await service.recordCtaClick(tagGuidePath, "guide_tags_generator");
+    await service.recordCtaClick(tagGuidePath, "guide_tags_generator");
+    expect(post).toHaveBeenCalledExactlyOnceWith("/events/cta", {
+      visitorId: service.acquisition().visitorId, path: tagGuidePath, landingPath: tagGuidePath,
+      source: "direct", cta: "guide_tags_generator", internal: true,
+    });
+  });
+
   it("attributes generator signup only on its exact public route without recording input", async () => {
     const path = "/behance-tag-generator";
     const service = await documentAt(`${path}?tag=private-input#results`, "https://www.google.com/search?q=private-query");
@@ -673,6 +688,69 @@ describe("CTA observations without replacing acquisition", () => {
     const qa = await documentAt("/demo?beranked_qa=1");
     await qa.recordCtaClick("/demo", "demo_register");
     expect(post).toHaveBeenCalledWith("/events/cta", expect.objectContaining({ internal: true }));
+    expect(JSON.stringify(post.mock.calls)).not.toContain("private-token");
+  });
+});
+
+describe("Tag generator observations", () => {
+  const path = "/behance-tag-generator";
+
+  it("counts each generator action once alongside the visit and signup CTA, with no free text", async () => {
+    const service = await documentAt(`${path}?niche=packaging-label&utm_source=dsgners&utm_medium=article&utm_campaign=beranked-coffee-tags-202612&private=never-save`);
+    const common = { visitorId: service.acquisition().visitorId, path, landingPath: path, source: "dsgners-coffee-tags", internal: false };
+    await service.recordVisit(path);
+    for (const action of ["edit", "copy", "csv"] as const) {
+      await Promise.all([service.recordTagGeneratorAction(path, action), service.recordTagGeneratorAction(path, action)]);
+      await service.recordTagGeneratorAction(path, action);
+    }
+    await service.recordCtaClick(path, "generator_register");
+    expect(post.mock.calls).toEqual([
+      ["/events/visit", common],
+      ["/events/tag-generator", { ...common, action: "edit" }],
+      ["/events/tag-generator", { ...common, action: "copy" }],
+      ["/events/tag-generator", { ...common, action: "csv" }],
+      ["/events/cta", { ...common, cta: "generator_register" }],
+    ]);
+    expect(localStorage.getItem("beranked:acquisition:v2")).not.toMatch(/utm_|niche|packaging-label|never-save/);
+  });
+
+  it("rejects unknown actions and wrong routes before creating a touch", async () => {
+    const service = await documentAt(path);
+    for (const other of [tagGuidePath, "/demo", path + "/", path + "?tag=private"]) {
+      await service.recordTagGeneratorAction(other, "copy");
+    }
+    await service.recordTagGeneratorAction(path, "prepare" as never);
+    await service.recordTagGeneratorAction(path, "private" as never);
+    expect(post).not.toHaveBeenCalled();
+    expect(localStorage.getItem("beranked:acquisition:v2")).toBeNull();
+  });
+
+  it("keeps the original source after navigation and retries failed requests without blocking the picker", async () => {
+    const entry = await documentAt("/demo", "https://www.google.com/");
+    const first = entry.acquisition();
+    const service = await documentAt(path);
+    post.mockRejectedValueOnce(new Error("offline"));
+    await expect(service.recordTagGeneratorAction(path, "edit")).resolves.toBeUndefined();
+    await service.recordTagGeneratorAction(path, "edit");
+    expect(post).toHaveBeenCalledTimes(2);
+    expect(post).toHaveBeenLastCalledWith("/events/tag-generator", {
+      visitorId: first.visitorId, path, action: "edit", source: "google", landingPath: "/demo", internal: false,
+    });
+  });
+
+  it("skips hidden and signed-in traffic while keeping explicit QA events internal", async () => {
+    const service = await documentAt(path);
+    vi.spyOn(document, "visibilityState", "get").mockReturnValueOnce("hidden");
+    await service.recordTagGeneratorAction(path, "edit");
+    localStorage.setItem("token", "private-token");
+    await service.recordTagGeneratorAction(path, "copy");
+    expect(post).not.toHaveBeenCalled();
+    const qa = await documentAt(path + "?beranked_qa=1");
+    await qa.recordTagGeneratorAction(path, "csv");
+    const again = await documentAt(path);
+    await again.recordTagGeneratorAction(path, "edit");
+    expect(post).toHaveBeenCalledTimes(2);
+    for (const [, body] of post.mock.calls) expect(body).toMatchObject({ internal: true, path });
     expect(JSON.stringify(post.mock.calls)).not.toContain("private-token");
   });
 });

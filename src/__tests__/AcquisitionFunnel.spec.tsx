@@ -42,7 +42,7 @@ describe("A coherent first-touch funnel", () => {
     expect(within(helper).getByText("Подготовили непустой список").parentElement).toHaveTextContent("7");
     expect(within(helper).getByText("Скопировали результат").parentElement).toHaveTextContent("2");
     const table = within(helper).getByRole("table", { hidden: true });
-    expect(within(table).getByText("Dsgners: статья о статистике Behance")).toBeInTheDocument();
+    expect(within(table).getByText("Dsgners · статистика, дневник и контрольный поиск")).toBeInTheDocument();
     expect(within(table).getByText("7")).toBeInTheDocument();
     expect(within(table).getByText("2")).toBeInTheDocument();
     expect(within(helper).getByText(/Списки тегов не сохраняются/)).toBeInTheDocument();
@@ -62,11 +62,11 @@ describe("A coherent first-touch funnel", () => {
     const helper = screen.getByRole("region", { name: "Использование помощника тегов" });
     expect(within(helper).getByText("Подготовили непустой список").parentElement).toHaveTextContent("0");
     expect(within(helper).getByText("Скопировали результат").parentElement).toHaveTextContent("0");
-    expect(within(helper).queryByText("Dsgners: статья о статистике Behance")).not.toBeInTheDocument();
+    expect(within(helper).queryByText("Dsgners · статистика, дневник и контрольный поиск")).not.toBeInTheDocument();
   });
 
   it.each([
-    ["dsgners", "Dsgners: статья о статистике Behance"],
+    ["dsgners", "Dsgners · статистика, дневник и контрольный поиск"],
     ["dsgners-case-presentation", "Dsgners: оформление SaaS-кейса"], ["dsgners-uiux-query-selection", "Dsgners: подбор UI/UX-фраз"], ["behance", "Behance: UI/UX-кейс BeRanked"],
     ["dprofile", "Dprofile: UI/UX-кейс BeRanked"],
   ])("identifies the marked %s cohort and keeps conversion counts visible", (source, label) => {

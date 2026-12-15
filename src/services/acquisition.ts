@@ -26,7 +26,7 @@ let qaApplied = false;
 const sent = new Set<string>();
 const sources = [
   "direct", "google", "yandex", "referral", "campaign", "dsgners",
-  "dsgners-case-presentation", "dsgners-uiux-query-selection", "behance", "dprofile",
+  "dsgners-case-presentation", "dsgners-uiux-query-selection", "dsgners-coffee-tags", "behance", "dprofile",
 ];
 export const CTA_IDS = [
   "landing_register",
@@ -34,6 +34,7 @@ export const CTA_IDS = [
   "generator_register",
   "guide_register",
   "guide_demo",
+  "guide_tags_generator",
   "guide_tags_project_submit",
   "guide_stats_project_submit",
   "demo_register",
@@ -47,10 +48,14 @@ export const GUIDE_PROJECT_CTAS = {
 } as const;
 export const TAG_HELPER_ACTIONS = ["prepare", "copy"] as const;
 export type TagHelperAction = (typeof TAG_HELPER_ACTIONS)[number];
+export const TAG_GENERATOR_PATH = "/behance-tag-generator";
+const TAG_GENERATOR_ACTIONS = ["edit", "copy", "csv"] as const;
+export type TagGeneratorAction = (typeof TAG_GENERATOR_ACTIONS)[number];
 
 function validCtaPath(path: string, cta: CtaId): boolean {
   if (!publicAcquisitionPath(path) || !CTA_IDS.includes(cta)) return false;
-  if (cta === "generator_register") return path === "/behance-tag-generator";
+  if (cta === "generator_register") return path === TAG_GENERATOR_PATH;
+  if (cta === "guide_tags_generator") return path === TAG_HELPER_PATH;
   if (cta === "guide_tags_project_submit" || cta === "guide_stats_project_submit") {
     return GUIDE_PROJECT_CTAS[path as keyof typeof GUIDE_PROJECT_CTAS] === cta;
   }
@@ -231,17 +236,30 @@ export async function recordCtaClick(path: string, cta: CtaId): Promise<void> {
 
 /** Fixed utility observations; the entered tags never cross this boundary. */
 export async function recordTagHelperAction(path: string, action: TagHelperAction): Promise<void> {
+  if (path !== TAG_HELPER_PATH || !TAG_HELPER_ACTIONS.includes(action)) return;
+  return recordTagAction("tag-helper", path, action);
+}
+
+export async function recordTagGeneratorAction(path: string, action: TagGeneratorAction): Promise<void> {
+  if (path !== TAG_GENERATOR_PATH || !TAG_GENERATOR_ACTIONS.includes(action)) return;
+  return recordTagAction("tag-generator", path, action);
+}
+
+async function recordTagAction(
+  tool: "tag-helper" | "tag-generator",
+  path: string,
+  action: TagHelperAction | TagGeneratorAction,
+): Promise<void> {
   try {
-    if (path !== TAG_HELPER_PATH || !TAG_HELPER_ACTIONS.includes(action)) return;
     const internal = analyticsInternal();
     if (!internal && localStorage.getItem("token")) return;
     const touch = firstTouch();
     if (!touch || document.visibilityState !== "visible") return;
-    const key = `tag-helper:${touch.visitorId}:${path}:${action}:${internal}`;
+    const key = `${tool}:${touch.visitorId}:${path}:${action}:${internal}`;
     if (sent.has(key)) return;
     sent.add(key);
     try {
-      await api.post("/events/tag-helper", {
+      await api.post(`/events/${tool}`, {
         visitorId: touch.visitorId,
         path,
         action,
