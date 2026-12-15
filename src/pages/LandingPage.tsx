@@ -28,6 +28,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
   const isDark = theme === "dark";
 
   const [menuOpen, setMenuOpen] = useState(false);
+  const menuToggle = React.useRef<HTMLButtonElement>(null);
+  const tools = React.useRef<HTMLElement>(null);
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
   const [projectUrl, setProjectUrl] = useState("");
   const [projectUrlError, setProjectUrlError] = useState(false);
@@ -74,6 +76,14 @@ export const LandingPage: React.FC<LandingPageProps> = ({
     const nextLang = i18n.language === "ru" ? "en" : "ru";
     i18n.changeLanguage(nextLang);
   };
+
+  const toolsLink = (
+    <a href="#behance-tools" className="text-behance-blue hover:underline underline-offset-4" onClick={event => {
+      if (!event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
+        tools.current?.focus();
+      }
+    }}>{t("landing.nav.tools")}</a>
+  );
 
   const faqItems = [
     { q: t("landing.faq.q1"), a: t("landing.faq.a1") },
@@ -124,7 +134,13 @@ export const LandingPage: React.FC<LandingPageProps> = ({
       />
 
       {/* 1. STICKY HEADER */}
-      <header className="br-header sticky top-0 z-50 backdrop-blur-md bg-white/80 dark:bg-[#0f0f13]/80 border-b border-zinc-200/80 dark:border-white/10 transition-all">
+      <header className="br-header sticky top-0 z-50 backdrop-blur-md bg-white/80 dark:bg-[#0f0f13]/80 border-b border-zinc-200/80 dark:border-white/10 transition-all"
+        onKeyDown={event => {
+          if (menuOpen && event.key === "Escape") {
+            setMenuOpen(false);
+            menuToggle.current?.focus();
+          }
+        }}>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
           {/* LOGO */}
           <div className="flex items-center gap-3">
@@ -137,7 +153,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           </div>
 
           {/* NAV LINKS (DESKTOP) */}
-          <nav className="br-desktop-nav hidden xl:flex items-center gap-x-2.5! min-[1360px]:gap-x-4! text-xs font-bold opacity-75 hover:opacity-100 transition-opacity">
+          <nav className="br-desktop-nav hidden xl:flex items-center text-xs font-bold opacity-75 hover:opacity-100 transition-opacity">
             <a href="#features" className="hover:text-behance-blue transition-colors">
               {t("landing.nav.features")}
             </a>
@@ -151,15 +167,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             <a href="#pricing" className="hover:text-behance-blue transition-colors">
               {t("landing.nav.pricing")}
             </a>
-            <Link to="/behance-title-generator" className="text-behance-blue hover:underline underline-offset-4">
-              {t("landing.nav.titleGenerator")}
-            </Link>
-            <Link to="/behance-description-generator" className="text-behance-blue hover:underline underline-offset-4">
-              {t("landing.nav.descriptionGenerator")}
-            </Link>
-            <Link to="/behance-tag-generator" className="text-behance-blue hover:underline underline-offset-4">
-              {t("landing.nav.tagGenerator")}
-            </Link>
+            {toolsLink}
             <Link to="/tags" className="hover:text-behance-blue text-behance-blue transition-colors">
               🏷️ {t("landing.nav.tagsCatalog")}
             </Link>
@@ -210,15 +218,13 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             >
               {t("landing.nav.startFree")}
             </button>
-            <button type="button" className="br-menu-toggle" aria-expanded={menuOpen} aria-controls="br-mobile-nav" aria-label={i18n.language === 'ru' ? 'Меню' : 'Menu'} onClick={() => setMenuOpen(!menuOpen)}>{menuOpen ? '✕' : '☰'}</button>
+            <button ref={menuToggle} type="button" className="br-menu-toggle" aria-expanded={menuOpen} aria-controls="br-mobile-nav" aria-label={i18n.language === 'ru' ? 'Меню' : 'Menu'} onClick={() => setMenuOpen(!menuOpen)}>{menuOpen ? '✕' : '☰'}</button>
           </div>
         </div>
         {menuOpen && <nav id="br-mobile-nav" className="br-mobile-nav max-h-[calc(100dvh-82px)] overflow-y-auto" aria-label={i18n.language === 'ru' ? 'Навигация' : 'Navigation'} onClick={() => setMenuOpen(false)}>
           <a href="#features">{t("landing.nav.features")}</a>
           <a href="#how-it-works">{t("landing.nav.howItWorks")}</a>
-          <Link to="/behance-title-generator">{t("landing.nav.titleGenerator")}</Link>
-          <Link to="/behance-description-generator">{t("landing.nav.descriptionGenerator")}</Link>
-          <Link to="/behance-tag-generator">{t("landing.nav.tagGenerator")}</Link>
+          {toolsLink}
           <Link to="/tags">{t("landing.nav.tagsCatalog")}</Link>
           <Link to="/guides">{t("landing.nav.guides")}</Link>
           <a href="#faq">{t("landing.nav.faq")}</a>
@@ -309,26 +315,31 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             <span>{t("landing.hero.trustNote")}</span>
           </div>
 
-          <div className="mx-auto grid w-full min-w-0 max-w-xl grid-cols-1 divide-y divide-blue-200/70 rounded-2xl border border-blue-200 bg-blue-50 text-left dark:divide-blue-400/20 dark:border-blue-400/25 dark:bg-blue-500/10">
-            {[
-              { to: "/behance-title-generator", symbol: "Tt", label: t("landing.hero.titleGeneratorLink"), hint: t("landing.hero.titleGeneratorHint") },
-              { to: "/behance-description-generator", symbol: "¶", label: t("landing.hero.descriptionGeneratorLink"), hint: t("landing.hero.descriptionGeneratorHint") },
-              { to: "/behance-tag-generator", symbol: "#", label: t("landing.hero.tagGeneratorLink"), hint: t("landing.hero.tagGeneratorHint") },
-            ].map(({ to, symbol, label, hint }) => (
-              <Link
-                key={to}
-                to={to}
-                className="group flex min-w-0 items-center gap-3 px-3 py-2.5 text-blue-800 transition-colors first:rounded-t-2xl last:rounded-b-2xl hover:bg-blue-100 dark:text-blue-200 dark:hover:bg-blue-500/20"
-              >
-                <span aria-hidden="true" className="w-5 shrink-0 text-center text-base font-black leading-5">{symbol}</span>
-                <span className="min-w-0 flex-1">
-                  <span className="block text-sm font-bold">{label}</span>
-                  <span className="mt-1 block text-xs text-zinc-600 dark:text-zinc-300">{hint}</span>
-                </span>
-                <span aria-hidden="true" className="text-lg leading-5 motion-safe:transition-transform motion-safe:group-hover:translate-x-1">→</span>
-              </Link>
-            ))}
-          </div>
+          <nav ref={tools} id="behance-tools" tabIndex={-1} aria-labelledby="br-tools-heading"
+            className="mx-auto w-full min-w-0 max-w-2xl scroll-mt-24 rounded-2xl text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-behance-blue">
+            <h2 id="br-tools-heading" className="mb-3 text-base font-bold">{t("landing.hero.toolsHeading")}</h2>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              {[
+                { to: "/behance-title-generator", symbol: "Tt", label: t("landing.hero.titleGeneratorLink"), hint: t("landing.hero.titleGeneratorHint") },
+                { to: "/behance-description-generator", symbol: "¶", label: t("landing.hero.descriptionGeneratorLink"), hint: t("landing.hero.descriptionGeneratorHint") },
+                { to: "/behance-cover-checker", symbol: "▣", label: t("landing.hero.coverCheckerLink"), hint: t("landing.hero.coverCheckerHint") },
+                { to: "/behance-tag-generator", symbol: "#", label: t("landing.hero.tagGeneratorLink"), hint: t("landing.hero.tagGeneratorHint") },
+              ].map(({ to, symbol, label, hint }) => (
+                <Link
+                  key={to}
+                  to={to}
+                  className="group flex min-w-0 items-start gap-2 rounded-2xl border border-blue-200 bg-blue-50 p-3 text-blue-800 transition-colors hover:bg-blue-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-behance-blue dark:border-blue-400/25 dark:bg-blue-500/10 dark:text-blue-200 dark:hover:bg-blue-500/20"
+                >
+                  <span aria-hidden="true" className="w-5 shrink-0 text-center text-base font-black leading-5">{symbol}</span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm font-bold">{label}</span>
+                    <span className="mt-1 block text-xs text-zinc-600 dark:text-zinc-300">{hint}</span>
+                  </span>
+                  <span aria-hidden="true" className="text-lg leading-5 motion-safe:transition-transform motion-safe:group-hover:translate-x-1">→</span>
+                </Link>
+              ))}
+            </div>
+          </nav>
 
           {/* INTERACTIVE MOCK PREVIEW CARD */}
           <div className="br-preview pt-8 max-w-4xl mx-auto">

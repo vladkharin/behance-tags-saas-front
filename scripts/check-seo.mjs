@@ -47,8 +47,36 @@ function inspectPage(html, expected, route) {
     }
     linkGraph.set(route, links);
     const caseGuide = "/guides/kak-oformit-kejs-chtoby-ego-zametili-klienty";
+    const companionTools = ["/behance-title-generator", "/behance-description-generator", "/behance-tag-generator"];
+    if (route === "/") {
+      const tools = one("nav#behance-tools");
+      assert.ok(tools.querySelector("h2")?.textContent.trim(), "Tool group needs a visible title");
+      assert.ok(doc.querySelector('header a[href="#behance-tools"]'), "Missing jump link to the tool group");
+      for (const target of [...companionTools, "/behance-cover-checker"]) {
+        assert.ok(links.has(target) && tools.querySelector('a[href="' + target + '"]'), "Missing direct tool link to " + target);
+      }
+    }
     if (["/", caseGuide, "/guides/kak-vyvesti-kejs-v-top-poiska-behance"].includes(route)) {
       assert.ok(links.has("/behance-description-generator"), route + ": missing crawlable link to the description tool");
+      assert.ok(links.has("/behance-cover-checker"), route + ": missing crawlable link to the cover checker");
+    }
+    if (route === "/behance-cover-checker") {
+      assert.equal(heading.textContent.trim(), "Проверка обложки Behance");
+      assert.ok(one('label[for="cc-file"]').textContent.trim(), "Missing image input label");
+      assert.ok(!one('input[type="file"]#cc-file').hasAttribute("name"), "Cover selection must remain local");
+      const examples = one("section#cc-examples");
+      assert.equal(examples.querySelector("h2")?.textContent.trim(), "Что меняется при кадрировании");
+      const cards = [...examples.querySelectorAll("article")];
+      assert.equal(cards.length, 2, "Both crop examples must be readable without JavaScript");
+      for (const card of cards) {
+        assert.ok(card.querySelector("h3")?.textContent.trim(), "Missing crop example title");
+        assert.ok(card.querySelector("p")?.textContent.trim(), "Missing explanation of the crop");
+      }
+      assert.ok(cards.some(card => /16:9/.test(card.textContent)), "Missing widescreen crop");
+      assert.ok(cards.some(card => /квадрат/i.test(card.textContent)), "Missing square crop");
+      for (const target of [...companionTools, caseGuide]) {
+        assert.ok(links.has(target), route + ": missing link to " + target);
+      }
     }
     if (route === "/behance-description-generator") {
       assert.equal(heading.textContent.trim(), "Описание проекта на Behance");

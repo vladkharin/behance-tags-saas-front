@@ -134,6 +134,29 @@ describe("Filtered traffic and tag generator", () => {
     expect(cells(titles, /Свой проект/)).toEqual(["8", "7", "4", "3", "2", "5"]);
   });
 
+  it("reports covers independently with only checks, rechecks, report copies and PNG starts", async () => {
+    showFunnel({
+      caseTools: [
+        { path: "/behance-cover-checker", visitors: 8, modes: [
+          { mode: "custom", activeVisitors: 7, checked: 6, rechecked: 5, copied: 4, downloadStarted: 3, saved: 99 },
+          { mode: "example", activeVisitors: 2, checked: 2, rechecked: 0, copied: 1, downloadStarted: 0 },
+        ] },
+      ],
+    });
+    const panel = await screen.findByRole("region", { name: "Проверка обложки для Behance" });
+    const table = within(panel).getByRole("table", { name: "Действия при проверке обложки" });
+    expect(panel).toHaveTextContent("Уникальные браузеры за 30 дней — 8");
+    expect(within(table).getAllByRole("columnheader").map(el => el.textContent)).toEqual([
+      "Режим", "Любое действие", "Получили результат проверки", "Проверили повторно", "Скопировали отчёт", "Запустили выгрузку PNG",
+    ]);
+    const cells = (name: RegExp) => within(within(table).getByRole("row", { name }))
+      .getAllByRole("cell").map(el => el.textContent);
+    expect(cells(/Свой проект/)).toEqual(["7", "6", "5", "4", "3"]);
+    expect(cells(/Готовый пример/)).toEqual(["2", "2", "0", "1", "0"]);
+    expect(panel).not.toHaveTextContent(/TXT|99|тегам/);
+    expect(panel).toHaveTextContent("Браузер не подтверждает сохранение PNG");
+  });
+
   it.each([{}, { caseTools: [] }, { caseTools: [{ path: "/future-tool", visitors: 2, modes: [] }] }])(
     "keeps the existing funnel without an available title report", async fields => {
       showFunnel(fields);
