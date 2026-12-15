@@ -8,8 +8,9 @@ export const CASE_TOOL_PATH = "/behance-title-generator";
 export const DESCRIPTION_TOOL_PATH = "/behance-description-generator";
 export const COVER_TOOL_PATH = "/behance-cover-checker";
 export const AUDIT_TOOL_PATH = "/behance-project-audit";
+export const COMPETITOR_TOOL_PATH = "/behance-competitor-analysis";
 export const PUBLIC_ACQUISITION_PATH =
-  /^\/(?:tags(?:\/[a-z0-9-]+)?|guides(?:\/[a-z0-9-]+)?|behance-tag-generator|behance-title-generator|behance-description-generator|behance-cover-checker|behance-project-audit|plans|help|demo|auth)?$/;
+  /^\/(?:tags(?:\/[a-z0-9-]+)?|guides(?:\/[a-z0-9-]+)?|behance-tag-generator|behance-title-generator|behance-description-generator|behance-cover-checker|behance-project-audit|behance-competitor-analysis|plans|help|demo|auth)?$/;
 
 export function publicAcquisitionPath(path: string): string | undefined {
   return path.length <= 200 && PUBLIC_ACQUISITION_PATH.test(path)

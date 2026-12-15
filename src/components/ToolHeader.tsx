@@ -12,6 +12,7 @@ const tools = [
   { id: "cover", to: "/behance-cover-checker", ru: "Обложка", en: "Cover" },
   { id: "tags", to: "/behance-tag-generator", ru: "Подбор тегов", en: "Tag generator" },
   { id: "audit", to: "/behance-project-audit", ru: "Аудит", en: "Audit" },
+  { id: "competitors", to: "/behance-competitor-analysis", ru: "Сравнение", en: "Compare" },
 ] as const;
 
 export function ToolHeader({ en, current = "tags" }: { en: boolean; current?: typeof tools[number]["id"] }) {

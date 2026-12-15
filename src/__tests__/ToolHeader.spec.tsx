@@ -24,7 +24,7 @@ describe("Public tool navigation", () => {
     expect(links[0]).toHaveFocus();
     expect(links.map(link => link.getAttribute("href"))).toEqual([
       "/behance-title-generator", "/behance-description-generator", "/behance-cover-checker",
-      "/behance-tag-generator", "#tg-editor", "/tags", "/guides", "/demo",
+      "/behance-tag-generator", "#tg-editor", "/behance-competitor-analysis", "/tags", "/guides", "/demo",
     ]);
     const current = within(menu).getByRole("link", { current: "page" });
     expect(current).toHaveAccessibleName(en ? "Audit" : "Аудит");
@@ -37,13 +37,24 @@ describe("Public tool navigation", () => {
     expect(menu).toHaveAttribute("data-open", "false");
   });
 
-  it.each(["titles", "description", "tags", "cover"] as const)("links from %s to the audit without project data", current => {
+  it.each([false, true])("marks the comparison page as current and links to the editor (English: %s)", en => {
+    render(<MemoryRouter><ToolHeader en={en} current="competitors" /></MemoryRouter>);
+    const active = screen.getByRole("link", { current: "page" });
+    expect(active).toHaveAccessibleName(en ? "Compare" : "Сравнение");
+    expect(active).toHaveAttribute("href", "#tg-editor");
+    expect(screen.getByRole("link", { name: en ? "Audit" : "Аудит" })).toHaveAttribute("href", "/behance-project-audit");
+  });
+
+  it.each(["titles", "description", "tags", "cover", "audit"] as const)("links from %s to the comparison without project data", current => {
     render(<MemoryRouter><ToolHeader en={false} current={current} /></MemoryRouter>);
     const toggle = screen.getByRole("button", { name: "Меню" });
     fireEvent.click(toggle);
-    const audit = screen.getByRole("link", { name: "Аудит" });
-    expect(audit).toHaveAttribute("href", "/behance-project-audit");
-    fireEvent.click(audit);
+    if (current !== "audit") {
+      expect(screen.getByRole("link", { name: "Аудит" })).toHaveAttribute("href", "/behance-project-audit");
+    }
+    const compare = screen.getByRole("link", { name: "Сравнение" });
+    expect(compare).toHaveAttribute("href", "/behance-competitor-analysis");
+    fireEvent.click(compare);
     expect(toggle).toHaveAttribute("aria-expanded", "false");
   });
 });

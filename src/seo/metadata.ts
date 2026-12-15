@@ -19,8 +19,8 @@ export interface SitemapEntry {
 
 const STATIC_PAGES: Record<string, { ru: [string, string]; en: [string, string] }> = {
   "/": {
-    ru: ["BeRanked — Аналитика и трекинг тегов на Behance", "Подготовьте название, описание, обложку и теги для Behance. Проверьте кейс перед публикацией, затем отслеживайте его позиции в поиске по тегам."],
-    en: ["BeRanked — Behance Tag Analytics & Rank Tracker", "Prepare your Behance title, description, cover and tags. Review the project before publishing, then track how it ranks in search for each tag."],
+    ru: ["BeRanked — Аналитика и трекинг тегов на Behance", "Подготовьте кейс для Behance, сравните его с похожими проектами и проверьте перед публикацией. Отслеживайте позиции по каждому тегу в поиске Behance."],
+    en: ["BeRanked — Behance Tag Analytics & Rank Tracker", "Prepare your Behance project, compare it with similar work and review it before publishing. Track how it ranks in search for each tag."],
   },
   "/tags": {
     ru: ["Теги для Behance по нишам: UI/UX, брендинг, 3D — BeRanked", "Каталог тегов для проектов на Behance: интерфейсы, брендинг, 3D, веб-дизайн и упаковка. Копируйте готовые подборки и проверяйте позиции своих кейсов."],
@@ -45,6 +45,10 @@ const STATIC_PAGES: Record<string, { ru: [string, string]; en: [string, string] 
   "/behance-project-audit": {
     ru: ["Аудит кейса Behance перед публикацией — BeRanked", "Проверьте название, направление, размер обложки и повторы в тегах. Получите список правок для кейса Behance. Изображение остаётся в браузере."],
     en: ["Behance project audit before publishing — BeRanked", "Check your title, creative field, cover size and duplicate tags. Get a list of fixes for your Behance project. The image stays in your browser."],
+  },
+  "/behance-competitor-analysis": {
+    ru: ["Анализ конкурентов на Behance — сравнение проектов | BeRanked", "Внесите вручную данные 1–3 похожих работ со ссылками и датами. Сравните названия, направления и теги, затем выберите одну правку для своего кейса."],
+    en: ["Behance competitor analysis — compare projects | BeRanked", "Manually add 1–3 similar projects with links and dates. Compare titles, creative fields and tags, then choose one change for your Behance case study."],
   },
   "/guides": {
     ru: ["Гайды по продвижению проектов и тегам Behance — BeRanked", "Руководства для дизайнеров: подбор тегов, проверка позиций и работа над видимостью проектов в поиске Behance."],
@@ -121,7 +125,7 @@ export function getSitemapEntries(): SitemapEntry[] {
   return [
     ...Object.keys(STATIC_PAGES).map(path => ({
       path,
-      ...(["/", "/behance-description-generator", "/behance-cover-checker", "/behance-project-audit"].includes(path) ? { lastmod: "2026-12-16" } : {}),
+      ...(["/", "/behance-description-generator", "/behance-cover-checker", "/behance-project-audit", "/behance-competitor-analysis"].includes(path) ? { lastmod: "2026-12-16" } : {}),
       ...(["/tags", "/behance-tag-generator", "/behance-title-generator"].includes(path) ? { lastmod: "2026-12-15" } : {}),
       ...(path === "/plans" ? { lastmod: "2026-12-13" } : {}),
       ...(path === "/guides" ? { lastmod: GUIDES_ARTICLES.reduce((latest, article) => article.updatedAt > latest ? article.updatedAt : latest, "") } : {}),
@@ -166,7 +170,7 @@ export function renderSitemap(): string {
 
 /** Fixed aliases for published HTML only. This is build-time data, never a request path. */
 export function renderPublicCanonicalNginx(entries: readonly SitemapEntry[] = getSitemapEntries()): string {
-  const allowed = /^(?:\/|\/(?:tags|guides|behance-tag-generator|behance-title-generator|behance-description-generator|behance-cover-checker|behance-project-audit|plans|help|terms|privacy|refund)|\/(?:tags|guides)\/[a-z0-9]+(?:-[a-z0-9]+)*)$/;
+  const allowed = /^(?:\/|\/(?:tags|guides|behance-tag-generator|behance-title-generator|behance-description-generator|behance-cover-checker|behance-project-audit|behance-competitor-analysis|plans|help|terms|privacy|refund)|\/(?:tags|guides)\/[a-z0-9]+(?:-[a-z0-9]+)*)$/;
   const paths = entries.map(entry => entry.path);
   if (paths.some(path => typeof path !== "string" || path !== path.trim() || !allowed.test(path))) {
     throw new Error("Canonical Nginx routes must be fixed public paths");

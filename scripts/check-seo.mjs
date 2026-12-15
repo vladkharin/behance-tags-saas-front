@@ -50,11 +50,13 @@ function inspectPage(html, expected, route) {
     const companionTools = ["/behance-title-generator", "/behance-description-generator", "/behance-tag-generator"];
     const preparationTools = [...companionTools, "/behance-cover-checker"];
     const audit = "/behance-project-audit";
+    const comparison = "/behance-competitor-analysis";
+    const comparisonGuide = "/guides/analiz-konkurentov-na-behance-cherez-tegi";
     if (route === "/") {
       const tools = one("nav#behance-tools");
       assert.ok(tools.querySelector("h2")?.textContent.trim(), "Tool group needs a visible title");
       assert.ok(doc.querySelector('header a[href="#behance-tools"]'), "Missing jump link to the tool group");
-      for (const target of [...preparationTools, audit]) {
+      for (const target of [...preparationTools, audit, comparison]) {
         assert.ok(links.has(target) && tools.querySelector('a[href="' + target + '"]'), "Missing direct tool link to " + target);
       }
     }
@@ -65,6 +67,19 @@ function inspectPage(html, expected, route) {
     }
     if (preparationTools.includes(route)) {
       assert.ok(links.has(audit), route + ": missing audit in the tool navigation");
+    }
+    if ([...preparationTools, audit, comparisonGuide, tagGuidePath].includes(route)) {
+      assert.ok(links.has(comparison), route + ": missing comparison link");
+    }
+    if (route === comparison) {
+      assert.equal(heading.textContent.trim(), "Анализ конкурентов на Behance");
+      assert.ok([...doc.querySelectorAll("h2")].some(h => h.textContent.trim() === "Сравнение проектов"), "Missing comparison heading");
+      assert.equal(one('nav#tg-nav a[aria-current="page"]').getAttribute("href"), "#tg-editor");
+      one("#tg-editor");
+      const text = one("main").textContent.replace(/\s+/g, " ");
+      assert.ok(text.includes("Linea — упаковка кофе") && text.includes("coffee packaging") && text.includes("2 из 3"), "Missing worked comparison");
+      assert.ok(links.has(comparisonGuide), "Missing competitor analysis guide");
+      assert.ok(doc.querySelector('a[href="/demo"]'), "Missing demo link on comparison page");
     }
     if (route === audit) {
       assert.equal(heading.textContent.trim(), "Аудит кейса Behance");

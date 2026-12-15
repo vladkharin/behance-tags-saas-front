@@ -185,6 +185,32 @@ describe("Filtered traffic and tag generator", () => {
     expect(cover).toHaveTextContent("Запустили выгрузку PNG");
   });
 
+  it("reports project comparisons and sample usage independently from project audits", async () => {
+    showFunnel({
+      caseTools: [
+        { path: "/behance-competitor-analysis", visitors: 13, modes: [
+          { mode: "custom", activeVisitors: 10, checked: 8, rechecked: 4, copied: 3, downloadStarted: 2, toTags: 99 },
+          { mode: "example", activeVisitors: 6, checked: 6, rechecked: 0, copied: 1, downloadStarted: 0 },
+        ] },
+        { path: "/behance-project-audit", visitors: 17, modes: [
+          { mode: "custom", activeVisitors: 11, checked: 11, rechecked: 6, copied: 2, downloadStarted: 1 },
+        ] },
+      ],
+    });
+    const panel = await screen.findByRole("region", { name: "Сравнение проектов Behance" });
+    const table = within(panel).getByRole("table", { name: "Действия при сравнении проектов" });
+    expect(panel).toHaveTextContent("Уникальные браузеры за 30 дней — 13");
+    expect(within(table).getAllByRole("columnheader").map(el => el.textContent)).toEqual([
+      "Режим", "Любое действие", "Сравнили проекты", "Сравнили повторно", "Скопировали отчёт", "Запустили выгрузку отчёта",
+    ]);
+    const cells = (name: RegExp) => within(within(table).getByRole("row", { name }))
+      .getAllByRole("cell").map(el => el.textContent);
+    expect(cells(/Свой проект/)).toEqual(["10", "8", "4", "3", "2"]);
+    expect(cells(/Готовый пример/)).toEqual(["6", "6", "0", "1", "0"]);
+    expect(panel).not.toHaveTextContent(/аудит|мониторинг|99/i);
+    expect(screen.getByRole("region", { name: "Аудит кейса на Behance" })).toHaveTextContent("Уникальные браузеры за 30 дней — 17");
+  });
+
   it.each([{}, { caseTools: [] }, { caseTools: [{ path: "/future-tool", visitors: 2, modes: [] }] }])(
     "keeps the existing funnel without an available title report", async fields => {
       showFunnel(fields);

@@ -39,7 +39,7 @@ export const GUIDES_ARTICLES: GuideArticle[] = [
     readTime: "9 мин",
     readTimeEn: "9 min",
     publishedAt: "2026-08-20",
-    updatedAt: "2026-12-14",
+    updatedAt: "2026-12-16",
     author: {
       name: "Влад Харин",
       nameEn: "Vlad Kharin",
@@ -117,7 +117,7 @@ export const GUIDES_ARTICLES: GuideArticle[] = [
         <tr><td>Банковское приложение</td><td>ui ux, mobile app, banking app, fintech, interface design</td><td>Описывает ли слово fintech продукт и показаны ли мобильные сценарии?</td></tr>
         <tr><td>Предметный 3D-ролик</td><td>3d animation, product visualization, motion design, cosmetics, blender</td><td>Использован ли Blender? Относится ли продукт к косметике?</td></tr>
       </tbody></table>
-      <p>Для расширения списка посмотрите <a href="/tags">каталог тегов по направлениям</a>. Сверяйте каждое слово с содержанием проекта; копирование тегов чужого кейса целиком не заменяет эту проверку.</p>
+      <p>Для расширения списка посмотрите <a href="/tags">каталог тегов по направлениям</a>. Затем <a href="/behance-competitor-analysis">сравните теги похожих проектов на Behance</a>. В учебном примере Linea тег <code>coffee packaging</code> встречается у 2 из 3 работ. Для дизайна пачки кофе фраза подходит. Если вы показываете только вывеску кофейни и меню, пропустите её.</p>
       <h2 id="format-rules">Язык и формат тегов</h2>
       <p>Выбирайте формулировки, которыми пользуется нужная аудитория. Для международного портфолио начните с привычных английских терминов, для локальной задачи проверьте и запросы на языке заказчика. Оснований обещать, что все клиенты ищут только на английском, нет.</p>
       <p>Фраза <code>brand identity</code> обычно понятнее случайного слитного написания. Вводите её в поле Project Tags отдельным тегом и проверяйте результат в интерфейсе. Не заменяйте поле тегов перечнем хештегов в тексте кейса.</p>
@@ -196,7 +196,7 @@ export const GUIDES_ARTICLES: GuideArticle[] = [
       <h2 id="strategy-pyramid">Example tag sets by discipline</h2>
       <p>These are ideas, not measured popular queries or guaranteed traffic sources. Keep only the relevant phrases.</p>
       <table><thead><tr><th>Project</th><th>Possible tags</th><th>Check</th></tr></thead><tbody><tr><td>Coffee shop identity</td><td>branding, brand identity, logo design, coffee branding, packaging design</td><td>Does the project actually include packaging and a wider identity?</td></tr><tr><td>Banking application</td><td>ui ux, mobile app, banking app, fintech, interface design</td><td>Are mobile banking workflows shown?</td></tr><tr><td>Product animation</td><td>3d animation, product visualization, motion design, cosmetics, blender</td><td>Was Blender used, and is the product a cosmetic?</td></tr></tbody></table>
-      <p>Use the <a href="/tags">tag catalogue by discipline</a> for more ideas. Copying another project's full tag list does not replace checking relevance.</p>
+      <p>Use the <a href="/tags">tag catalogue by discipline</a> for more ideas, then <a href="/behance-competitor-analysis">compare tags on similar Behance projects</a>. In the Linea practice example, 2 of 3 projects use <code>coffee packaging</code>. The phrase fits a coffee bag design. Skip it if your case study only shows café signage and a menu.</p>
       <h2 id="format-rules">Language and formatting</h2>
       <p>Use the language of your intended audience. Familiar English terms can be a starting point for an international portfolio; test local-language queries when targeting local clients. There is no basis for claiming that every client searches only in English.</p>
       <p>Readable phrases such as brand identity are clearer than arbitrary concatenations. Enter each phrase as a separate Project Tag and check it in the editor. Hashtags inside the case study text are not a substitute for this field.</p>
@@ -760,7 +760,7 @@ export const GUIDES_ARTICLES: GuideArticle[] = [
     readTime: "3 мин",
     readTimeEn: "2 min",
     publishedAt: "2026-08-28",
-    updatedAt: "2026-12-11",
+    updatedAt: "2026-12-16",
     author: {
       name: "Влад Харин",
       nameEn: "Vlad Kharin",
@@ -792,7 +792,8 @@ export const GUIDES_ARTICLES: GuideArticle[] = [
     ],
     contentHtml: `
       <h2 id="find-gaps">Выберите сопоставимые проекты</h2><p>Начните с задачи своего кейса: например, айдентика кофейни с упаковкой. Сравнивайте её с похожими работами, а не с любыми популярными проектами в разделе Design. Запишите запрос и выбранные фильтры, чтобы позднее повторить поиск.</p>
-      <p>Возьмите небольшую выборку, например пять проектов. Это удобный объём для ручного разбора, а не статистически представительная выборка и не обязательное число.</p>
+      <p>Выберите от одной до трёх работ с такой же задачей. Для <a href="/behance-competitor-analysis">анализа конкурентов на Behance</a> вручную укажите названия, направления и теги каждой работы. Добавьте ссылку и дату наблюдения, чтобы позже вернуться к источнику и проверить, что изменилось.</p>
+      <p>Сравните результаты и выберите одну правку, которую сможете проверить на своём проекте. Например, если на макетах есть и вывеска, и упаковка, уточните в названии, что вы разработали айдентику кофейни. Запишите исходный заголовок и дату изменения.</p>
       <h2 id="comparison">Соберите таблицу наблюдений</h2><p>Для каждого проекта запишите ссылку, тип работы, видимые теги и причину, по которой фраза подходит вашему кейсу. Отдельно помечайте догадки: неизвестное число запросов нельзя заменять предположением о высоком спросе.</p>
       <h3>Пример полного отбора кандидатов</h3>
       <p>Учебная задача: у нас логотип кофейни, меню и графика стакана, показанные на статичных мокапах. Условный проект A содержит айдентику и меню, B — упаковку кофе и 3D-ролик. Это вымышленные материалы для объяснения метода, а не проведённое исследование двух реальных проектов.</p>
@@ -825,7 +826,9 @@ export const GUIDES_ARTICLES: GuideArticle[] = [
       {"id": "sources", "title": "Official sources"},
     ],
     contentHtmlEn: `
-      <h2 id="find-gaps">Choose comparable projects</h2><p>Define your deliverable first: for example, a coffee shop identity with packaging. Compare similar projects, not every popular design project. Save the query and filters. A small sample such as five projects is manageable for manual review; it is not statistically representative.</p>
+      <h2 id="find-gaps">Choose comparable projects</h2><p>Start with what you designed, such as a coffee shop identity with packaging. Find one to three projects with a similar brief. Save the search query and filters so you can repeat the search later.</p>
+      <p>Use the <a href="/behance-competitor-analysis">Behance competitor analysis tool</a> to enter the links, observation dates, titles, creative fields and tags manually. The links help you revisit your sources. The tool compares the details you enter.</p>
+      <p>Choose one change you can test. If the project includes both signage and packaging, try a title that names the café identity you developed. Record the original title and the date of the change.</p>
       <h2 id="comparison">Build an observation table</h2><p>Record the URL, deliverable, visible tags and why each phrase fits your work. Keep assumptions separate from observations.</p>
       <h3>A complete candidate-selection example</h3>
       <p>Illustrative task: our work includes a café logo, menu and cup graphics on still mockups. Fictional project A contains an identity and menu; B contains coffee packaging and a 3D animation. These invented materials explain the method; they are not research into two real projects.</p>

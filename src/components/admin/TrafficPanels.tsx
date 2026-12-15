@@ -1,5 +1,5 @@
 import { sourceLabel } from "./funnelSources";
-import { AUDIT_TOOL_PATH, CASE_TOOL_PATH, COVER_TOOL_PATH, DESCRIPTION_TOOL_PATH } from "../../services/sourceAttribution";
+import { AUDIT_TOOL_PATH, CASE_TOOL_PATH, COMPETITOR_TOOL_PATH, COVER_TOOL_PATH, DESCRIPTION_TOOL_PATH } from "../../services/sourceAttribution";
 import type { CaseToolMode } from "../../services/acquisition";
 
 const qualityLabels = [
@@ -92,6 +92,15 @@ const casePanels = [
     note: "Содержимое полей, изображения и текст отчёта в аналитику не передаются. Браузер не подтверждает сохранение файла.",
     columns: [
       ["checked", "Получили результат аудита"], ["rechecked", "Проверили повторно"],
+      ["copied", "Скопировали отчёт"], ["downloadStarted", "Запустили выгрузку отчёта"],
+    ],
+  },
+  {
+    path: COMPETITOR_TOOL_PATH, heading: "Сравнение проектов Behance",
+    caption: "Действия при сравнении проектов",
+    note: "Названия, ссылки, даты и другие данные проектов в аналитику не передаются. Браузер не подтверждает сохранение файла.",
+    columns: [
+      ["checked", "Сравнили проекты"], ["rechecked", "Сравнили повторно"],
       ["copied", "Скопировали отчёт"], ["downloadStarted", "Запустили выгрузку отчёта"],
     ],
   },

@@ -280,6 +280,7 @@
     max-height:calc(100dvh - 82px); overflow-y:auto; overscroll-behavior:contain;
   }
   .tg-header nav a { min-height:44px; padding:8px; border-radius:8px; }
+  .tg-header nav a:last-child:nth-child(odd) { grid-column:1 / -1; justify-content:center; }
   .tg-header nav a[aria-current] { background:var(--tg-soft); }
   .tg-header nav [aria-current]::after { display:none; }
 }

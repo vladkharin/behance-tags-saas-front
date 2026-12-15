@@ -325,6 +325,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 { to: "/behance-cover-checker", symbol: "▣", label: t("landing.hero.coverCheckerLink"), hint: t("landing.hero.coverCheckerHint") },
                 { to: "/behance-tag-generator", symbol: "#", label: t("landing.hero.tagGeneratorLink"), hint: t("landing.hero.tagGeneratorHint") },
                 { to: "/behance-project-audit", symbol: "✓", label: t("landing.hero.projectAuditLink"), hint: t("landing.hero.projectAuditHint") },
+                { to: "/behance-competitor-analysis", symbol: "⇄", label: t("landing.hero.competitorAnalysisLink"), hint: t("landing.hero.competitorAnalysisHint") },
               ].map(({ to, symbol, label, hint }) => (
                 <Link
                   key={to}

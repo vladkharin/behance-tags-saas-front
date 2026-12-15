@@ -19,11 +19,12 @@ describe("Public HTML without browser APIs", () => {
     expect(html).toContain("Описание проекта на Behance");
     expect(html).toContain('href="#behance-tools"');
     const tools = html.match(/<nav\b[^>]*id="behance-tools"[^>]*>([\s\S]*?)<\/nav>/)?.[1] ?? "";
-    for (const route of ["title-generator", "description-generator", "tag-generator", "cover-checker", "project-audit"]) {
+    for (const route of ["title-generator", "description-generator", "tag-generator", "cover-checker", "project-audit", "competitor-analysis"]) {
       expect(tools).toContain('href="/behance-' + route + '"');
     }
     expect(tools).toContain("Проверка обложки Behance");
     expect(tools).toContain("Аудит кейса Behance");
+    expect(tools).toContain("Анализ конкурентов на Behance");
     expect(html).toContain("Генератор названий для Behance");
     expect(html).toContain("По описанию проекта или вручную");
     expect(html).not.toContain("aggregateRating");
@@ -130,6 +131,26 @@ describe("Public HTML without browser APIs", () => {
     }
     for (const route of ["title-generator", "description-generator", "tag-generator", "cover-checker"]) {
       expect(html).toContain('href="/behance-' + route + '"');
+    }
+  });
+
+  it("renders a worked comparison and links it to the relevant guides before JavaScript loads", async () => {
+    const path = "/behance-competitor-analysis";
+    const html = await renderPage(path);
+    const headings = [...html.matchAll(/<h1\b[^>]*>([\s\S]*?)<\/h1>/g)];
+    expect(headings).toHaveLength(1);
+    expect(headings[0][1].replace(/<[^>]+>/g, "").trim()).toBe("Анализ конкурентов на Behance");
+    expect(html).toMatch(/<h2\b[^>]*>Сравнение проектов<\/h2>/);
+    expect(html).toContain('id="tg-editor"');
+    const text = html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+    expect(text).toContain("Linea — упаковка кофе");
+    expect(text).toContain("coffee packaging");
+    expect(text).toContain("2 из 3");
+    expect(html).toContain('href="/guides/analiz-konkurentov-na-behance-cherez-tegi"');
+    expect(html).toContain('href="/demo"');
+    for (const slug of ["analiz-konkurentov-na-behance-cherez-tegi", "kak-pravilno-podbirat-tegi-na-behance"]) {
+      const guide = await renderPage("/guides/" + slug);
+      expect(guide).toMatch(/<a\b[^>]*\shref="\/behance-competitor-analysis"[^>]*>[^<]+<\/a>/);
     }
   });
 
