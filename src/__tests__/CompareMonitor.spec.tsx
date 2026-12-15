@@ -1,3 +1,4 @@
+import { authService } from "../api/auth.service";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
@@ -8,6 +9,8 @@ import {
   observeAccountPendingProject, readAccountPendingProject, readPendingProject, savePendingProject,
 } from "../services/pendingProject";
 import { compareSheet, type Sheet } from "../utils/competitorAnalysis";
+
+vi.mock("../api/auth.service", () => ({ authService: { getProfile:vi.fn() } }));
 
 const page = "/behance-competitor-analysis";
 const owner = "designer-1", other = "designer-2";
@@ -45,9 +48,11 @@ const send = () => fireEvent.click(screen.getByRole("button", { name: transfer }
 const expectPath = (path: string) => expect(screen.getByTestId("location").textContent)
   .toBe(JSON.stringify([path, "", "", null]));
 function serverDraft(url: string) {
-  observeAccountPendingProject(owner, {
-    url, draftId: "draft-1", expiresAt: new Date(Date.now() + 60_000).toISOString(),
-  });
+  const draft = {url, draftId: "draft-1", expiresAt: new Date(Date.now() + 60_000).toISOString()};
+  localStorage.setItem("userId", owner);
+  localStorage.setItem("token", "local-test");
+  observeAccountPendingProject(owner, draft);
+  vi.mocked(authService.getProfile).mockResolvedValueOnce({ ...profile, pendingProject:draft });
 }
 
 beforeEach(() => {
@@ -162,23 +167,24 @@ describe("CompareMonitor", () => {
     expect(readPendingProject()).toEqual(before);
   });
 
-  it("rechecks the latest server draft at click time and refuses to replace it", () => {
+  it("rechecks the latest server draft at click time and refuses to replace it", async () => {
     render(view());
     serverDraft(reference);
     const before = readAccountPendingProject(owner);
     expect(before?.serverDraftId).toBe("draft-1");
     send();
+    expect(await screen.findByRole("alert")).toBeVisible();
     expectPath(page);
-    expect(screen.getByRole("alert")).toBeVisible();
     expect(readAccountPendingProject(owner)).toEqual(before);
     expect(readPendingProject()).toBeNull();
   });
 
-  it("reuses the exact server draft without creating a competing local draft", () => {
+  it("reuses the exact server draft without creating a competing local draft", async () => {
     serverDraft(own);
     const before = readAccountPendingProject(owner);
     render(view());
     send();
+    await screen.findByText("Кабинет");
     expectPath("/");
     expect(readAccountPendingProject(owner)).toEqual(before);
     expect(readPendingProject()).toBeNull();

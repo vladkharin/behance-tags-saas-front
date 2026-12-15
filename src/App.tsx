@@ -1,6 +1,7 @@
 import { CompetitorAnalysisPage } from "./pages/CompetitorAnalysisPage";
 import { ProjectAuditPage } from "./pages/ProjectAuditPage";
 import { useContext, useEffect } from "react";
+import { normalizeBehanceProjectUrl } from "./services/pendingProject";
 import { CaseOwner } from "./context/caseOwner";
 import { CaseWorkspace, useCaseWorkspace } from "./context/caseWorkspace";
 import { CoverCheckerPage } from "./pages/CoverCheckerPage";
@@ -37,8 +38,16 @@ const AuthRoute: React.FC = () => {
   const { isAuthenticated } = useAuth();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
+  const { state } = useLocation();
+  const { comparison } = useContext(CaseWorkspace);
 
   if (isAuthenticated) {
+    // Only the in-memory comparison can opt in. Never accept a redirect URL.
+    const { checked, draft } = comparison;
+    if (state?.returnToComparison === true && checked && checked === draft &&
+        !checked.sample && normalizeBehanceProjectUrl(checked.own.url)) {
+      return <Navigate to="/behance-competitor-analysis" replace state={{ focusMonitor: true }} />;
+    }
     return <Navigate to="/" replace />;
   }
 

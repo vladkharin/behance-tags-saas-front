@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { MemoryRouter, useNavigate } from "react-router-dom";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { MemoryRouter, useLocation, useNavigate } from "react-router-dom";
 import { MainApp } from "../App";
 import api from "../api/axios";
 import { AuthProvider } from "../context/AuthContext";
@@ -20,7 +20,11 @@ vi.mock("../api/axios", () => ({
   },
 }));
 vi.mock("../api/auth.service", () => ({
-  authService: { logout: vi.fn(), login: vi.fn(async () => ({ user: "bob", access_token: "bob-session" })) },
+  authService: {
+    logout: vi.fn(),
+    login: vi.fn(async () => ({ user: "bob", access_token: "bob-session" })),
+    verifyCode: vi.fn(async () => ({ user: "bob", access_token: "bob-session" })),
+  },
 }));
 vi.mock("../context/ThemeContextInstance", () => ({
   useTheme: () => ({ theme: "light", toggleTheme: vi.fn() }),
@@ -48,12 +52,15 @@ const save = "Сохранить во вкладке";
 const load = "Открыть черновик";
 
 function Controls() {
-  const { profile, login, logout } = useAuth();
+  const { profile, login, verifyCode, logout } = useAuth();
+  const { pathname, search, hash, state } = useLocation();
   const go = useNavigate();
   return <aside>
     <div data-testid="profile">{profile?.id ?? "guest"}</div>
+    <code data-testid="route">{JSON.stringify([pathname, search, hash, state])}</code>
     <button onClick={logout}>Logout</button>
     <button onClick={() => void login({ email: "bob@example.test" })}>Login as Bob</button>
+    <button onClick={() => void verifyCode({ email: "bob@example.test", code: "123456" })}>Verify Bob</button>
     <button onClick={() => go(-1)}>Back</button>
     <button onClick={() => go(titlePath)}>Title editor</button>
     <button onClick={() => go(descriptionPath)}>Description editor</button>
@@ -64,8 +71,8 @@ function account(id: string) {
   localStorage.setItem("userId", id);
   localStorage.setItem("token", id + "-session");
 }
-function mount(path: string) {
-  return render(<MemoryRouter initialEntries={[path]}>
+function mount(path: string, state: Record<string, boolean> | null = null) {
+  return render(<MemoryRouter initialEntries={[{ pathname: path, state }]}>
     <AuthProvider><Controls /><MainApp /></AuthProvider>
   </MemoryRouter>);
 }
@@ -78,6 +85,8 @@ const click = (name: string) => fireEvent.click(screen.getByRole("button", { nam
 const field = (label: RegExp | string) => screen.getByLabelText<HTMLInputElement | HTMLTextAreaElement>(label);
 const change = (input: HTMLElement, value: string) => fireEvent.change(input, { target: { value } });
 const transfer = () => screen.queryByRole("button", { name: send });
+const expectRoute = (path: string, state: Record<string, boolean> | null = null) =>
+  expect(screen.getByTestId("route").textContent).toBe(JSON.stringify([path, "", "", state]));
 
 async function switchTab(event: Event = new StorageEvent("storage", { key: "token" })) {
   await act(async () => {
@@ -246,20 +255,82 @@ describe("Case tools and account changes", () => {
     expect(screen.getByRole("group", { name: "Мой кейс" })).toBeVisible();
   });
 
-  it("lets a guest sign in here, go back and explicitly transfer only the owner's link", async () => {
+  it.each(["Login as Bob", "Verify Bob"])("returns to the guest's comparison and awaits transfer after %s", async action => {
     localStorage.clear();
     await view(comparisonPath, "guest");
     preparePair();
     expect(transfer()).toBeNull();
     fireEvent.click(screen.getByRole("link", { name: "Войти в BeRanked" }));
-    click("Login as Bob");
-    await screen.findByText("Dashboard");
-    click("Back");
-    expect(screen.getByText("bob@example.test")).toBeInTheDocument();
+    expectRoute("/auth", { returnToComparison: true });
+    expect(readPendingProject()).toBeNull();
+    const finish = deferProfile();
+    await act(async () => { click(action); });
+    expect(transfer()).toBeNull();
+    expect(screen.queryByText("Dashboard")).toBeNull();
+    await finish();
+    expectRoute(comparisonPath, { focusMonitor: true });
+    expect(screen.getByDisplayValue(title)).toBeVisible();
+    expect(screen.getByDisplayValue(referenceTitle)).toBeVisible();
+    expect(screen.getByText("bob@example.test")).toBeVisible();
+    const heading = screen.getByRole("heading", { name: "Проверка позиций после публикации" });
+    await waitFor(() => expect(heading).toHaveFocus());
+    expect(JSON.stringify(sessionStorage)).not.toMatch(/Violet|Orchid|111111111|222222222/);
     expect(readPendingProject()).toBeNull();
     click(send);
+    await screen.findByText("Dashboard");
+    expectRoute("/");
     expect(readPendingProject()).toMatchObject({ url: ownUrl, accountId: "bob" });
     expect(JSON.stringify(sessionStorage)).not.toContain(referenceUrl);
+  });
+
+  it("keeps ordinary sign-in bound for the dashboard even when there is a comparison", async () => {
+    localStorage.clear();
+    await view(comparisonPath, "guest");
+    preparePair();
+    fireEvent.click(screen.getByRole("link", { name: "Войти" }));
+    expectRoute("/auth");
+    click("Login as Bob");
+    await screen.findByText("Dashboard");
+    expectRoute("/");
+    expect(readPendingProject()).toBeNull();
+  });
+
+  it("does not prepare a return to a comparison without the owner's own published link", async () => {
+    localStorage.clear();
+    await view(comparisonPath, "guest");
+    preparePair();
+    const own = within(screen.getByRole("group", { name: "Мой кейс" }));
+    change(own.getByLabelText(/^Ссылка/), "");
+    click("Сравнить ещё раз");
+    fireEvent.click(screen.getByRole("link", { name: "Войти в BeRanked" }));
+    expectRoute("/auth");
+    click("Login as Bob");
+    await screen.findByText("Dashboard");
+    expectRoute("/");
+    expect(readPendingProject()).toBeNull();
+  });
+
+  it("ignores a return flag on reload when the comparison is no longer in memory", async () => {
+    localStorage.clear();
+    mount("/auth", { returnToComparison: true });
+    click("Login as Bob");
+    await screen.findByText("Dashboard");
+    expectRoute("/");
+    expect(readPendingProject()).toBeNull();
+  });
+
+  it("drops the return flag if a different tab signs in while the guest is at the login form", async () => {
+    localStorage.clear();
+    await view(comparisonPath, "guest");
+    preparePair();
+    fireEvent.click(screen.getByRole("link", { name: "Войти в BeRanked" }));
+    expectRoute("/auth", { returnToComparison: true });
+    await switchTab();
+    expectRoute("/");
+    expect(screen.getByText("Dashboard")).toBeVisible();
+    click("Back");
+    expectRoute(comparisonPath);
+    expectEmptyPair();
   });
 
   it("does not claim a guest's comparison on an unrelated login in another tab", async () => {
