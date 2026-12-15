@@ -1,3 +1,4 @@
+import { getNetworkMessage } from "../../utils/networkError";
 import { sourceLabel } from "./funnelSources";
 import {
   TrafficQualityPanel,
@@ -74,14 +75,16 @@ export function AdminFunnelTab() {
       api.get<Funnel>("/admin/funnel"),
       api.get<Operations>("/admin/operations"),
     ]);
-    if (request !== generation.current || token !== currentToken()) return;
+    if (request !== generation.current) return;
+    setLoading(false);
+    if (token !== currentToken()) return;
     if (results[0].status === "fulfilled") setFunnel(results[0].value.data);
     if (results[1].status === "fulfilled") setOperations(results[1].value.data);
-    if (results.some((r) => r.status === "rejected"))
-      setError(
-        "Часть данных недоступна. Повторите обновление; предыдущие значения могут устареть.",
-      );
-    setLoading(false);
+    const failure = results.find(result => result.status === "rejected");
+    if (failure) {
+      const reason = getNetworkMessage(failure.reason, "ru") ?? "Часть данных недоступна.";
+      setError(`${reason} Повторите обновление. Предыдущие значения могут устареть.`);
+    }
   }, []);
   const invalidate = useCallback(() => {
     ++generation.current;
@@ -126,7 +129,7 @@ export function AdminFunnelTab() {
         <h1 className="text-2xl font-bold">Воронка и состояние сервиса</h1>
         <button
           type="button"
-          disabled={loading}
+          disabled={loading || preferenceBusy}
           onClick={() => void load()}
           className="rounded-xl bg-blue-600 px-4 py-2 text-white disabled:opacity-50"
         >

@@ -1,7 +1,9 @@
 import { AdminFunnelTab } from "../components/admin/AdminFunnelTab";
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import { useTheme } from "../context/ThemeContextInstance";
 import { useToast } from "../context/ToastContext";
+import { getNetworkMessage } from "../utils/networkError";
+import { readLocalStorage } from "../utils/browserStorage";
 import { adminService } from "../services/adminService";
 import { AdminHeader, type AdminTab } from "../components/admin/AdminHeader";
 import { AdminOverviewTab } from "../components/admin/AdminOverviewTab";
@@ -54,100 +56,74 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToApp }) =
   const [adjustBalanceTarget, setAdjustBalanceTarget] = useState<{ id: string; email: string; tagBalance: number } | null>(null);
   const [changePlanTarget, setChangePlanTarget] = useState<{ id: string; email: string; plan: PlanType; planExpiresAt?: string | null } | null>(null);
 
-  // FETCH SUMMARY
-  const fetchSummary = useCallback(async () => {
-    try {
-      const res = await adminService.getSummary();
-      setSummary(res);
-    } catch (e) {
-      console.error("Failed to load admin summary", e);
-      showToast("Ошибка загрузки сводки", "error");
-    }
-  }, [showToast]);
+  const tabRequest = useRef(0);
+  const detailsRequest = useRef(0);
+  const [loadError, setLoadError] = useState("");
+  const [revision, setRevision] = useState(0);
 
-  // FETCH USERS
-  const fetchUsers = useCallback(async () => {
+  // The most recent filter/tab owns the result. Keep the last successful data on error.
+  const loadTab = useCallback(async (manual = false) => {
+    const request = ++tabRequest.current;
+    const token = readLocalStorage("token");
+    const isCurrent = () => request === tabRequest.current && token === readLocalStorage("token");
+    setLoadError("");
+    setIsRefreshing(activeTab !== "funnel");
+    if (activeTab === "funnel") return;
     try {
-      const res = await adminService.getUsers({
-        search: userSearch,
-        plan: userPlanFilter,
-        page: userPage,
-        limit: 15,
-      });
-      setUsersData(res);
-    } catch (e) {
-      console.error("Failed to load users", e);
-      showToast("Ошибка загрузки пользователей", "error");
-    }
-  }, [userSearch, userPlanFilter, userPage, showToast]);
-
-  // FETCH PAYMENTS
-  const fetchPayments = useCallback(async () => {
-    try {
-      const res = await adminService.getPayments({
-        search: paymentSearch,
-        status: paymentStatusFilter,
-        provider: paymentProviderFilter,
-        page: paymentPage,
-        limit: 15,
-      });
-      setPaymentsData(res);
-    } catch (e) {
-      console.error("Failed to load payments", e);
-      showToast("Ошибка загрузки журнала платежей", "error");
-    }
-  }, [paymentSearch, paymentStatusFilter, paymentProviderFilter, paymentPage, showToast]);
-
-  // FETCH ACTIVITY
-  const fetchActivity = useCallback(async () => {
-    try {
-      const res = await adminService.getActivityFeed(35);
-      setActivity(res);
-    } catch (e) {
-      console.error("Failed to load activity", e);
-      showToast("Ошибка загрузки ленты активности", "error");
-    }
-  }, [showToast]);
-
-  // LOAD DATA BASED ON TAB
-  useEffect(() => {
-    if (activeTab === "overview") {
-      // Load server data when the selected tab or filter changes.
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      void fetchSummary();
-    } else if (activeTab === "users") {
-      fetchUsers();
-    } else if (activeTab === "payments") {
-      fetchPayments();
-    } else if (activeTab === "activity") {
-      fetchActivity();
-    }
-  }, [activeTab, fetchSummary, fetchUsers, fetchPayments, fetchActivity]);
-
-  const handleGlobalRefresh = async () => {
-    setIsRefreshing(true);
-    try {
-      if (activeTab === "overview") await fetchSummary();
-      if (activeTab === "users") await fetchUsers();
-      if (activeTab === "payments") await fetchPayments();
-      if (activeTab === "activity") await fetchActivity();
-      showToast("Данные успешно обновлены", "success", undefined, 1500);
+      if (activeTab === "overview") {
+        const res = await adminService.getSummary();
+        if (isCurrent()) setSummary(res);
+      } else if (activeTab === "users") {
+        const res = await adminService.getUsers({ search: userSearch, plan: userPlanFilter, page: userPage, limit: 15 });
+        if (isCurrent()) setUsersData(res);
+      } else if (activeTab === "payments") {
+        const res = await adminService.getPayments({
+          search: paymentSearch, status: paymentStatusFilter, provider: paymentProviderFilter, page: paymentPage, limit: 15,
+        });
+        if (isCurrent()) setPaymentsData(res);
+      } else {
+        const res = await adminService.getActivityFeed(35);
+        if (isCurrent()) setActivity(res);
+      }
+      if (manual && isCurrent()) showToast("Данные успешно обновлены", "success", undefined, 1500);
+    } catch (error) {
+      if (isCurrent()) setLoadError(getNetworkMessage(error, "ru") ?? "Не удалось загрузить данные.");
     } finally {
-      setIsRefreshing(false);
+      if (request === tabRequest.current) setIsRefreshing(false);
     }
+  }, [activeTab, userSearch, userPlanFilter, userPage, paymentSearch, paymentStatusFilter, paymentProviderFilter, paymentPage, showToast]);
+
+  const invalidateTab = useCallback(() => { ++tabRequest.current; }, []);
+
+  useEffect(() => {
+    // Defer the read until after a possible StrictMode cleanup.
+    let active = true;
+    void Promise.resolve().then(() => { if (active) void loadTab(); });
+    return () => {
+      active = false;
+      invalidateTab();
+    };
+  }, [loadTab, revision, invalidateTab]);
+
+  useEffect(() => () => { ++detailsRequest.current; }, []);
+
+  const handleGlobalRefresh = () => {
+    if (!isRefreshing) void loadTab(true);
   };
 
-  // OPEN USER DETAILS
   const handleOpenUserDetails = async (userId: string) => {
+    const request = ++detailsRequest.current;
+    const token = readLocalStorage("token");
+    const isCurrent = () => request === detailsRequest.current && token === readLocalStorage("token");
     setDetailsLoading(true);
-    setSelectedUserDetails(null);
+    setSelectedUserDetails(current => current?.id === userId ? current : null);
     try {
       const res = await adminService.getUserDetails(userId);
-      setSelectedUserDetails(res);
-    } catch {
-      showToast("Не удалось загрузить карточку пользователя", "error");
+      if (isCurrent()) setSelectedUserDetails(res);
+    } catch (error) {
+      if (isCurrent()) showToast(getNetworkMessage(error, "ru") ?? "Не удалось загрузить карточку пользователя", "error");
     } finally {
-      setDetailsLoading(false);
+      if (request === detailsRequest.current) setDetailsLoading(false);
     }
   };
 
@@ -156,12 +132,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToApp }) =
     try {
       await adminService.adjustUserBalance(userId, amount, mode);
       showToast("Баланс тегов успешно изменен!", "success");
-      fetchUsers();
+      setRevision(value => value + 1);
       if (selectedUserDetails && selectedUserDetails.id === userId) {
         handleOpenUserDetails(userId);
       }
-    } catch {
-      showToast("Ошибка при изменении баланса", "error");
+    } catch (error) {
+      const reason = getNetworkMessage(error, "ru");
+      showToast(reason ? `${reason} Проверьте данные пользователя перед повторной отправкой.` : "Ошибка при изменении баланса", "error");
     }
   };
 
@@ -170,12 +147,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToApp }) =
     try {
       await adminService.updateUserPlan(userId, plan, planExpiresAt);
       showToast(`Тариф пользователя успешно изменен на ${plan}!`, "success");
-      fetchUsers();
+      setRevision(value => value + 1);
       if (selectedUserDetails && selectedUserDetails.id === userId) {
         handleOpenUserDetails(userId);
       }
-    } catch {
-      showToast("Ошибка при смене тарифа", "error");
+    } catch (error) {
+      const reason = getNetworkMessage(error, "ru");
+      showToast(reason ? `${reason} Проверьте данные пользователя перед повторной отправкой.` : "Ошибка при смене тарифа", "error");
     }
   };
 
@@ -196,7 +174,15 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToApp }) =
 
       {/* MAIN BODY */}
       <main className="flex-1 max-w-7xl mx-auto w-full px-6 md:px-12 py-8">
-        {activeTab === "overview" && (
+        {loadError && (
+          <section role="alert" className="mb-6 flex flex-wrap items-center gap-3 rounded-xl bg-amber-500/10 p-4 text-sm">
+            <p>{loadError} Данные на экране могут быть устаревшими.</p>
+            <button type="button" disabled={isRefreshing} onClick={handleGlobalRefresh} className="font-bold underline">
+              Повторить загрузку
+            </button>
+          </section>
+        )}
+        {activeTab === "overview" && (!loadError || summary) && (
           <AdminOverviewTab
             summary={summary}
             loading={!summary && isRefreshing}
@@ -263,7 +249,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToApp }) =
       <UserDetailsModal
         user={selectedUserDetails}
         loading={detailsLoading}
-        onClose={() => setSelectedUserDetails(null)}
+        onClose={() => {
+          ++detailsRequest.current;
+          setDetailsLoading(false);
+          setSelectedUserDetails(null);
+        }}
         onAdjustBalance={(u) => setAdjustBalanceTarget({ id: u.id, email: u.email, tagBalance: u.tagBalance })}
         onChangePlan={(u) => setChangePlanTarget({ id: u.id, email: u.email, plan: u.plan, planExpiresAt: u.planExpiresAt })}
       />

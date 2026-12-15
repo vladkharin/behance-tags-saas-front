@@ -1,3 +1,4 @@
+import { WaitingLabel } from "./WaitingLabel";
 import React from "react";
 import { Navigate, Outlet } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth";
@@ -11,8 +12,9 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ adminOnly = fals
 
   if (isLoading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-behance-grayBg dark:bg-behance-darkBg">
+      <div role="status" className="flex flex-col gap-3 p-4 text-zinc-900 dark:text-zinc-100 min-h-screen items-center justify-center bg-behance-grayBg dark:bg-behance-darkBg">
         <div className="w-6 h-6 rounded-full border-2 border-behance-blue border-t-transparent animate-spin"></div>
+        <WaitingLabel delayed />
       </div>
     );
   }

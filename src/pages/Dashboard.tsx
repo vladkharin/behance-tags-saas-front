@@ -1,9 +1,11 @@
+import { WaitingLabel } from "../components/WaitingLabel";
 import { recordReportViewed } from "../services/productEvents";
 import { recordCtaClick } from "../services/acquisition";
 import { normalizeBehanceProjectUrl, readAccountPendingProject, resolvePendingProject, type AccountPendingProject } from "../services/pendingProject";
 import { useLocation } from "react-router-dom";
 import React, { useState, useEffect, useCallback, useMemo, useRef, useEffectEvent, useLayoutEffect } from "react";
 import { useTranslation } from "react-i18next";
+import { getNetworkMessage } from "../utils/networkError";
 import { apiErrorMessage } from "../utils/apiErrorMessage";
 import { scanFailureMessage } from "../utils/scanFailureMessage";
 import { readLocalStorage } from "../utils/browserStorage";
@@ -85,6 +87,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
   const { showToast, confirm, closeConfirm } = useToast();
   const { user: accountId, profile: user, isAuthenticated, isAdmin } = useAuth();
   const refreshGeneration = useRef(0);
+  const pendingRefresh = useRef<number | null>(null);
   const actionGeneration = useRef(0);
   const pendingResolutionGeneration = useRef(0);
   const activeAccount = useRef(accountId);
@@ -125,6 +128,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
   const [visibleTags, setVisibleTags] = useState<string[]>([]);
   const [focusedTag, setFocusedTag] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<{ message: string; importUrl?: string } | null>(null);
   const [detailsLoading, setDetailsLoading] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
   const [isPolling, setIsPolling] = useState(false);
@@ -363,7 +367,8 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
   // Refresh project details
   const refreshData = useCallback(
-    async (targetId: string, isInitialLoad = false) => {
+    async (targetId: string, source: "open" | "poll" | "retry", knownProjects?: BehanceProject[]) => {
+      const isInitialLoad = source !== "poll";
       const isTargetDemo = targetId === MOCK_DEMO_PROJECT.id;
       if (isTargetDemo) {
         setProjectData(MOCK_DEMO_DETAILS);
@@ -376,20 +381,27 @@ export const Dashboard: React.FC<DashboardProps> = ({
       }
 
       const generation = ++refreshGeneration.current;
-      const token = readLocalStorage("token");
+      pendingRefresh.current = generation;
+      const isCurrent = captureAction();
       try {
-        const [detailsRes, historyRes, listRes] = await Promise.all([
+        // Wait for the full batch before allowing another poll, even if one read fails.
+        const [details, history, list] = await Promise.allSettled([
           analyticsService.getProjectDetails(targetId),
           analyticsService.getProjectHistory(targetId),
-          analyticsService.getUserProjects(),
+          knownProjects ?? analyticsService.getUserProjects(),
         ]);
 
-        if (generation !== refreshGeneration.current || token !== readLocalStorage("token")) return;
-        const prevStatus = projectData?.status;
+        if (generation !== refreshGeneration.current || !isCurrent()) return;
+        if (details.status === "rejected") throw details.reason;
+        if (history.status === "rejected") throw history.reason;
+        if (list.status === "rejected") throw list.reason;
+        const [detailsRes, historyRes, listRes] = [details.value, history.value, list.value];
+        setLoadError(null);
+        const prevStatus = projectData?.activeProject?.id === targetId ? projectData.status : undefined;
         if (prevStatus === "PROCESSING" && detailsRes.status === "IDLE" && detailsRes.lastAnalyzedAt) {
           fireConfetti();
           showToast(t("dashboard.toasts.updateSuccess"), "success");
-          if (visibleTags.length === 0) {
+          if (source === "poll" && visibleTags.length === 0) {
             const allTags = detailsRes.tagsMatrix.map((t) => t.tag);
             setVisibleTags(allTags);
             analyticsService.toggleAllTagsOnChart(targetId, true).catch(() => {});
@@ -410,15 +422,20 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
         setIsPolling(listRes.some((p) => ["PENDING", "PROCESSING"].includes(p.analysisStatus)) || ["PENDING", "PROCESSING"].includes(detailsRes.status));
       } catch (e) {
-        console.error("Failed to refresh dashboard data", e);
+        if (generation !== refreshGeneration.current || !isCurrent()) return;
+        setLoadError({ message: getNetworkMessage(e, i18n.language) ?? t("dashboard.toasts.loadError") });
+        setIsPolling(false);
+      } finally {
+        if (pendingRefresh.current === generation) pendingRefresh.current = null;
       }
     },
-    [projectData, visibleTags.length, showToast, t],
+    [projectData, visibleTags.length, showToast, t, i18n.language, captureAction],
   );
 
   const handleTryDemo = useCallback(async () => {
     ++actionGeneration.current;
     ++refreshGeneration.current;
+    setLoadError(null);
     setActionLoading(false);
     setDetailsLoading(true);
     try {
@@ -439,8 +456,35 @@ export const Dashboard: React.FC<DashboardProps> = ({
     }
   }, [showToast, t]);
 
-  // Initial load
-  const loadInitialProject = useEffectEvent((id: string) => refreshData(id, true));
+  // A lost import response is ambiguous. Check the list without submitting the form again.
+  const loadProjects = async (importUrl?: string) => {
+    const isCurrent = captureAction();
+    const generation = ++refreshGeneration.current;
+    try {
+      const list = await analyticsService.getUserProjects();
+      if (!isCurrent() || generation !== refreshGeneration.current) return;
+      setLoadError(null);
+      setProjects(list);
+      // A project may have a new slug after the import. The Behance ID is stable.
+      const importId = importUrl && normalizeBehanceProjectUrl(importUrl)?.match(/\/gallery\/(\d+)/)?.[1];
+      const target = importUrl
+        ? list.find(project => importId && project.behanceId === importId)
+        : list[0];
+      if (!target) {
+        setIsAddingNew(true);
+        if (importUrl) showToast(i18n.language === "ru" ? "Проекта пока нет в списке." : "This project is not in the list yet.", "info");
+        return;
+      }
+      setIsAddingNew(false);
+      setSelectedProjectId(target.id);
+      await refreshData(target.id, "open", list);
+    } catch (error) {
+      if (!isCurrent() || generation !== refreshGeneration.current) return;
+      setLoadError({ message: getNetworkMessage(error, i18n.language) ?? t("dashboard.toasts.loadError"), importUrl });
+    }
+  };
+
+  const loadInitialProjects = useEffectEvent(() => loadProjects());
   const invalidateRefresh = useCallback(() => { ++refreshGeneration.current; }, []);
 
   useEffect(() => {
@@ -450,6 +494,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
       await Promise.resolve();
       if (!mounted) return;
       setLoading(true);
+      setLoadError(null);
       setProjectData(null);
       setProjects([]);
       setHistory({});
@@ -479,26 +524,8 @@ export const Dashboard: React.FC<DashboardProps> = ({
         setPendingProject(recovered);
       }
 
-      try {
-        const list = await analyticsService.getUserProjects();
-        if (!mounted) return;
-
-        const safeList = list || [];
-        setProjects(safeList);
-
-        if (safeList.length > 0) {
-          const firstId = safeList[0].id;
-          setSelectedProjectId(firstId);
-          setIsDemoMode(false);
-          await loadInitialProject(firstId);
-        } else {
-          setIsAddingNew(true);
-        }
-      } catch (err) {
-        console.error("Error during dashboard init", err);
-      } finally {
-        if (mounted) setLoading(false);
-      }
+      await loadInitialProjects();
+      if (mounted) setLoading(false);
     };
 
     init();
@@ -511,15 +538,46 @@ export const Dashboard: React.FC<DashboardProps> = ({
   // Polling loop
   useEffect(() => {
     let intervalId: ReturnType<typeof setInterval> | undefined;
-    if (isPolling && selectedProjectId && !isDemoMode) {
+    if (isPolling && selectedProjectId && !isDemoMode && !loading && !detailsLoading && !actionLoading) {
       intervalId = setInterval(() => {
-        refreshData(selectedProjectId);
+        if (pendingRefresh.current === refreshGeneration.current) return;
+        void refreshData(selectedProjectId, "poll");
       }, 3000);
     }
     return () => {
       if (intervalId) clearInterval(intervalId);
     };
-  }, [isPolling, selectedProjectId, refreshData, isDemoMode]);
+  }, [isPolling, selectedProjectId, refreshData, isDemoMode, loading, detailsLoading, actionLoading]);
+
+  const retryLoad = async () => {
+    if (!loadError || loading || detailsLoading || actionLoading) return;
+    const isCurrent = captureAction();
+    if (!isCurrent()) return;
+    setDetailsLoading(true);
+    try {
+      if (selectedProjectId) {
+        await refreshData(selectedProjectId, "retry");
+      } else {
+        await loadProjects(loadError.importUrl);
+      }
+    } finally {
+      if (isCurrent()) setDetailsLoading(false);
+    }
+  };
+
+  const reportScanError = (error: unknown, fallback: string, importUrl?: string) => {
+    const reason = getNetworkMessage(error, i18n.language);
+    if (!reason) {
+      showToast(apiErrorMessage(error, fallback), "error");
+      return;
+    }
+    invalidateRefresh();
+    setIsPolling(false);
+    const advice = i18n.language === "ru"
+      ? "Возможно, запрос уже принят. Проверьте статус перед повторной отправкой."
+      : "Your request may have been accepted. Check its status before submitting again.";
+    setLoadError({ message: `${reason} ${advice}`, importUrl });
+  };
 
   // --- USER ACTIONS ---
   const handleProjectSelect = async (id: string) => {
@@ -529,6 +587,9 @@ export const Dashboard: React.FC<DashboardProps> = ({
     const isCurrent = captureAction();
     if (!isCurrent()) return;
     setActionLoading(false);
+    setLoading(false);
+    setLoadError(null);
+    setProjectData(null);
     setSelectedProjectId(id);
     setIsDemoMode(false);
     setDetailsLoading(true);
@@ -537,15 +598,14 @@ export const Dashboard: React.FC<DashboardProps> = ({
     setVisibleTags([]);
 
     try {
-      await refreshData(id, true);
-    } catch {
-      if (isCurrent()) showToast(t("dashboard.toasts.loadError"), "error");
+      await refreshData(id, "open");
     } finally {
       if (isCurrent()) setDetailsLoading(false);
     }
   };
 
   const handleAddNewProjectClick = () => {
+    if (loading || (loadError && !selectedProjectId)) return;
     if (isDemoMode && !isAuthenticated) {
       confirm({
         title: t("dashboard.dialogs.demoAddProjectTitle"),
@@ -576,6 +636,9 @@ export const Dashboard: React.FC<DashboardProps> = ({
     ++actionGeneration.current;
     ++refreshGeneration.current;
     setActionLoading(false);
+    setDetailsLoading(false);
+    setLoadError(null);
+    setProjectData(null);
     setIsAddingNew(true);
     setIsDemoMode(false);
     setSelectedProjectId(null);
@@ -584,8 +647,9 @@ export const Dashboard: React.FC<DashboardProps> = ({
   // IMPORT CASE
   const handleImport = async (url: string, customTags?: string[]) => {
     const isCurrent = captureAction();
-    if (!isCurrent() || isDemoMode) return;
+    if (!isCurrent() || isDemoMode || actionLoading || loadError) return;
     const pendingAtStart = !initialDemo && isAuthenticated ? readAccountPendingProject(accountId) : null;
+    invalidateRefresh();
     setActionLoading(true);
     try {
       const newProj = await analyticsService.importCase(url, customTags);
@@ -604,17 +668,17 @@ export const Dashboard: React.FC<DashboardProps> = ({
         setPendingProject(readAccountPendingProject(accountId));
       }
       setProjects((prev) => [newProj, ...prev.filter(project => project.id !== newProj.id)]);
+      if (newProj.id !== selectedProjectId) setProjectData(null);
       setSelectedProjectId(newProj.id);
       setIsAddingNew(false);
       setIsDemoMode(false);
 
       setIsPolling(true);
       showToast(t("dashboard.toasts.importQueued"), "info");
-      await refreshData(newProj.id, true);
+      await refreshData(newProj.id, "open");
     } catch (err) {
       if (!isCurrent()) return;
-      const msg = apiErrorMessage(err, t("dashboard.toasts.importError"));
-      showToast(msg, "error");
+      reportScanError(err, t("dashboard.toasts.importError"), url);
     } finally {
       if (isCurrent()) setActionLoading(false);
     }
@@ -645,6 +709,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
       return;
     }
 
+    invalidateRefresh();
     setActionLoading(true);
     try {
       if (!projectData?.tagsMatrix.length && selectedProjectInSidebar?.url) {
@@ -660,8 +725,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
       }
     } catch (err) {
       if (!isCurrent()) return;
-      const msg = apiErrorMessage(err, t("dashboard.toasts.importError"));
-      showToast(msg, "error");
+      reportScanError(err, t("dashboard.toasts.importError"));
     } finally {
       if (isCurrent()) setActionLoading(false);
     }
@@ -689,10 +753,16 @@ export const Dashboard: React.FC<DashboardProps> = ({
           : t("dashboard.toasts.scheduleDisabled"),
         "success",
       );
-    } catch {
+    } catch (error) {
       if (!isCurrent()) return;
-      showToast(t("dashboard.toasts.scheduleError"), "error");
+      showToast(getNetworkMessage(error, i18n.language) ?? t("dashboard.toasts.scheduleError"), "error");
     }
+  };
+
+  const reportChartError = (error: unknown) => {
+    const reason = getNetworkMessage(error, i18n.language);
+    const message = i18n.language === "ru" ? "Изменения графика могли не сохраниться." : "Chart changes may not have been saved.";
+    showToast(reason ? `${reason} ${message}` : message, "error");
   };
 
   // TOGGLE TAG ON CHART
@@ -721,7 +791,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
         if (!isCurrent()) return;
       } catch (e) {
         if (!isCurrent()) return;
-        console.error("Failed to sync tag chart visibility", e);
+        reportChartError(e);
       }
     }
   };
@@ -753,7 +823,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
         if (!isCurrent()) return;
       } catch (e) {
         if (!isCurrent()) return;
-        console.error("Failed to sync all tags on chart", e);
+        reportChartError(e);
       }
     }
   };
@@ -762,13 +832,14 @@ export const Dashboard: React.FC<DashboardProps> = ({
   const handleAddCustomTags = async (tagsString: string) => {
     const isCurrent = captureAction();
     if (!isCurrent()) return;
-    if (!selectedProjectId || !tagsString.trim()) return;
+    if (!selectedProjectId || !tagsString.trim() || actionLoading || loadError) return false;
 
     if (isDemoMode) {
       showToast(t("dashboard.demo.tagActionNotice"), "info");
       return;
     }
 
+    invalidateRefresh();
     setActionLoading(true);
     try {
       const tagsList = tagsString
@@ -780,9 +851,10 @@ export const Dashboard: React.FC<DashboardProps> = ({
       if (!isCurrent()) return;
       setIsPolling(true);
       showToast(t("dashboard.toasts.customTagsAdded", { count: tagsList.length }), "success");
-    } catch {
+    } catch (error) {
       if (!isCurrent()) return;
-      showToast(t("dashboard.toasts.customTagsError"), "error");
+      reportScanError(error, t("dashboard.toasts.customTagsError"));
+      return false;
     } finally {
       if (isCurrent()) setActionLoading(false);
     }
@@ -799,15 +871,16 @@ export const Dashboard: React.FC<DashboardProps> = ({
       return;
     }
 
+    invalidateRefresh();
     setActionLoading(true);
     try {
       await analyticsService.analyzeProject(selectedProjectId, [tagName]);
       if (!isCurrent()) return;
       setIsPolling(true);
       showToast(t("dashboard.toasts.tagAdded", { tag: tagName }), "success");
-    } catch {
+    } catch (error) {
       if (!isCurrent()) return;
-      showToast(t("dashboard.toasts.tagAddError"), "error");
+      reportScanError(error, t("dashboard.toasts.tagAddError"));
     } finally {
       if (isCurrent()) setActionLoading(false);
     }
@@ -842,9 +915,9 @@ export const Dashboard: React.FC<DashboardProps> = ({
         } : current);
       }
       setVisibleTags((prev) => prev.filter((t) => t !== tagName));
-    } catch {
+    } catch (error) {
       if (!isCurrent()) return;
-      showToast(t("dashboard.toasts.tagRemoveError"), "error");
+      showToast(getNetworkMessage(error, i18n.language) ?? t("dashboard.toasts.tagRemoveError"), "error");
     }
   };
 
@@ -881,18 +954,20 @@ export const Dashboard: React.FC<DashboardProps> = ({
           if (!isCurrent()) return;
           showToast(t("dashboard.toasts.deleteSuccess"), "success");
           const updatedProjects = projects.filter((p) => p.id !== selectedProjectId);
+          invalidateRefresh();
+          setLoadError(null);
+          setProjectData(null);
           setProjects(updatedProjects);
           if (updatedProjects.length > 0) {
             setSelectedProjectId(updatedProjects[0].id);
-            await refreshData(updatedProjects[0].id, true);
+            await refreshData(updatedProjects[0].id, "open");
           } else {
             setIsAddingNew(true);
             setSelectedProjectId(null);
-            setProjectData(null);
           }
         } catch (e) {
           if (!isCurrent()) return;
-          const msg = apiErrorMessage(e, t("dashboard.toasts.deleteError"));
+          const msg = getNetworkMessage(e, i18n.language) ?? apiErrorMessage(e, t("dashboard.toasts.deleteError"));
           showToast(msg, "error");
         } finally {
           if (isCurrent()) setActionLoading(false);
@@ -905,7 +980,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
     <div className="flex h-screen overflow-hidden bg-behance-grayBg dark:bg-behance-darkBg">
       {/* ONBOARDING WELCOME MODAL */}
       <WelcomeModal
-        isOpen={showWelcome && !loading && !isDemoMode && Boolean(isAuthenticated)}
+        isOpen={showWelcome && !loading && !loadError && !isDemoMode && Boolean(isAuthenticated)}
         hasPendingProject={Boolean(pendingProjectUrl)}
         onClose={() => setShowWelcome(false)}
         onOpenTutorial={() => setIsVideoTutorialOpen(true)}
@@ -972,13 +1047,29 @@ export const Dashboard: React.FC<DashboardProps> = ({
           </div>
         )}
 
-        {detailsLoading && (
-          <div className="absolute inset-0 z-50 bg-white/50 dark:bg-black/50 backdrop-blur-sm flex items-center justify-center animate-in fade-in">
+        {(loading || detailsLoading) && (
+          <div role="status" aria-label={i18n.language === "ru" ? "Загрузка данных" : "Loading data"} className="absolute inset-0 z-50 bg-white/50 dark:bg-black/50 backdrop-blur-sm flex flex-col gap-3 p-4 text-zinc-900 dark:text-zinc-100 items-center justify-center animate-in fade-in">
             <div className="w-8 h-8 border-4 border-behance-blue border-t-transparent rounded-full animate-spin"></div>
+            <WaitingLabel delayed />
           </div>
         )}
 
         <div className="flex-1 p-4 md:p-8 lg:p-10 text-zinc-900 dark:text-zinc-100">
+          {loadError && !loading && (
+            <section role="alert" className="sticky top-2 z-20 mb-6 max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-500/40 bg-amber-50 dark:bg-zinc-900 p-4 text-sm">
+              <p>{loadError.message}</p>
+              {!projectData && !isAddingNew && (
+                <button type="button" onClick={() => setIsMobileSidebarOpen(true)} aria-expanded={isMobileSidebarOpen}
+                  className="lg:hidden rounded-xl border border-current px-4 py-2 font-bold">
+                  {t("modals.addProject.myProjects")}
+                </button>
+              )}
+              <button type="button" disabled={detailsLoading || actionLoading} onClick={retryLoad}
+                className="rounded-xl bg-behance-blue px-4 py-2 font-bold text-white disabled:opacity-50">
+                {i18n.language === "ru" ? "Обновить данные" : "Refresh data"}
+              </button>
+            </section>
+          )}
           {pendingProjectUrl && !loading && !isAddingNew && projects.length > 0 && (
             <section aria-label={t("pendingProject.offerTitle")} className="mb-6 max-w-7xl mx-auto space-y-3 rounded-2xl border border-behance-blue/20 bg-behance-blue/5 p-4 text-xs">
               <h2 className="font-bold">{t("pendingProject.offerTitle")}</h2>
@@ -995,6 +1086,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
               key={accountId || "guest"}
               hasCustomTags={planLimits.hasCustomTags}
               actionLoading={actionLoading || pendingResolveLoading}
+              awaitingStatus={Boolean(loadError)}
               onImport={handleImport}
               onTryDemo={handleTryDemo}
               onOpenMobileMenu={() => setIsMobileSidebarOpen(true)}
@@ -1002,7 +1094,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
               initialUrl={pendingProjectUrl || undefined}
               onClearPendingProject={pendingProjectUrl ? handleClearPendingProject : undefined}
             />
-          ) : !loading && !isDemoMode && projects.length === 0 ? (
+          ) : !loading && !loadError && !isDemoMode && projects.length === 0 ? (
             <EmptyProjectsView
               key={accountId || "guest"}
               onAddProject={handleImport}
@@ -1015,7 +1107,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
             <FirstImportStatus
               projectUrl={firstImportUrl}
               failed={projectData.status === "FAILED"}
-              disabled={actionLoading || detailsLoading || loading || isSelectedProjectBusy}
+              disabled={actionLoading || Boolean(loadError) || detailsLoading || loading || isSelectedProjectBusy}
               onRetry={handleRefreshRankings}
               onOpenMenu={() => setIsMobileSidebarOpen(true)}
               onDelete={handleDeleteProject}
@@ -1061,7 +1153,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                   scheduledTagCount={hasCurrentDetails ? projectData.tagsMatrix.length : null}
                   isDemoMode={isDemoMode}
                   isBusy={isSelectedProjectBusy}
-                  actionLoading={actionLoading}
+                  actionLoading={actionLoading || Boolean(loadError)}
                   status={projectData.status}
                   userPlan={userPlan}
                   onRefreshRankings={handleRefreshRankings}
@@ -1110,7 +1202,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                   hasCustomTags={planLimits.hasCustomTags}
                   isDemoMode={isDemoMode}
                   isBusy={isSelectedProjectBusy}
-                  isResultLoading={detailsLoading || actionLoading || loading}
+                  isResultLoading={detailsLoading || actionLoading || loading || Boolean(loadError)}
                   analysisStatus={projectData.status}
                   analysisError={projectData.analysisError}
                   lastAnalyzedAt={projectData.lastAnalyzedAt}

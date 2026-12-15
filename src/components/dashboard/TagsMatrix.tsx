@@ -26,7 +26,7 @@ interface TagsMatrixProps {
   onFilterChange?: (filter: "all" | "top10" | "potential" | "lost") => void;
   onToggleTag: (tagName: string) => void;
   onToggleAllTags: () => void;
-  onAddCustomTags: (tags: string) => Promise<void>;
+  onAddCustomTags: (tags: string) => Promise<boolean | void>;
   onAddSuggestedTag?: (tagName: string) => Promise<void>;
   onRemoveTag?: (tagName: string) => Promise<void>;
   onFocusTag: (tag: string | null) => void;
@@ -203,11 +203,11 @@ export const TagsMatrix: React.FC<TagsMatrixProps> = ({
 
   const handleAddTagsSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newTagsInput.trim() || isSubmittingTags) return;
+    if (!newTagsInput.trim() || isSubmittingTags || isResultLoading || isBusy) return;
 
     setIsSubmittingTags(true);
     try {
-      await onAddCustomTags(newTagsInput.trim());
+      if (await onAddCustomTags(newTagsInput.trim()) === false) return;
       setNewTagsInput("");
       setShowAddForm(false);
     } finally {
@@ -493,7 +493,7 @@ export const TagsMatrix: React.FC<TagsMatrixProps> = ({
             </button>
             <button
               type="submit"
-              disabled={isSubmittingTags || !newTagsInput.trim()}
+              disabled={isBusy || isResultLoading || isSubmittingTags || !newTagsInput.trim()}
               className="px-5 py-2 rounded-xl bg-behance-blue text-white text-xs font-black uppercase tracking-wider disabled:opacity-50 cursor-pointer shadow-sm shadow-blue-500/20"
             >
               {isSubmittingTags ? t("dashboard.matrix.checkingBtn") : t("dashboard.matrix.checkBtn")}
@@ -530,7 +530,7 @@ export const TagsMatrix: React.FC<TagsMatrixProps> = ({
               <button
                 type="button"
                 onClick={handleAddAllSuggestedTags}
-                disabled={isBusy || isAddingAll}
+                disabled={isBusy || isResultLoading || isAddingAll}
                 className="px-3.5 py-1.5 rounded-xl bg-behance-blue hover:bg-behance-darkBlue text-white text-xs font-bold shadow-sm cursor-pointer flex items-center gap-1.5 shrink-0 disabled:opacity-50 transition-all hover:scale-[1.02] active:scale-95"
               >
                 <span>{isAddingAll ? t("dashboard.matrix.addingAll") : t("dashboard.matrix.addAllBtn", { count: suggestedTags.length })}</span>
@@ -544,7 +544,7 @@ export const TagsMatrix: React.FC<TagsMatrixProps> = ({
                 key={tag}
                 type="button"
                 onClick={() => onAddSuggestedTag(tag)}
-                disabled={isBusy || isAddingAll}
+                disabled={isBusy || isResultLoading || isAddingAll}
                 className="px-2.5 py-1 rounded-xl bg-white dark:bg-white/10 hover:bg-behance-blue hover:text-white dark:hover:bg-behance-blue border border-zinc-200 dark:border-white/10 text-xs font-medium transition-all shadow-xs cursor-pointer flex items-center gap-1 shrink-0 disabled:opacity-50"
               >
                 <span className="font-bold text-behance-blue">＋</span>

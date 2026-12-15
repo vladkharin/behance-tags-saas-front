@@ -9,6 +9,7 @@ import { parseTagsInput } from "../../utils/tagParser";
 interface AddProjectViewProps {
   hasCustomTags: boolean;
   actionLoading: boolean;
+  awaitingStatus?: boolean;
   onImport: (url: string, customTags?: string[]) => Promise<void>;
   onTryDemo: () => Promise<void>;
   onOpenMobileMenu: () => void;
@@ -20,6 +21,7 @@ interface AddProjectViewProps {
 export const AddProjectView: React.FC<AddProjectViewProps> = ({
   hasCustomTags,
   actionLoading,
+  awaitingStatus = false,
   onImport,
   onTryDemo,
   onOpenMobileMenu,
@@ -38,6 +40,7 @@ export const AddProjectView: React.FC<AddProjectViewProps> = ({
   const [showTagsInput, setShowTagsInput] = useState(false);
 
   const isValidBehanceUrl = isBehanceProjectUrl(urlInput);
+  const disabled = actionLoading || awaitingStatus;
 
   const handlePasteFromClipboard = async () => {
     try {
@@ -59,7 +62,7 @@ export const AddProjectView: React.FC<AddProjectViewProps> = ({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!isValidBehanceUrl || actionLoading) return;
+    if (!isValidBehanceUrl || disabled) return;
 
     const customTagsList = hasCustomTags ? parseTagsInput(tagsInput) : [];
 
@@ -117,7 +120,7 @@ export const AddProjectView: React.FC<AddProjectViewProps> = ({
               <button
                 type="button"
                 onClick={handlePasteFromClipboard}
-                disabled={actionLoading}
+                disabled={disabled}
                 className="text-[10px] uppercase font-bold text-behance-blue hover:underline cursor-pointer flex items-center gap-1"
               >
                 <span>📋</span>
@@ -133,7 +136,7 @@ export const AddProjectView: React.FC<AddProjectViewProps> = ({
                 placeholder="https://www.behance.net/gallery/19824219/My-Case"
                 value={urlInput}
                 onChange={(e) => setUrlInput(e.target.value)}
-                disabled={actionLoading}
+                disabled={disabled}
                 className={`w-full rounded-xl px-4 py-3 text-xs font-medium outline-none border transition-all ${
                   isDark
                     ? "bg-black/50 border-white/10 text-white focus:border-behance-blue"
@@ -153,7 +156,7 @@ export const AddProjectView: React.FC<AddProjectViewProps> = ({
           {initialUrl && onClearPendingProject && (
             <div className="space-y-2 text-xs">
               <p className="opacity-70">{t("pendingProject.prefilled")}</p>
-              <button type="button" disabled={actionLoading} onClick={() => {
+              <button type="button" disabled={disabled} onClick={() => {
                 onClearPendingProject();
               }} className="text-behance-blue underline underline-offset-4 disabled:opacity-50">
                 {t("pendingProject.clear")}
@@ -186,7 +189,7 @@ export const AddProjectView: React.FC<AddProjectViewProps> = ({
           {/* SUBMIT BUTTON */}
           <button
             type="submit"
-            disabled={actionLoading || !isValidBehanceUrl}
+            disabled={disabled || !isValidBehanceUrl}
             className="w-full py-3.5 rounded-xl bg-behance-blue hover:bg-behance-darkBlue text-white text-xs font-black uppercase tracking-wider transition-all disabled:opacity-40 shadow-sm shadow-blue-500/20 cursor-pointer"
           >
             {actionLoading ? t("modals.addProject.submittingBtn") : t("modals.addProject.submitBtn")}

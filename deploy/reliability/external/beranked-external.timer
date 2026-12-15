@@ -1,0 +1,12 @@
+[Unit]
+Description=Check public BeRanked availability every minute
+
+[Timer]
+OnCalendar=*-*-* *:*:00 UTC
+AccuracySec=1s
+RandomizedDelaySec=0
+Persistent=false
+Unit=beranked-external.service
+
+[Install]
+WantedBy=timers.target

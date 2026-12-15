@@ -86,7 +86,7 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
 
         {/* CONTROLS */}
         <div className="flex items-center gap-3 self-end md:self-auto">
-          <button
+          {activeTab !== "funnel" && <button
             onClick={onRefresh}
             disabled={isRefreshing}
             type="button"
@@ -96,7 +96,7 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
             }`}
           >
             🔄
-          </button>
+          </button>}
 
           <button
             onClick={() => i18n.changeLanguage(i18n.language === "ru" ? "en" : "ru")}

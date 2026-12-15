@@ -9,6 +9,8 @@ import { ToastProvider } from '../context/ToastContext';
 import { ThemeContext } from '../context/ThemeContextInstance';
 import { analyticsService } from '../services/analyticsService';
 
+vi.mock('../utils/confetti', () => ({ fireConfetti: vi.fn() }));
+
 vi.mock('../services/analyticsService', () => ({
   analyticsService: {
     getUserProjects: vi.fn(),
@@ -127,6 +129,78 @@ describe('Dashboard Demo to Real Project Switching', () => {
         </MemoryRouter>
       );
     }
+
+    it('keeps the import form hidden on timeout and retries only the reads once', async () => {
+      (analyticsService.getUserProjects as Mock).mockRejectedValueOnce({ code: 'ETIMEDOUT' });
+      showImport('PROCESSING', true);
+      expect(await screen.findByRole('alert')).toHaveTextContent('Сервер не ответил вовремя.');
+      expect(screen.queryByRole('textbox')).toBeNull();
+      const retry = screen.getByRole('button', { name: 'Обновить данные' });
+      fireEvent.click(retry);
+      expect(retry).toBeDisabled();
+      fireEvent.click(retry);
+      expect(await screen.findByText('#perfume')).toBeInTheDocument();
+      expect(screen.queryByRole('alert')).toBeNull();
+      expect(analyticsService.getUserProjects).toHaveBeenCalledTimes(2);
+      expect(analyticsService.getProjectDetails).toHaveBeenCalledTimes(1);
+      expect(analyticsService.importCase).not.toHaveBeenCalled();
+    });
+
+    it('allows one slow poll at a time and keeps measured ranks after a network error', async () => {
+      vi.useFakeTimers();
+      try {
+        await act(async () => { showImport('PROCESSING', true); });
+        expect(screen.getByText('#perfume')).toBeInTheDocument();
+        let reject!: (reason: unknown) => void;
+        (analyticsService.getProjectHistory as Mock).mockReturnValueOnce(new Promise((_, fail) => { reject = fail; }));
+        await act(async () => { await vi.advanceTimersByTimeAsync(15_000); });
+        expect(analyticsService.getProjectHistory).toHaveBeenCalledTimes(2);
+        await act(async () => { reject({ code: 'ERR_NETWORK' }); });
+        expect(screen.getByRole('alert')).toHaveTextContent('Проверьте соединение');
+        expect(screen.getByText('#perfume')).toBeInTheDocument();
+        await act(async () => { await vi.advanceTimersByTimeAsync(6_000); });
+        expect(analyticsService.getProjectHistory).toHaveBeenCalledTimes(2);
+        await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Обновить данные' })); });
+        expect(screen.queryByRole('alert')).toBeNull();
+        expect(analyticsService.getProjectHistory).toHaveBeenCalledTimes(3);
+        expect(analyticsService.analyzeProject).not.toHaveBeenCalled();
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('does not save chart settings when a manual retry discovers the completed first scan', async () => {
+      vi.useFakeTimers();
+      try {
+        await act(async () => { showImport('PROCESSING'); });
+        (analyticsService.getProjectHistory as Mock).mockRejectedValueOnce({ code: 'ERR_NETWORK' });
+        await act(async () => { await vi.advanceTimersByTimeAsync(3_000); });
+        (analyticsService.getProjectDetails as Mock).mockResolvedValueOnce({ ...mockDetailsA, status: 'IDLE' });
+        (analyticsService.getUserProjects as Mock).mockResolvedValueOnce([mockProjectA]);
+        await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Обновить данные' })); });
+        expect(screen.getByText('#perfume')).toBeInTheDocument();
+        expect(analyticsService.toggleAllTagsOnChart).not.toHaveBeenCalled();
+        expect(analyticsService.analyzeProject).not.toHaveBeenCalled();
+        expect(analyticsService.importCase).not.toHaveBeenCalled();
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('checks the project list instead of repeating an import whose response was lost', async () => {
+      (analyticsService.getUserProjects as Mock).mockResolvedValueOnce([]);
+      (analyticsService.importCase as Mock).mockRejectedValueOnce({ code: 'ECONNABORTED' });
+      showImport('PROCESSING', true);
+      const input = await screen.findByPlaceholderText(/gallery\/19824219/);
+      fireEvent.change(input, { target: { value: mockProjectA.url } });
+      fireEvent.submit(input.closest('form')!);
+      expect(await screen.findByRole('alert')).toHaveTextContent('Возможно, запрос уже принят');
+      expect(input).toHaveValue(mockProjectA.url);
+      fireEvent.click(screen.getByRole('button', { name: 'Обновить данные' }));
+      expect(await screen.findByText('#perfume')).toBeInTheDocument();
+      expect(analyticsService.importCase).toHaveBeenCalledTimes(1);
+      expect(analyticsService.analyzeProject).not.toHaveBeenCalled();
+    });
 
     it('does not show instructions until the initial project list is available', async () => {
       localStorage.removeItem('onboarding_complete');
@@ -295,6 +369,41 @@ describe('Dashboard Demo to Real Project Switching', () => {
     await waitFor(() => {
       expect(screen.getAllByText(/#perfume/i).length).toBeGreaterThan(0);
     });
+  });
+
+  it('never shows the previous report on a failed switch and ignores a late failure after switching back', async () => {
+    await i18n.changeLanguage('en');
+    try {
+      render(
+        <MemoryRouter>
+          <ThemeContext.Provider value={{ theme: 'dark', toggleTheme: vi.fn() }}>
+            <AuthContext.Provider value={mockAuthContextValue}>
+              <ToastProvider>
+                <Dashboard onNavigatePricing={vi.fn()} onNavigateLegal={vi.fn()} logout={vi.fn()} />
+              </ToastProvider>
+            </AuthContext.Provider>
+          </ThemeContext.Provider>
+        </MemoryRouter>
+      );
+      await screen.findByText('#perfume');
+      (analyticsService.getProjectDetails as Mock).mockRejectedValueOnce({ response: { status: 503 } });
+      fireEvent.click(screen.getAllByText(/Fintech Crypto Mobile App/i)[0]);
+      expect(await screen.findByRole('alert')).toHaveTextContent('BeRanked is temporarily unavailable.');
+      expect(screen.queryByText('#perfume')).toBeNull();
+      const menu = screen.getByRole('button', { name: 'My Projects' });
+      fireEvent.click(menu);
+      expect(menu).toHaveAttribute('aria-expanded', 'true');
+      let reject!: (reason: unknown) => void;
+      (analyticsService.getProjectDetails as Mock).mockReturnValueOnce(new Promise((_, fail) => { reject = fail; }));
+      fireEvent.click(screen.getByRole('button', { name: 'Refresh data' }));
+      fireEvent.click(screen.getAllByText(/ARCHE PERFUME/i)[0]);
+      await screen.findByText('#perfume');
+      await act(async () => { reject({ code: 'ERR_NETWORK' }); });
+      expect(screen.queryByRole('alert')).toBeNull();
+      expect(screen.getByText('#perfume')).toBeInTheDocument();
+    } finally {
+      await act(async () => { await i18n.changeLanguage('ru'); });
+    }
   });
 
   it('switches cleanly between two different user projects without leaking stale state', async () => {

@@ -1,9 +1,12 @@
+import { WaitingLabel } from "./WaitingLabel";
 import React, { useState, useEffect, useRef } from "react";
 import { useAuth } from "../hooks/useAuth";
 import { useTheme } from "../context/ThemeContextInstance";
 import { useTranslation } from "react-i18next";
 import { useToast } from "../context/ToastContext";
 import { fireConfetti } from "../utils/confetti";
+import { getNetworkMessage } from "../utils/networkError";
+import { normalizeLanguage } from "../utils/language";
 import type { AuthCredentials } from "../types/auth.types";
 import { clearPendingProject, isPendingProjectPersisted, readPendingProject } from "../services/pendingProject";
 
@@ -30,6 +33,9 @@ export const AuthForm: React.FC<AuthFormProps> = ({ onNavigatePrivacy, onNavigat
   const [password, setPassword] = useState("");
   const [otpCode, setOtpCode] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [unconfirmed, setUnconfirmed] = useState<"login" | "register" | "verification" | null>(null);
+  const submitting = useRef(false);
+  const english = normalizeLanguage(i18n.language) === "en";
   const [isAgreed, setIsAgreed] = useState(false);
   const [countdown, setCountdown] = useState(60);
   const [isResending, setIsResending] = useState(false);
@@ -43,6 +49,18 @@ export const AuthForm: React.FC<AuthFormProps> = ({ onNavigatePrivacy, onNavigat
   const toggleLanguage = () => {
     const newLang = i18n.language === "ru" ? "en" : "ru";
     i18n.changeLanguage(newLang);
+  };
+
+  const clearError = () => {
+    setError(null);
+    setUnconfirmed(null);
+  };
+
+  const openCodeEntry = () => {
+    clearError();
+    setIsVerificationStep(true);
+    setCountdown(60);
+    setOtpCode("");
   };
 
   // Таймер обратного отсчета для повторной отправки кода
@@ -65,7 +83,8 @@ export const AuthForm: React.FC<AuthFormProps> = ({ onNavigatePrivacy, onNavigat
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setError(null);
+    if (submitting.current || isLoading) return;
+    clearError();
 
     if (!email.trim() || !password.trim()) {
       setError(t("auth.errorEmpty"));
@@ -79,21 +98,26 @@ export const AuthForm: React.FC<AuthFormProps> = ({ onNavigatePrivacy, onNavigat
 
     const credentials: AuthCredentials = { email: email.trim(), password };
 
+    submitting.current = true;
     try {
       if (isLoginMode) {
         await login(credentials);
       } else {
         const res = await register(credentials);
         if (res?.requiresVerification) {
-          setIsVerificationStep(true);
-          setCountdown(60);
-          setOtpCode("");
+          openCodeEntry();
           showToast(t("auth.codeSentToast"), "info");
         }
       }
     } catch (err: unknown) {
       if (err instanceof DOMException && err.name === "AbortError") {
         setError(t("auth.sessionChanged"));
+        return;
+      }
+      const networkMessage = getNetworkMessage(err, i18n.language);
+      if (networkMessage) {
+        setUnconfirmed(isLoginMode ? "login" : "register");
+        setError(networkMessage);
         return;
       }
       const axiosError = err as {
@@ -109,9 +133,7 @@ export const AuthForm: React.FC<AuthFormProps> = ({ onNavigatePrivacy, onNavigat
         axiosError.response?.data?.error === "REQUIRES_VERIFICATION" ||
         axiosError.response?.data?.requiresVerification
       ) {
-        setIsVerificationStep(true);
-        setCountdown(60);
-        setOtpCode("");
+        openCodeEntry();
         showToast(t("auth.codeSentToast"), "info");
         return;
       }
@@ -127,16 +149,21 @@ export const AuthForm: React.FC<AuthFormProps> = ({ onNavigatePrivacy, onNavigat
       } else {
         setError(t("auth.authError"));
       }
+    } finally {
+      submitting.current = false;
     }
   };
 
   const submitCode = async (codeToVerify: string) => {
+    if (submitting.current || isLoading || isResending) return;
+    clearError();
     const cleanCode = codeToVerify.replace(/\D/g, "").trim();
     if (cleanCode.length !== 6) {
       setError(t("auth.codeIncomplete"));
       return;
     }
 
+    submitting.current = true;
     try {
       await verifyCode({ email: email.trim(), code: cleanCode });
       fireConfetti();
@@ -144,6 +171,12 @@ export const AuthForm: React.FC<AuthFormProps> = ({ onNavigatePrivacy, onNavigat
     } catch (err: unknown) {
       if (err instanceof DOMException && err.name === "AbortError") {
         setError(t("auth.sessionChanged"));
+        return;
+      }
+      const networkMessage = getNetworkMessage(err, i18n.language);
+      if (networkMessage) {
+        setUnconfirmed("verification");
+        setError(networkMessage);
         return;
       }
       const axiosError = err as { response?: { data?: { message?: string | string[] } }; message?: string };
@@ -158,28 +191,37 @@ export const AuthForm: React.FC<AuthFormProps> = ({ onNavigatePrivacy, onNavigat
       } else {
         setError(t("auth.invalidCode"));
       }
+    } finally {
+      submitting.current = false;
     }
   };
 
   const handleVerifyOtp = async (e: React.FormEvent) => {
     e.preventDefault();
-    setError(null);
     await submitCode(otpCode);
   };
 
   const handleResendOtp = async () => {
-    if (countdown > 0 || isResending) return;
+    if (countdown > 0 || isResending || submitting.current || isLoading) return;
+    submitting.current = true;
     setIsResending(true);
-    setError(null);
+    clearError();
 
     try {
       await resendCode(email.trim());
       setCountdown(60);
       showToast(t("auth.codeSentToast"), "info");
     } catch (err: unknown) {
+      const networkMessage = getNetworkMessage(err, i18n.language);
+      if (networkMessage) {
+        setCountdown(60);
+        setError(networkMessage + (english ? " Check your inbox before requesting another code." : " Проверьте почту перед новым запросом кода."));
+        return;
+      }
       const axiosError = err as { response?: { data?: { message?: string } }; message?: string };
       setError(axiosError.response?.data?.message || t("auth.resendError"));
     } finally {
+      submitting.current = false;
       setIsResending(false);
     }
   };
@@ -187,10 +229,7 @@ export const AuthForm: React.FC<AuthFormProps> = ({ onNavigatePrivacy, onNavigat
   const handleCodeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const rawVal = e.target.value.replace(/\D/g, "").slice(0, 6);
     setOtpCode(rawVal);
-    if (rawVal.length === 6) {
-      setError(null);
-      submitCode(rawVal);
-    }
+    if (rawVal.length === 6 && rawVal !== otpCode) void submitCode(rawVal);
   };
 
   return (
@@ -245,8 +284,19 @@ export const AuthForm: React.FC<AuthFormProps> = ({ onNavigatePrivacy, onNavigat
             </div>
 
             {error && (
-              <div className="mb-5 p-3.5 text-xs font-semibold text-red-600 bg-red-50 dark:bg-red-900/20 border border-red-100 dark:border-red-800/30 rounded-xl text-center animate-in fade-in">
+              <div role="alert" className="mb-5 p-3.5 text-xs font-semibold text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-900/20 border border-red-100 dark:border-red-800/30 rounded-xl text-center animate-in fade-in">
                 {error}
+                {unconfirmed === "verification" && (
+                  <>
+                    <p className="mt-2">{english ? "Your code may have been accepted. Try signing in." : "Возможно, код уже принят. Попробуйте войти."}</p>
+                    <button type="button" className="mt-2 font-bold underline underline-offset-4" onClick={() => {
+                      clearError();
+                      setIsVerificationStep(false);
+                      setIsLoginMode(true);
+                      setOtpCode("");
+                    }}>{english ? "Go to sign in" : "Перейти ко входу"}</button>
+                  </>
+                )}
               </div>
             )}
 
@@ -264,7 +314,7 @@ export const AuthForm: React.FC<AuthFormProps> = ({ onNavigatePrivacy, onNavigat
                     maxLength={6}
                     value={otpCode}
                     onChange={handleCodeChange}
-                    disabled={isLoading}
+                    disabled={isLoading || isResending}
                     className="w-full text-center tracking-[12px] font-mono text-2xl font-black py-3.5 px-4 bg-zinc-50 dark:bg-white/5 border-2 border-behance-blue/40 focus:border-behance-blue rounded-xl text-behance-black dark:text-white placeholder-gray-300 dark:placeholder-gray-700 focus:outline-none transition-all"
                     placeholder="••••••"
                     required
@@ -277,7 +327,7 @@ export const AuthForm: React.FC<AuthFormProps> = ({ onNavigatePrivacy, onNavigat
 
               <button
                 type="submit"
-                disabled={isLoading || otpCode.length !== 6}
+                disabled={isLoading || isResending || otpCode.length !== 6}
                 className="w-full py-3.5 bg-behance-blue hover:bg-behance-darkBlue text-white font-bold text-sm rounded-full transition-all duration-200 flex items-center justify-center disabled:opacity-50 disabled:cursor-not-allowed shadow-lg shadow-blue-500/20 active:scale-[0.98] cursor-pointer"
               >
                 {isLoading ? (
@@ -290,7 +340,7 @@ export const AuthForm: React.FC<AuthFormProps> = ({ onNavigatePrivacy, onNavigat
                         d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
                       />
                     </svg>
-                    {t("auth.loading")}
+                    <WaitingLabel />
                   </span>
                 ) : (
                   t("auth.verifyBtn")
@@ -314,16 +364,17 @@ export const AuthForm: React.FC<AuthFormProps> = ({ onNavigatePrivacy, onNavigat
                   onClick={handleResendOtp}
                   className="text-xs text-behance-blue hover:underline font-bold transition-colors cursor-pointer"
                 >
-                  {isResending ? t("auth.loading") : t("auth.resendBtn")}
+                  {isResending ? <WaitingLabel /> : t("auth.resendBtn")}
                 </button>
               )}
 
               <div>
                 <button
                   type="button"
+                  disabled={isLoading || isResending}
                   onClick={() => {
                     setIsVerificationStep(false);
-                    setError(null);
+                    clearError();
                     setOtpCode("");
                   }}
                   className="text-xs text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200 transition-colors cursor-pointer pt-2"
@@ -348,8 +399,16 @@ export const AuthForm: React.FC<AuthFormProps> = ({ onNavigatePrivacy, onNavigat
             </div>
 
             {error && (
-              <div className="mb-5 p-3.5 text-xs font-semibold text-red-600 bg-red-50 dark:bg-red-900/20 border border-red-100 dark:border-red-800/30 rounded-xl text-center">
+              <div role="alert" className="mb-5 p-3.5 text-xs font-semibold text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-900/20 border border-red-100 dark:border-red-800/30 rounded-xl text-center">
                 {error}
+                {unconfirmed === "register" && (
+                  <>
+                    <p className="mt-2">{english ? "Check your inbox before registering again. Your code may already be there." : "Перед повторной регистрацией проверьте почту. Письмо с кодом уже могло прийти."}</p>
+                    <button type="button" className="mt-2 font-bold underline underline-offset-4" onClick={openCodeEntry}>
+                      {english ? "Enter the code from the email" : "Ввести код из письма"}
+                    </button>
+                  </>
+                )}
               </div>
             )}
 
@@ -361,7 +420,7 @@ export const AuthForm: React.FC<AuthFormProps> = ({ onNavigatePrivacy, onNavigat
                 <input
                   type="email"
                   value={email}
-                  onChange={(e) => setEmail(e.target.value)}
+                  onChange={(e) => { clearError(); setEmail(e.target.value); }}
                   disabled={isLoading}
                   className="w-full px-4 py-3 bg-white dark:bg-white/5 border border-behance-border dark:border-white/10 rounded-xl text-sm text-behance-black dark:text-white placeholder-gray-400 focus:outline-none focus:border-behance-blue disabled:opacity-60 transition-all"
                   placeholder="example@domain.com"
@@ -376,7 +435,7 @@ export const AuthForm: React.FC<AuthFormProps> = ({ onNavigatePrivacy, onNavigat
                 <input
                   type="password"
                   value={password}
-                  onChange={(e) => setPassword(e.target.value)}
+                  onChange={(e) => { clearError(); setPassword(e.target.value); }}
                   disabled={isLoading}
                   className="w-full px-4 py-3 bg-white dark:bg-white/5 border border-behance-border dark:border-white/10 rounded-xl text-sm text-behance-black dark:text-white placeholder-gray-400 focus:outline-none focus:border-behance-blue disabled:opacity-60 transition-all"
                   placeholder="••••••••"
@@ -435,8 +494,10 @@ export const AuthForm: React.FC<AuthFormProps> = ({ onNavigatePrivacy, onNavigat
                         d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
                       />
                     </svg>
-                    {t("auth.loading")}
+                    <WaitingLabel />
                   </span>
+                ) : unconfirmed === "login" ? (
+                  english ? "Try signing in again" : "Попробовать войти ещё раз"
                 ) : isLoginMode ? (
                   t("auth.loginBtn")
                 ) : (
@@ -451,7 +512,7 @@ export const AuthForm: React.FC<AuthFormProps> = ({ onNavigatePrivacy, onNavigat
                 disabled={isLoading}
                 onClick={() => {
                   setIsLoginMode(!isLoginMode);
-                  setError(null);
+                  clearError();
                   setIsAgreed(false);
                 }}
                 className="text-sm text-behance-blue hover:underline font-medium disabled:opacity-50 transition-colors cursor-pointer"

@@ -542,7 +542,7 @@
   },
   "privacy": {
     "title": "Privacy Policy",
-    "updated": "Effective date: December 11, 2026",
+    "updated": "Effective date: December 15, 2026",
     "back": "← Back to Home",
     "requisites": {
       "title": "Operator information",
@@ -566,7 +566,8 @@
         "p": "The Operator may process:",
         "list": [
           "Email address, for registration and communication.",
-          "Technical information, including IP address, cookies and browser data."
+          "Technical information, including IP address, cookies and browser data.",
+          "For troubleshooting, we record the request category, outcome, duration and random measurement and tab session identifiers. A session lasts up to 30 minutes. The browser may retry sending a measurement for up to 30 minutes. Measurements exclude project URLs, tags and passwords. We keep measurement logs for up to 15 days."
         ],
         "important": "The Operator does not collect or store bank card details. Payments are handled by Robokassa or Lava.top."
       },
