@@ -137,7 +137,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           </div>
 
           {/* NAV LINKS (DESKTOP) */}
-          <nav className="br-desktop-nav hidden xl:flex items-center gap-4 text-xs font-bold opacity-75 hover:opacity-100 transition-opacity">
+          <nav className="br-desktop-nav hidden xl:flex items-center gap-x-2.5! min-[1360px]:gap-x-4! text-xs font-bold opacity-75 hover:opacity-100 transition-opacity">
             <a href="#features" className="hover:text-behance-blue transition-colors">
               {t("landing.nav.features")}
             </a>
@@ -153,6 +153,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             </a>
             <Link to="/behance-title-generator" className="text-behance-blue hover:underline underline-offset-4">
               {t("landing.nav.titleGenerator")}
+            </Link>
+            <Link to="/behance-description-generator" className="text-behance-blue hover:underline underline-offset-4">
+              {t("landing.nav.descriptionGenerator")}
             </Link>
             <Link to="/behance-tag-generator" className="text-behance-blue hover:underline underline-offset-4">
               {t("landing.nav.tagGenerator")}
@@ -210,10 +213,11 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             <button type="button" className="br-menu-toggle" aria-expanded={menuOpen} aria-controls="br-mobile-nav" aria-label={i18n.language === 'ru' ? 'Меню' : 'Menu'} onClick={() => setMenuOpen(!menuOpen)}>{menuOpen ? '✕' : '☰'}</button>
           </div>
         </div>
-        {menuOpen && <nav id="br-mobile-nav" className="br-mobile-nav" aria-label={i18n.language === 'ru' ? 'Навигация' : 'Navigation'} onClick={() => setMenuOpen(false)}>
+        {menuOpen && <nav id="br-mobile-nav" className="br-mobile-nav max-h-[calc(100dvh-82px)] overflow-y-auto" aria-label={i18n.language === 'ru' ? 'Навигация' : 'Navigation'} onClick={() => setMenuOpen(false)}>
           <a href="#features">{t("landing.nav.features")}</a>
           <a href="#how-it-works">{t("landing.nav.howItWorks")}</a>
           <Link to="/behance-title-generator">{t("landing.nav.titleGenerator")}</Link>
+          <Link to="/behance-description-generator">{t("landing.nav.descriptionGenerator")}</Link>
           <Link to="/behance-tag-generator">{t("landing.nav.tagGenerator")}</Link>
           <Link to="/tags">{t("landing.nav.tagsCatalog")}</Link>
           <Link to="/guides">{t("landing.nav.guides")}</Link>
@@ -305,15 +309,16 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             <span>{t("landing.hero.trustNote")}</span>
           </div>
 
-          <div className="mx-auto grid w-full max-w-2xl gap-3 sm:grid-cols-2">
+          <div className="mx-auto grid w-full min-w-0 max-w-xl grid-cols-1 divide-y divide-blue-200/70 rounded-2xl border border-blue-200 bg-blue-50 text-left dark:divide-blue-400/20 dark:border-blue-400/25 dark:bg-blue-500/10">
             {[
               { to: "/behance-title-generator", symbol: "Tt", label: t("landing.hero.titleGeneratorLink"), hint: t("landing.hero.titleGeneratorHint") },
+              { to: "/behance-description-generator", symbol: "¶", label: t("landing.hero.descriptionGeneratorLink"), hint: t("landing.hero.descriptionGeneratorHint") },
               { to: "/behance-tag-generator", symbol: "#", label: t("landing.hero.tagGeneratorLink"), hint: t("landing.hero.tagGeneratorHint") },
             ].map(({ to, symbol, label, hint }) => (
               <Link
                 key={to}
                 to={to}
-                className="group flex items-start gap-2 rounded-2xl border border-blue-200 bg-blue-50 p-3 text-left text-blue-800 transition-colors hover:bg-blue-100 dark:border-blue-400/25 dark:bg-blue-500/10 dark:text-blue-200 dark:hover:bg-blue-500/20"
+                className="group flex min-w-0 items-center gap-3 px-3 py-2.5 text-blue-800 transition-colors first:rounded-t-2xl last:rounded-b-2xl hover:bg-blue-100 dark:text-blue-200 dark:hover:bg-blue-500/20"
               >
                 <span aria-hidden="true" className="w-5 shrink-0 text-center text-base font-black leading-5">{symbol}</span>
                 <span className="min-w-0 flex-1">

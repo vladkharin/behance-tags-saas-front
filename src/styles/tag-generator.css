@@ -269,7 +269,7 @@
   .tg-next-icon { display:none; }
   .tg-intro { min-height:164px; }
 }
-@media (max-width:980px) {
+@media (max-width:1100px) {
   .tg-topbar { height:66px; gap:12px; }
   .tg-page .tg-menu { display:inline-flex; margin-left:6px; }
   .tg-header nav { display:none; }
@@ -280,6 +280,8 @@
   }
   .tg-header nav a { min-height:42px; padding:8px 12px; }
   .tg-header nav [aria-current]::after { display:none; }
+}
+@media (max-width:980px) {
   .tg-examples>span { flex-basis:100%; }
   .tg-panels { gap:15px; grid-template-columns:minmax(0,1.08fr) minmax(0,1fr); }
   .tg-links { flex-direction:column; gap:10px; align-items:flex-start; }

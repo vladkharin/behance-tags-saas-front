@@ -5,6 +5,7 @@ import { useContext } from "react";
 import { useLocation } from "react-router-dom";
 import { ToolHeader } from "../components/ToolHeader";
 import { Icon, type ToolIconName } from "../components/toolIcons";
+import { tagTextLimit as MAX_TEXT } from "../utils/caseDescription";
 import { CaseWorkspace } from "../context/caseWorkspace";
 import { directions, explainTag } from "../data/tagGenerator";
 import { useAuth } from "../hooks/useAuth";
@@ -23,7 +24,7 @@ const keyOf = (value: string) => value.normalize("NFC").toLowerCase();
 type Feedback = "duplicate" | "limit" | "empty" | "copied" | "manual" | "download" | "failed" | "pending";
 
 
-const MAX_TEXT = 1500;
+
 const examples = [
   { icon: "ui-ux-design", ru: "Приложение", en: "Banking app",
     focus: ["mobile banking", "data visualization"],
@@ -87,8 +88,10 @@ export function TagGeneratorPage() {
   const id = direction.slug + ":" + type;
   const [drafts, setDrafts] = useState<Record<string, string[]>>({});
   const workspace = useContext(CaseWorkspace);
-  const cameFromTitle = typeof useLocation().state?.caseTitleKey === "string" && !!workspace.title;
-  const [description, setDescription] = useState(() => cameFromTitle ? workspace.title!.text : "");
+  const { state } = useLocation();
+  const incoming = typeof state?.caseDescriptionKey === "string" ? workspace.description
+    : typeof state?.caseTitleKey === "string" ? workspace.title : null;
+  const [description, setDescription] = useState(() => incoming?.text ?? "");
   const [result, setResult] = useState<Result>();
   const [previous, setPrevious] = useState<Result>();
   const [error, setError] = useState<"empty" | "unknown">();
@@ -97,10 +100,10 @@ export function TagGeneratorPage() {
   const output = useRef<HTMLElement>(null);
   const editor = useRef<HTMLTextAreaElement>(null);
   useEffect(() => {
-    if (!cameFromTitle) return;
+    if (!incoming) return;
     editor.current?.focus({ preventScroll: true });
     editor.current?.scrollIntoView?.({ block: "center" });
-  }, [cameFromTitle]);
+  }, [incoming]);
   const revision = useRef(0);
   const stale = !manualMode && result && result.description !== description.trim();
   const tags = manualMode
@@ -189,7 +192,7 @@ export function TagGeneratorPage() {
     }
     const selected = matches.tags.slice(0, LIMIT).map(item => item.tag);
     if (result && (result.description !== text || list !== selected.join(", "))) setPrevious(result);
-    const transferredExample = cameFromTitle && workspace.title?.example && workspace.title.text === text;
+    const transferredExample = incoming?.example && incoming.text === text;
     const mode = transferredExample || examples.some(e => e.text.ru === text || e.text.en === text) ? "example" : "description";
     setResult({ ...matches, description: text, selected, mode });
     setInput("");
@@ -285,7 +288,8 @@ export function TagGeneratorPage() {
             </div> : <form className="tg-description ym-disable-submit" onSubmit={e => {
               e.preventDefault(); generate(description);
             }}>
-              {cameFromTitle && <p className="tg-hint">{en
+              {incoming && state?.caseDescriptionKey && <p className="tg-hint">{en ? "Check your description before generating tags." : "Описание перенесено. Проверьте текст перед подбором тегов."}</p>}
+              {incoming && state?.caseTitleKey && <p className="tg-hint">{en
                 ? "Your title is here. Add any details that appear in the case before generating tags."
                 : "Название перенесено. Допишите детали кейса перед подбором тегов."}</p>}
               <div className="tg-row">

@@ -728,16 +728,19 @@
       "guides": "📚 Гайды",
       "tagsCatalog": "Каталог тегов",
       "tagGenerator": "Подбор тегов",
-      "titleGenerator": "Название кейса"
+      "titleGenerator": "Название кейса",
+      "descriptionGenerator": "Описание"
     },
     "hero": {
       "safetyBadge": "Аналитика без доступа к Adobe ID",
       "title": "Узнайте, где ваш кейс на Behance.",
-      "subtitle": "Подберите теги для нового кейса. После публикации проверьте, по каким из них проект виден в поиске Behance.",
+      "subtitle": "Подготовьте название, описание и теги для кейса. После публикации проверьте, по каким тегам проект виден в поиске Behance.",
       "tagGeneratorLink": "Подобрать теги для Behance",
       "tagGeneratorHint": "По описанию проекта или вручную. Бесплатно, без регистрации.",
       "titleGeneratorLink": "Генератор названий для Behance",
       "titleGeneratorHint": "Сравните варианты с пояснениями и отредактируйте заголовок.",
+      "descriptionGeneratorLink": "Описание проекта на Behance",
+      "descriptionGeneratorHint": "Составьте краткое описание и текст кейса по своим заметкам.",
       "startFreeBtn": "Попробовать бесплатно",
       "viewDemoBtn": "Открыть демо",
       "trustNote": "Нужна только ссылка на публичный проект",

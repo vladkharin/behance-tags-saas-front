@@ -103,6 +103,35 @@ describe("Filtered traffic and tag generator", () => {
     expect(cells(/Готовый пример/)).toEqual(["5", "2", "0", "1"]);
     expect(panel).toHaveTextContent("Введённый текст и названия в аналитику не передаются");
     expect(panel).not.toHaveTextContent("future-tool");
+    expect(panel).not.toHaveTextContent("Любое действие");
+    expect(screen.queryByRole("region", { name: "Описание проекта для Behance" })).not.toBeInTheDocument();
+  });
+
+  it("distinguishes browser totals, handoff clicks and TXT starts without mixing the two tools", async () => {
+    showFunnel({
+      caseTools: [
+        { path: "/behance-description-generator", visitors: 9, modes: [
+          { mode: "custom", activeVisitors: 8, generated: 7, copied: 6, saved: 5, toTags: 4, downloadStarted: 3 },
+          { mode: "example", activeVisitors: 2, generated: 2, copied: 1, saved: 0, toTags: 1, downloadStarted: 0 },
+        ] },
+        { path: "/behance-title-generator", visitors: 11, modes: [
+          { mode: "custom", activeVisitors: 8, generated: 7, copied: 4, saved: 3, toTags: 2, toDescription: 5 },
+        ] },
+      ],
+    });
+    const panel = await screen.findByRole("region", { name: "Описание проекта для Behance" });
+    const titles = screen.getByRole("region", { name: "Подбор названия для Behance" });
+    expect(panel).toHaveTextContent("Уникальные браузеры за 30 дней — 9");
+    expect(titles).toHaveTextContent("Уникальные браузеры за 30 дней — 11");
+    expect(panel).toHaveTextContent("Запустили выгрузку TXT");
+    expect(panel).not.toHaveTextContent("Выбрали перенос в описание");
+    expect(titles).not.toHaveTextContent("TXT");
+    expect(titles).toHaveTextContent("Выбрали перенос в описание");
+    const cells = (region: HTMLElement, name: RegExp) => within(within(region).getByRole("row", { name }))
+      .getAllByRole("cell").map(el => el.textContent);
+    expect(cells(panel, /Свой проект/)).toEqual(["8", "7", "6", "5", "4", "3"]);
+    expect(cells(panel, /Готовый пример/)).toEqual(["2", "2", "1", "0", "1", "0"]);
+    expect(cells(titles, /Свой проект/)).toEqual(["8", "7", "4", "3", "2", "5"]);
   });
 
   it.each([{}, { caseTools: [] }, { caseTools: [{ path: "/future-tool", visitors: 2, modes: [] }] }])(

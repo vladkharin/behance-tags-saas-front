@@ -19,8 +19,8 @@ export interface SitemapEntry {
 
 const STATIC_PAGES: Record<string, { ru: [string, string]; en: [string, string] }> = {
   "/": {
-    ru: ["BeRanked — Аналитика и трекинг тегов на Behance", "Подберите теги для проекта на Behance перед публикацией. Добавьте ссылку на готовый кейс и отслеживайте его позиции в поиске по каждому тегу."],
-    en: ["BeRanked — Behance Tag Analytics & Rank Tracker", "Choose tags for your Behance project before publishing. Then add the published project link to track how it ranks in search for each tag."],
+    ru: ["BeRanked — Аналитика и трекинг тегов на Behance", "Подготовьте название, описание и теги для проекта на Behance. После публикации добавьте ссылку на кейс и отслеживайте его позиции в поиске по каждому тегу."],
+    en: ["BeRanked — Behance Tag Analytics & Rank Tracker", "Prepare a title, description and tags for your Behance project. After publishing, add the project link to track how it ranks in search for each tag."],
   },
   "/tags": {
     ru: ["Теги для Behance по нишам: UI/UX, брендинг, 3D — BeRanked", "Каталог тегов для проектов на Behance: интерфейсы, брендинг, 3D, веб-дизайн и упаковка. Копируйте готовые подборки и проверяйте позиции своих кейсов."],
@@ -33,6 +33,10 @@ const STATIC_PAGES: Record<string, { ru: [string, string]; en: [string, string] 
   "/behance-title-generator": {
     ru: ["Генератор названий для Behance — BeRanked", "Укажите тип работы, название проекта и важную деталь. Сравните заголовки с пояснениями, отредактируйте свой вариант и перейдите к подбору тегов."],
     en: ["Behance project title generator — BeRanked", "Turn your project name, type of work and a key detail into Behance title ideas. Compare the explanations, edit your favorite and use it to pick tags."],
+  },
+  "/behance-description-generator": {
+    ru: ["Описание проекта на Behance — генератор текста | BeRanked", "Укажите задачу, свою роль и результат. Получите короткое описание проекта для Behance и развёрнутый текст кейса. Отредактируйте оба варианта перед публикацией."],
+    en: ["Behance project description generator — BeRanked", "Turn the brief, your role and the outcome into a short Behance project description and a full case study. Edit both drafts before publishing."],
   },
   "/guides": {
     ru: ["Гайды по продвижению проектов и тегам Behance — BeRanked", "Руководства для дизайнеров: подбор тегов, проверка позиций и работа над видимостью проектов в поиске Behance."],
@@ -109,7 +113,8 @@ export function getSitemapEntries(): SitemapEntry[] {
   return [
     ...Object.keys(STATIC_PAGES).map(path => ({
       path,
-      ...(["/", "/tags", "/behance-tag-generator", "/behance-title-generator"].includes(path) ? { lastmod: "2026-12-15" } : {}),
+      ...(["/", "/behance-description-generator"].includes(path) ? { lastmod: "2026-12-16" } : {}),
+      ...(["/tags", "/behance-tag-generator", "/behance-title-generator"].includes(path) ? { lastmod: "2026-12-15" } : {}),
       ...(path === "/plans" ? { lastmod: "2026-12-13" } : {}),
       ...(path === "/guides" ? { lastmod: GUIDES_ARTICLES.reduce((latest, article) => article.updatedAt > latest ? article.updatedAt : latest, "") } : {}),
     })),
@@ -153,7 +158,7 @@ export function renderSitemap(): string {
 
 /** Fixed aliases for published HTML only. This is build-time data, never a request path. */
 export function renderPublicCanonicalNginx(entries: readonly SitemapEntry[] = getSitemapEntries()): string {
-  const allowed = /^(?:\/|\/(?:tags|guides|behance-tag-generator|behance-title-generator|plans|help|terms|privacy|refund)|\/(?:tags|guides)\/[a-z0-9]+(?:-[a-z0-9]+)*)$/;
+  const allowed = /^(?:\/|\/(?:tags|guides|behance-tag-generator|behance-title-generator|behance-description-generator|plans|help|terms|privacy|refund)|\/(?:tags|guides)\/[a-z0-9]+(?:-[a-z0-9]+)*)$/;
   const paths = entries.map(entry => entry.path);
   if (paths.some(path => typeof path !== "string" || path !== path.trim() || !allowed.test(path))) {
     throw new Error("Canonical Nginx routes must be fixed public paths");
@@ -186,7 +191,7 @@ export function renderPublicCanonicalNginx(entries: readonly SitemapEntry[] = ge
     });
   });
   return [
-    "# Fixed public URL allowlist from the reviewed canonical sitemap, 2026-12-15.",
+    "# Fixed public URL allowlist from the reviewed canonical sitemap, 2026-12-16.",
     "# Include only inside the existing BeRanked HTTPS server block.",
     "# Do not include auth/admin/assets/.well-known/error pages or arbitrary paths.",
     "# Return-only conditions: no filesystem writes or generic rewrite/fallback.",

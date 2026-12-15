@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { CaseWorkspace, useCaseWorkspace } from "./context/caseWorkspace";
+import { DescriptionGeneratorPage } from "./pages/DescriptionGeneratorPage";
 import { TitleGeneratorPage } from "./pages/TitleGeneratorPage";
 import { recordVisit } from "./services/acquisition";
 import React from "react";
@@ -120,6 +121,7 @@ export const MainApp: React.FC = () => {
         {/* Каталог примеров тегов по направлениям */}
         <Route path="/tags" element={<TagsCatalogPage />} />
         <Route path="/tags/:slug" element={<NicheTagDetailPage />} />
+        <Route path="/behance-description-generator" element={<DescriptionGeneratorPage />} />
         <Route path="/behance-title-generator" element={<TitleGeneratorPage />} />
         <Route path="/behance-tag-generator" element={<TagGeneratorPage />} />
 

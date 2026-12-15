@@ -717,8 +717,10 @@ describe("CTA observations without replacing acquisition", () => {
   });
 });
 
-describe("Title generator observations", () => {
-  const path = "/behance-title-generator";
+describe.each([
+  { path: "/behance-title-generator", extra: "to_description", invalid: "download" },
+  { path: "/behance-description-generator", extra: "download", invalid: "to_description" },
+] as const)("Case tool observations on $path", ({ path, extra, invalid }) => {
 
   it("uses only the fixed public route, actions and modes without content or query parameters", async () => {
     expect(publicAcquisitionPath(path)).toBe(path);
@@ -730,12 +732,12 @@ describe("Title generator observations", () => {
     expect(post).toHaveBeenCalledWith("/events/visit", common);
     post.mockClear();
     for (const mode of ["custom", "example"] as const) {
-      for (const action of ["generate", "copy", "save", "to_tags"] as const) {
+      for (const action of ["generate", "copy", "save", "to_tags", extra] as const) {
         await Promise.all([tool.recordCaseToolAction(path, action, mode), tool.recordCaseToolAction(path, action, mode)]);
         expect(post).toHaveBeenLastCalledWith("/events/case-tool?mode=" + mode, { ...common, action });
       }
     }
-    expect(post).toHaveBeenCalledTimes(8);
+    expect(post).toHaveBeenCalledTimes(10);
     expect(JSON.stringify(post.mock.calls)).not.toMatch(/secret|note/);
     expect(localStorage.getItem("beranked:acquisition:v2")).not.toMatch(/secret|note/);
   });
@@ -745,7 +747,7 @@ describe("Title generator observations", () => {
     for (const other of ["/", "/behance-tag-generator", path + "/", path + "?q=secret", path + "#private"]) {
       await tool.recordCaseToolAction(other, "generate", "custom");
     }
-    for (const value of [undefined, null, "", "generate&text=secret", "manual", "description", "csv", "edit", {}]) {
+    for (const value of [invalid, undefined, null, "", "generate&text=secret", "manual", "description", "csv", "edit", {}]) {
       await tool.recordCaseToolAction(path, value as never, "custom");
       await tool.recordCaseToolAction(path, "generate", value as never);
     }
@@ -767,6 +769,35 @@ describe("Title generator observations", () => {
     expect(post).toHaveBeenCalledTimes(2);
     expect(post).toHaveBeenLastCalledWith("/events/case-tool?mode=example", expect.objectContaining({ internal: true, path }));
     expect(JSON.stringify(post.mock.calls)).not.toContain("private-token");
+  });
+});
+
+describe("Title to description to tags", () => {
+  it.each([false, true])("preserves the original landing and QA state without leaking the project, QA %s", async internal => {
+    const first = "/behance-title-generator";
+    const next = "/behance-description-generator";
+    const service = await documentAt(first + "?private=secret" + (internal ? "&beranked_qa=1" : ""), "https://yandex.ru/");
+    expect(service.CASE_TOOL_PATH).toBe(first);
+    expect(service.DESCRIPTION_TOOL_PATH).toBe(next);
+    const shared = { visitorId: service.acquisition().visitorId, landingPath: first, source: "yandex", internal };
+    const endpoint = "/events/case-tool?mode=custom";
+    await service.recordVisit(first);
+    await service.recordCaseToolAction(first, "generate", "custom");
+    await service.recordCaseToolAction(first, "to_description", "custom");
+    window.history.replaceState({}, "", next);
+    await service.recordVisit(next);
+    await service.recordCaseToolAction(next, "generate", "custom");
+    await service.recordCaseToolAction(next, "download", "custom");
+    await service.recordCaseToolAction(next, "to_tags", "custom");
+    expect(post.mock.calls).toEqual([
+      ["/events/visit", { ...shared, path: first }],
+      [endpoint, { ...shared, path: first, action: "generate" }],
+      [endpoint, { ...shared, path: first, action: "to_description" }],
+      ["/events/visit", { ...shared, path: next }],
+      [endpoint, { ...shared, path: next, action: "generate" }],
+      [endpoint, { ...shared, path: next, action: "download" }],
+      [endpoint, { ...shared, path: next, action: "to_tags" }],
+    ]);
   });
 });
 

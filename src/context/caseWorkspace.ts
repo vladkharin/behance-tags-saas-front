@@ -1,32 +1,43 @@
 import { createContext, useState } from "react";
 import { useLocation } from "react-router-dom";
 import type { TitleSelection } from "../utils/caseTitle";
+import type { DescriptionTransfer } from "../utils/caseDescription";
 
 // A history entry holds only a router key. Drafts never enter URLs, history
-// state, telemetry, or any shared server store. One map per mounted app.
+// state, telemetry, or any shared server store. One map per tool and mounted app.
 type Workspace = {
   title: TitleSelection | null;
   keepTitle: (value: TitleSelection | null) => void;
+  description: DescriptionTransfer | null;
+  keepDescription: (value: DescriptionTransfer | null) => void;
 };
-export const CaseWorkspace = createContext<Workspace>({ title: null, keepTitle: () => undefined });
+export const CaseWorkspace = createContext<Workspace>({
+  title: null, keepTitle: () => undefined, description: null, keepDescription: () => undefined,
+});
 
-export function useCaseWorkspace(): Workspace {
-  const { key, state } = useLocation();
-  const [titles, setTitles] = useState<Map<string, TitleSelection>>(() => new Map());
-  const requested = state?.caseTitleKey;
-  // A transfer, including Back/Forward, can only read its own entry. Once
-  // cleared or evicted, never silently substitute a different project's title.
-  const title = typeof requested === "string" ? titles.get(requested)
-    : titles.get(key) ?? Array.from(titles.values()).at(-1);
-  function keepTitle(value: TitleSelection | null) {
-    setTitles(previous => {
-      if (!value) return new Map();
+function useTransfers<T>(requested: unknown, fresh = false) {
+  const { key } = useLocation();
+  const [values, setValues] = useState<Map<string, T>>(() => new Map());
+  // If an explicit transfer has been cleared or evicted, never silently
+  // substitute a different project. An incoming title starts a fresh description.
+  const value = typeof requested === "string" ? values.get(requested)
+    : values.get(key) ?? (fresh ? undefined : Array.from(values.values()).at(-1));
+  function keep(item: T | null) {
+    setValues(previous => {
+      if (!item) return new Map();
       const next = new Map(previous);
       next.delete(key);
-      next.set(key, value);
+      next.set(key, item);
       if (next.size > 24) next.delete(next.keys().next().value!);
       return next;
     });
   }
-  return { title: title ?? null, keepTitle };
+  return [value ?? null, keep] as const;
+}
+
+export function useCaseWorkspace(): Workspace {
+  const { state } = useLocation();
+  const [title, keepTitle] = useTransfers<TitleSelection>(state?.caseTitleKey);
+  const [description, keepDescription] = useTransfers<DescriptionTransfer>(state?.caseDescriptionKey, !!state?.caseTitleKey);
+  return { title, keepTitle, description, keepDescription };
 }

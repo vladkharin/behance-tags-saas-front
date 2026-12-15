@@ -70,8 +70,8 @@ curl --silent --show-error --max-time 15 --head https://beranked.domcraft.digita
 Альтернативные формы текущих публичных адресов (`.html`, `/`, `/index.html`)
 обрабатывает отдельный генератор `renderPublicCanonicalNginx()` из sitemap.
 Сборка создаёт `deploy/nginx-public-canonical.conf`. SEO-проверка сверяет файл
-побайтно и проверяет 64 альтернативных адреса для 22 страниц, включая
-`/behance-tag-generator` и `/behance-title-generator`. Для каждого адреса
+побайтно и проверяет 67 альтернативных адресов для 23 страниц, включая
+`/behance-tag-generator`, `/behance-title-generator` и `/behance-description-generator`. Для каждого адреса
 проверяются наличие файла, метод запроса и сохранение параметров.
 Для `/index.html` обязателен guard исходного запроса, иначе внутреннее разрешение
 корня создаёт цикл. Установка root-owned snippet и `gzip_vary on` только в

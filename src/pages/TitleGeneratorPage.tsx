@@ -142,11 +142,11 @@ export function TitleGeneratorPage() {
     if (!storeTitleDraft(item)) return setNotice("unavailable");
     setStored(item); setNotice("saved"); observe("save");
   }
-  function transfer() {
+  function transfer(toDescription = false) {
     const item = selected();
     if (!item) return;
-    workspace.keepTitle(item); observe("to_tags");
-    navigate("/behance-tag-generator", { state: { caseTitleKey: key } });
+    workspace.keepTitle(item); observe(toDescription ? "to_description" : "to_tags");
+    navigate(toDescription ? "/behance-description-generator" : "/behance-tag-generator", { state: { caseTitleKey: key } });
   }
   function clearForm() {
     clearNotice(); setBrief(null); setResult(null); workspace.keepTitle(null);
@@ -260,7 +260,10 @@ export function TitleGeneratorPage() {
               <button type="button" disabled={!!stale} onClick={save}>{stored
                 ? en ? "Replace draft" : "Обновить черновик" : en ? "Save in tab" : "Сохранить во вкладке"}</button>
             </div>
-            <button type="button" className="ct-transfer" disabled={!!stale} onClick={transfer}>
+            <button type="button" className="ct-transfer" disabled={!!stale} onClick={() => transfer(true)}>
+              {en ? "Use this title in a description" : "Перенести название в описание"} <Icon name="arrow"/>
+            </button>
+            <button type="button" className="ct-transfer" disabled={!!stale} onClick={() => transfer()}>
               {en ? "Use this title to find tags" : "Перенести название в подбор тегов"} <Icon name="arrow"/>
             </button>
           </> : <div className="ct-start">
