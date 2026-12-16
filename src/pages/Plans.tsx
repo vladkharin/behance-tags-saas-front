@@ -59,6 +59,13 @@ export const Plans: React.FC<PlansProps> = ({ onBack, onNavigateLegal }) => {
       return;
     }
 
+    // A missing price means the provider has no compatible one-time checkout.
+    // Never substitute another currency or a recurring subscription.
+    const product = type === "PLAN" ? PLANS.find(p => p.id === target) : FUEL_PACKS.find(p => p.id === target);
+    const selectedCurrency = currency;
+    const price = product?.price[selectedCurrency];
+    if (!product || !price) return;
+
     if (!isAuthenticated) {
       showToast(
         i18n.language === "ru"
@@ -88,14 +95,11 @@ export const Plans: React.FC<PlansProps> = ({ onBack, onNavigateLegal }) => {
         return;
       }
       if (!account.id || !account.email) throw new Error("Account unavailable");
-      const product = type === "PLAN" ? PLANS.find(p => p.id === target) : FUEL_PACKS.find(p => p.id === target);
-      if (!product) throw new Error("Product unavailable");
       const productName = type === "PLAN" ? (product as typeof PLANS[number]).name : t("plans.fuel.pack", { amount: target });
-      const selectedCurrency = currency;
       checkoutDialogOpen.current = true;
       confirm({
         title: t("plans.checkout.title"),
-        message: t("plans.checkout.message", { email: account.email, product: productName, price: product.price[selectedCurrency] }),
+        message: t("plans.checkout.message", { email: account.email, product: productName, price }),
         confirmText: t("plans.checkout.confirm"),
         cancelText: t("plans.checkout.cancel"),
         onCancel: finish,
@@ -158,7 +162,7 @@ export const Plans: React.FC<PlansProps> = ({ onBack, onNavigateLegal }) => {
     {
       id: "DAILY_FRESH",
       name: t("plans.names.daily"),
-      price: { RUB: "390 ₽", USD: "$3.99" },
+      price: { RUB: "390 ₽", USD: null },
       period: t("common.monthShort"),
       description: t("plans.descriptions.daily"),
       features: [
@@ -174,7 +178,7 @@ export const Plans: React.FC<PlansProps> = ({ onBack, onNavigateLegal }) => {
     {
       id: "PRO_STREAM",
       name: t("plans.names.pro"),
-      price: { RUB: "890 ₽", USD: "$8.99" },
+      price: { RUB: "890 ₽", USD: null },
       period: t("common.monthShort"),
       description: t("plans.descriptions.pro"),
       features: [
@@ -242,6 +246,7 @@ export const Plans: React.FC<PlansProps> = ({ onBack, onNavigateLegal }) => {
           <div className="inline-flex p-1.5 rounded-2xl bg-gray-200/60 dark:bg-white/5 backdrop-blur-md mb-8 shadow-inner text-black dark:text-white font-black">
             <button
               disabled={Boolean(loadingTarget)}
+              aria-pressed={currency === "RUB"}
               onClick={() => setCurrency("RUB")}
               type="button"
               className={`px-6 md:px-8 py-2 rounded-xl text-[10px] font-black uppercase transition-all cursor-pointer ${
@@ -252,6 +257,7 @@ export const Plans: React.FC<PlansProps> = ({ onBack, onNavigateLegal }) => {
             </button>
             <button
               disabled={Boolean(loadingTarget)}
+              aria-pressed={currency === "USD"}
               onClick={() => setCurrency("USD")}
               type="button"
               className={`px-6 md:px-8 py-2 rounded-xl text-[10px] font-black uppercase transition-all cursor-pointer ${
@@ -281,6 +287,18 @@ export const Plans: React.FC<PlansProps> = ({ onBack, onNavigateLegal }) => {
           <p className="mt-3 text-xs leading-relaxed opacity-70">{t("plans.choice.payment")}</p>
         </section>
 
+        {currency === "USD" && (
+          <div className="mb-8 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-amber-500/40 bg-amber-500/10 p-5 text-sm">
+            <p id="usd-plan-notice" role="status" className="max-w-2xl leading-relaxed">
+              {t("plans.checkout.usdNotice")}
+            </p>
+            <button type="button" disabled={Boolean(loadingTarget)} onClick={() => setCurrency("RUB")}
+              className="rounded-xl bg-behance-blue px-4 py-3 font-bold text-white disabled:opacity-50">
+              {t("plans.checkout.showRub")}
+            </button>
+          </div>
+        )}
+
         {/* PLANS GRID */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-8 mb-20 md:mb-32 items-stretch">
           {PLANS.map((plan, i) => (
@@ -298,12 +316,16 @@ export const Plans: React.FC<PlansProps> = ({ onBack, onNavigateLegal }) => {
                 <h3 className="text-xs font-black uppercase tracking-[0.2em] mb-3 opacity-40">
                   {plan.name}
                 </h3>
-                <div className="flex items-baseline gap-1">
-                  <span className="text-4xl md:text-5xl font-black tracking-tighter">
-                    {plan.price[currency]}
-                  </span>
-                  {plan.period && <span className="text-sm md:text-base opacity-30 font-bold">{plan.period}</span>}
-                </div>
+                {plan.price[currency] ? (
+                  <div className="flex items-baseline gap-1">
+                    <span className="text-4xl md:text-5xl font-black tracking-tighter">
+                      {plan.price[currency]}
+                    </span>
+                    {plan.period && <span className="text-sm md:text-base opacity-30 font-bold">{plan.period}</span>}
+                  </div>
+                ) : (
+                  <p className="text-base font-bold">{t("plans.checkout.rubOnly")}</p>
+                )}
                 <p className="mt-4 text-[10px] font-bold leading-relaxed opacity-60 uppercase">
                   {plan.description}
                 </p>
@@ -326,7 +348,8 @@ export const Plans: React.FC<PlansProps> = ({ onBack, onNavigateLegal }) => {
 
               <button
                 onClick={() => handlePurchase(plan.id, "PLAN")}
-                disabled={!!loadingTarget}
+                disabled={!!loadingTarget || !plan.price[currency]}
+                aria-describedby={plan.price[currency] ? undefined : "usd-plan-notice"}
                 type="button"
                 className={`w-full py-4 md:py-5 rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
                   loadingTarget === plan.id ? "animate-pulse" : ""

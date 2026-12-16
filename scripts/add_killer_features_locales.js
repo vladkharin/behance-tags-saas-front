@@ -31,7 +31,7 @@ en.profile.telegram = {
   connectBtn: "Connect @BeRankedAlertsBot",
   connectedDesc: "Daily position summary delivered every morning at 09:00.",
   proOnlyDesc: "Available on Pro Stream plan. Receive alerts on TOP-10 breakthroughs and rank drops directly in Telegram.",
-  upgradeBtn: "Upgrade to Pro Stream ($8.99)",
+  upgradeBtn: "Upgrade to Pro Stream",
   morningDigest: "Morning Position Digest (09:00)",
   top10Alert: "Instant TOP-10 Breakthrough Alert",
   rankDropAlert: "Rank Drop Warning Alert"

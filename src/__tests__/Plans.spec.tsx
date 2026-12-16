@@ -65,15 +65,47 @@ describe("Plans Page Component", () => {
     expect(screen.getAllByText("390 ₽").length).toBeGreaterThanOrEqual(2);
   });
 
-  it("switches currency to USD and updates displayed prices", () => {
+  it("blocks both paid plans in USD and only changes currency on explicit selection", () => {
     renderPlans();
-    const usdBtn = screen.getByText("USD");
-    fireEvent.click(usdBtn);
+    fireEvent.click(screen.getByText("USD"));
+    expect(screen.getByText("USD")).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByText("$0")).toBeInTheDocument();
+    expect(screen.getByText("plans.buttons.openAccount")).toBeEnabled();
+    expect(screen.queryByText("$8.99")).toBeNull();
+    expect(screen.queryByText("common.monthShort")).toBeNull();
+    expect(screen.getAllByText("plans.checkout.rubOnly")).toHaveLength(2);
+    for (const name of ["plans.buttons.selectDaily", "plans.buttons.getPro"]) {
+      const button = screen.getByText(name);
+      expect(button).toBeDisabled();
+      expect(button).toHaveAccessibleDescription("plans.checkout.usdNotice");
+      fireEvent.click(button);
+    }
+    expect(authService.getProfile).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByText("plans.checkout.showRub"));
+    expect(screen.getByText("RUB")).toHaveAttribute("aria-pressed", "true");
+    expect(screen.queryByText("plans.checkout.usdNotice")).toBeNull();
+    expect(screen.getByText("plans.buttons.selectDaily")).toBeEnabled();
+    expect(screen.getByText("plans.buttons.getPro")).toBeEnabled();
+    expect(screen.getByText("890 ₽")).toBeInTheDocument();
+    expect(mockConfirm).not.toHaveBeenCalled();
+    expect(analyticsService.createPayment).not.toHaveBeenCalled();
+  });
 
-    expect(screen.getByText("$0")).toBeDefined();
-    expect(screen.getAllByText("$3.99").length).toBeGreaterThanOrEqual(2);
-    expect(screen.getByText("$8.99")).toBeDefined();
-    expect(screen.getByText("$1.49")).toBeDefined();
+  it.each([["500", "$1.49"], ["2000", "$3.99"]])("retains USD for Fuel %s through confirmation", async (target, price) => {
+    vi.mocked(analyticsService.createPayment).mockResolvedValueOnce({ url: "#fuel-test" });
+    renderPlans();
+    fireEvent.click(screen.getByText("USD"));
+    const buy = screen.getByText(price);
+    expect(buy.closest("#fuel")).toBeInTheDocument();
+    fireEvent.click(buy);
+    await waitFor(() => expect(mockConfirm).toHaveBeenCalledOnce());
+    expect(mockConfirm.mock.calls[0][0].message).toContain(price);
+    expect(screen.getByText("plans.checkout.showRub")).toBeDisabled();
+    expect(analyticsService.createPayment).not.toHaveBeenCalled();
+    await act(async () => mockConfirm.mock.calls[0][0].onConfirm());
+    expect(analyticsService.createPayment).toHaveBeenCalledExactlyOnceWith({
+      expectedUserId: "confirmed-owner", target, type: "FUEL", currency: "USD",
+    });
   });
 
   it("shows the actual account and creates no order before confirmation", async () => {

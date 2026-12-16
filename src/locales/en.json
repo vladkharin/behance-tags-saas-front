@@ -508,6 +508,9 @@
       "buy": "Buy {{price}}"
     },
     "checkout": {
+      "usdNotice": "One-time USD payments for Daily Fresh and Pro Stream are unavailable. Lava.top lists these plans as subscriptions at different prices. You can still buy Fuel packs in USD.",
+      "showRub": "Show prices in RUB",
+      "rubOnly": "Available in RUB only",
       "title": "Confirm your account",
       "message": "{{product}} for {{price}} will be credited to {{email}}. Make sure this is the right account.",
       "confirm": "Continue to payment",
