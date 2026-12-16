@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; img-src data:; base-uri 'none'; form-action 'none'">
+  <link rel="icon" href="data:,">
+  <title>Подключение к BeRanked</title>
+  <style>
+    :root{color-scheme:light dark;--bg:#f4f6fb;--fg:#15181e;--muted:#505865;--accent:#1256ec;--line:#d3d9e3}
+    @media(prefers-color-scheme:dark){:root{--bg:#101116;--fg:#f4f6fa;--muted:#b3baca;--accent:#82a8ff;--line:#363b45}}
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100vh;min-height:100svh;display:grid;place-items:center;background:var(--bg);color:var(--fg);font:17px/1.5 system-ui,sans-serif}
+    main{width:min(90vw,30rem);padding:2rem 0}
+    strong{font-size:1.2rem;letter-spacing:-.04em}
+    strong span{color:var(--accent)}
+    h1{font-size:clamp(1.7rem,6vw,2.4rem);line-height:1.15;letter-spacing:-.04em;margin:2.4rem 0 .75rem}
+    p{margin:0 0 1.4rem;color:var(--muted)}
+    progress{display:block;width:100%;height:.5rem;accent-color:var(--accent);margin-bottom:1.7rem}
+    div{display:flex;flex-wrap:wrap;gap:.8rem 1.25rem;align-items:center}
+    a,button{font:inherit;font-weight:600;min-height:46px;color:var(--accent);padding:.6rem 0}
+    button{border:1px solid var(--line);border-radius:.7rem;background:transparent;color:inherit;padding-inline:1.2rem;cursor:pointer}
+    :focus-visible{outline:3px solid var(--accent);outline-offset:4px}
+    [hidden]{display:none}
+  </style>
+</head>
+<body>
+<main>
+  <strong>Be<span>Ranked</span></strong>
+  <h1 aria-live="polite">Подключение к сайту</h1>
+  <p>Проверим связь и откроем BeRanked. Если сервер не ответит, повторим попытку.</p>
+  <progress max="9" value="0" aria-label="Попытки подключения" hidden></progress>
+  <div><button hidden type="button">Остановить</button><a href="/">Открыть напрямую</a></div>
+  <noscript>Для повторных попыток нужен JavaScript. Можно открыть сайт по ссылке выше.</noscript>
+</main>
+<script>
+  // Standalone, opt-in and same-origin. A fragment can only select a fixed public path.
+  const en = navigator.language.toLowerCase().startsWith('en');
+  const msg = (ru, english) => en ? english : ru;
+  const title = document.querySelector('h1');
+  const detail = document.querySelector('p');
+  const progress = document.querySelector('progress');
+  const action = document.querySelector('button');
+  const link = document.querySelector('a');
+  const paths = new Map([['#plans', '/plans#fuel'], ['#qa', '/plans?beranked_qa=1#fuel']]);
+  const target = paths.get(location.hash) || '/';
+  document.documentElement.lang = en ? 'en' : 'ru';
+  document.title = msg('Подключение к BeRanked', 'Connecting to BeRanked');
+  link.href = target;
+  link.textContent = msg('Открыть напрямую', 'Open directly');
+  progress.setAttribute('aria-label', msg('Попытки подключения', 'Connection attempts'));
+  let current;
+  function stop(reason) {
+    if (!current) return;
+    const run = current;
+    current = null;
+    clearTimeout(run.deadline);
+    clearTimeout(run.next);
+    for (const controller of run.active) controller.abort();
+    progress.hidden = true;
+    if (reason === 'ready') {
+      action.hidden = true;
+      title.textContent = msg('Открываем BeRanked', 'Opening BeRanked');
+      detail.textContent = '';
+      location.replace(target);
+      return;
+    }
+    title.textContent = reason === 'cancel'
+      ? msg('Проверка остановлена', 'Check stopped')
+      : msg('Нет ответа от сайта', 'No response from the site');
+    detail.textContent = msg('Можно попробовать ещё раз или открыть сайт напрямую.', 'Try again or open the site directly.');
+    action.textContent = msg('Повторить', 'Try again');
+  }
+  function start() {
+    const run = { active: new Set(), count: 0 };
+    current = run;
+    title.textContent = msg('Подключение к сайту', 'Connecting to the site');
+    detail.textContent = msg('Проверяем связь. Как только сервер ответит, откроем BeRanked. Это займёт до 30 секунд.', 'Checking the connection. We’ll open BeRanked when the server responds. This can take up to 30 seconds.');
+    action.textContent = msg('Остановить', 'Stop');
+    progress.value = 0;
+    action.hidden = progress.hidden = false;
+    // Keep one long attempt alive. Use only one additional request at a time.
+    async function probe(primary) {
+      if (current !== run) return;
+      const controller = new AbortController();
+      run.active.add(controller);
+      progress.value = ++run.count;
+      const timeout = primary ? null : setTimeout(() => controller.abort(), 3100);
+      try {
+        const response = await fetch('/_br/ready', {
+          cache: 'no-store', credentials: 'same-origin', redirect: 'error',
+          signal: controller.signal, referrerPolicy: 'no-referrer'
+        });
+        if (current !== run) return;
+        if (response.status === 204 && response.headers.get('X-BeRanked-Ready') === '1') {
+          stop('ready');
+        } else if (response.status >= 400 && response.status < 500) {
+          stop('failed');
+        }
+      } catch {
+        // Only the static connectivity check may be repeated.
+      } finally {
+        clearTimeout(timeout);
+        run.active.delete(controller);
+        if (current === run && !primary) {
+          if (run.count < progress.max) run.next = setTimeout(() => probe(false), 400);
+          else if (!run.active.size) stop('failed');
+        }
+      }
+    }
+    run.deadline = setTimeout(() => stop('failed'), 30000);
+    run.next = setTimeout(() => probe(false), 1400);
+    probe(true);
+  }
+  action.onclick = () => current ? stop('cancel') : start();
+  addEventListener('pagehide', () => stop('cancel'));
+  start();
+</script>
+</body>
+</html>
