@@ -56,31 +56,76 @@ afterEach(async () => {
 });
 
 describe("Landing project link handoff", () => {
-  it.each(["ru", "en"])("offers a public generator outside the project form (%s)", async language => {
+  it.each(["ru", "en"])("groups the public tools outside the project form (%s)", async language => {
     await i18n.changeLanguage(language);
     const { onNavigateAuth } = view();
     const link = screen.getByRole("link", { name: language === "en" ? /Find tags for Behance/ : /Подобрать теги для Behance/ });
     expect(link).toHaveAttribute("href", "/behance-tag-generator");
     expect(link).toHaveTextContent(language === "en" ? /Describe your project.*manually/ : /По описанию проекта или вручную/);
     expect(link.closest("form")).toBeNull();
+    const titles = screen.getByRole("link", { name: language === "en" ? /Behance project title generator/ : /Генератор названий для Behance/ });
+    expect(titles).toHaveAttribute("href", "/behance-title-generator");
+    expect(titles.closest("form")).toBeNull();
+    expect(titles.parentElement).toBe(link.parentElement);
+    const descriptions = screen.getByRole("link", { name: language === "en" ? /Behance project description/ : /Описание проекта на Behance/ });
+    expect(descriptions).toHaveAttribute("href", "/behance-description-generator");
+    expect(descriptions.closest("form")).toBeNull();
+    expect(descriptions.parentElement).toBe(link.parentElement);
+    expect(descriptions).toHaveTextContent(language === "en" ? /summary and a full case study/ : /краткое описание и текст кейса/);
+    const covers = screen.getByRole("link", { name: language === "en" ? /Behance cover checker/ : /Проверка обложки Behance/ });
+    expect(covers).toHaveAttribute("href", "/behance-cover-checker");
+    expect(covers.closest("form")).toBeNull();
+    expect(covers.parentElement).toBe(link.parentElement);
+    expect(covers).toHaveTextContent("202 × 158");
+    const audit = screen.getByRole("link", { name: language === "en" ? /Behance project audit/ : /Аудит кейса Behance/ });
+    expect(audit).toHaveAttribute("href", "/behance-project-audit");
+    expect(audit.closest("form")).toBeNull();
+    expect(audit.parentElement).toBe(link.parentElement);
+    expect(audit).toHaveTextContent(language === "en" ? /required fields.*duplicate tags/ : /обязательные поля.*повторы в тегах/);
+    const compare = screen.getByRole("link", { name: language === "en" ? /Behance competitor analysis/ : /Анализ конкурентов на Behance/ });
+    expect(compare).toHaveAttribute("href", "/behance-competitor-analysis");
+    expect(compare.closest("form")).toBeNull();
+    expect(compare.parentElement).toBe(link.parentElement);
+    expect(compare).toHaveTextContent(language === "en" ? /1–3 similar projects.*one edit/ : /1–3 похожих работ.*одну правку/);
+    const tools = screen.getByRole("navigation", { name: language === "en" ? "Tools for publishing on Behance" : "Инструменты для публикации на Behance" });
+    expect(within(tools).getAllByRole("link")).toEqual([titles, descriptions, covers, link, audit, compare]);
+    fireEvent.click(titles);
+    fireEvent.click(descriptions);
     fireEvent.click(link);
+    fireEvent.click(covers);
+    fireEvent.click(audit);
+    fireEvent.click(compare);
     expect(onNavigateAuth).not.toHaveBeenCalled();
     expect(recordCtaClick).not.toHaveBeenCalled();
     expect(savePendingProject).not.toHaveBeenCalled();
   });
 
-  it.each(["ru", "en"])("links directly to the generator in desktop and mobile navigation (%s)", async language => {
+  it.each(["ru", "en"])("moves focus to the tools from desktop or mobile and supports Escape (%s)", async language => {
     await i18n.changeLanguage(language);
     const { onNavigateAuth } = view();
-    const name = language === "en" ? "Tag generator" : "Подбор тегов";
+    const name = language === "en" ? "Tools" : "Инструменты";
+    const tools = screen.getByRole("navigation", { name: language === "en" ? "Tools for publishing on Behance" : "Инструменты для публикации на Behance" });
+    expect(tools).toHaveAttribute("id", "behance-tools");
+    expect(tools).toHaveAttribute("tabindex", "-1");
     const header = within(screen.getByRole("banner"));
-    expect(header.getByRole("link", { name })).toHaveAttribute("href", "/behance-tag-generator");
-    fireEvent.click(header.getByRole("button", { name: language === "en" ? "Menu" : "Меню" }));
-    const mobile = header.getByRole("navigation", { name: language === "en" ? "Navigation" : "Навигация" });
+    const desktop = header.getByRole("link", { name });
+    expect(desktop).toHaveAttribute("href", "#behance-tools");
+    fireEvent.click(desktop);
+    expect(tools).toHaveFocus();
+    const toggle = header.getByRole("button", { name: language === "en" ? "Menu" : "Меню" });
+    const menu = () => header.getByRole("navigation", { name: language === "en" ? "Navigation" : "Навигация" });
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    fireEvent.keyDown(within(menu()).getByRole("link", { name }), { key: "Escape" });
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(toggle).toHaveFocus();
+    fireEvent.click(toggle);
+    const mobile = menu();
     const link = within(mobile).getByRole("link", { name });
-    expect(link).toHaveAttribute("href", "/behance-tag-generator");
+    expect(link).toHaveAttribute("href", "#behance-tools");
     fireEvent.click(link);
     expect(mobile).not.toBeInTheDocument();
+    expect(tools).toHaveFocus();
     expect(onNavigateAuth).not.toHaveBeenCalled();
     expect(savePendingProject).not.toHaveBeenCalled();
   });

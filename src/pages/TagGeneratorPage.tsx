@@ -1,7 +1,15 @@
-import { useRef, useState, type FormEvent } from "react";
+import { outputText } from "../utils/caseDescription";
+import { useAuditTransfer } from "../context/useAuditTransfer";
+import { memo, useEffect, useRef, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useSearchParams } from "react-router-dom";
-import { useTheme } from "../context/ThemeContextInstance";
+import { useContext } from "react";
+import { useLocation } from "react-router-dom";
+import { ToolHeader } from "../components/ToolHeader";
+import { Icon, type ToolIconName } from "../components/toolIcons";
+import { tagTextLimit as MAX_TEXT } from "../utils/caseDescription";
+import { CaseWorkspace } from "../context/caseWorkspace";
+import type { TagResult as Result } from "../context/caseReview";
 import { directions, explainTag } from "../data/tagGenerator";
 import { useAuth } from "../hooks/useAuth";
 import {
@@ -15,115 +23,91 @@ import { describeProject } from "../utils/describeProject";
 import { TagIllustration, EmptyTagsIllustration } from "../components/TagIllustrations";
 import "../styles/tag-generator.css";
 
-const paths = {
-  "ui-ux-design": "M8 2h8a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2ZM10 5h4M11 19h2",
-  "branding-identity": "M3 3l14 4 3 8-5 5-8-3L3 3Zm0 0 7.5 7.5M14 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0Zm-1 10 9-9",
-  "web-design-landing": "M4 4h16q2 0 2 2v12q0 2-2 2H4q-2 0-2-2V6q0-2 2-2Zm-2 5h20M6 6.5h.2M9 6.5h.2M8 9v11",
-  "3d-motion-graphics": "m12 2 9 5v10l-9 5-9-5V7l9-5ZM3 7l9 5 9-5m-9 5v10",
-  "packaging-label": "M4 8h16v13H4zM3 4h18v4H3zM10 12h4",
-  spark: "M10 3c1.2 6 2 7 8 8-6 1-7 2-8 9-1-7-2-8-8-9 6-1 7-2 8-8Zm9-2v5m-2.5-2.5h5M19 16v5m-2.5-2.5h5",
-  arrow: "M4 12h16m-6-6 6 6-6 6",
-  up: "M5 19 19 5M6 5h13v13",
-  down: "m6 9 6 6 6-6",
-  sliders: "M3 7h3m5 0h10M3 17h10m5 0h3M11 7a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0Zm7 10a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0Z",
-  lock: "M5 10h14v11H5zM8 10V7a4 4 0 1 1 8 0v3M12 14v3",
-  undo: "M4 5v6h6M4 11a8 8 0 1 1 2 8",
-  chart: "M3 3v18h18M7 15l4-5 4 2 6-7m-5 0h5v5",
-  menu: "M3 6h18M3 12h18M3 18h18",
-  hash: "M10 3 6 21M18 3l-4 18M4 9h17M3 15h17",
-  cup: "M4 9h14v6a6 6 0 0 1-6 6h-2a6 6 0 0 1-6-6zM18 9a4 4 0 1 1 0 8M8 3v2m4-2v2",
-  plus: "M5 12h14M12 5v14",
-  cross: "M6 6l12 12M6 18 18 6",
-  check: "m4 12 5 5L20 6",
-  copy: "M10 9h9q2 0 2 2v8q0 2-2 2h-9q-2 0-2-2v-8q0-2 2-2ZM4 15H3V4q0-1 1-1h11v2",
-  download: "M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4",
-  moon: "M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z",
-  sun: "M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0ZM12 1v2m0 18v2M1 12h2m18 0h2M4 4l1.5 1.5m13 13L20 20M4 20l1.5-1.5m13-13L20 4",
-};
-
-function Icon({ name }: { name: keyof typeof paths }) {
-  return <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-    strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={paths[name]} /></svg>;
-}
-
 const keyOf = (value: string) => value.normalize("NFC").toLowerCase();
 type Feedback = "duplicate" | "limit" | "empty" | "copied" | "manual" | "download" | "failed" | "pending";
 
 
-const MAX_TEXT = 1500;
+
 const examples = [
   { icon: "ui-ux-design", ru: "Приложение", en: "Banking app",
+    focus: ["mobile banking", "data visualization"],
+    why: { ru: "Первый тег описывает мобильный банк, второй выделяет графики расходов как пример визуализации данных.",
+      en: "The first tag identifies the type of app. The second highlights how the charts show spending." },
     text: { ru: "Мобильное приложение для банка на iOS. Тёмная тема, графики расходов и переводы. Дизайн в Figma.",
       en: "A mobile banking app for iOS. Dark mode, spending charts and money transfers. Designed in Figma." } },
   { icon: "cup", ru: "Кофейня", en: "Café",
+    focus: ["cafe branding", "coffee packaging"],
+    why: { ru: "Меню и вывеска раскрывают фирменный стиль кофейни. Для дизайна пачки кофе подходит отдельный тег.",
+      en: "The menu and signage show the café’s visual identity. The coffee bag design deserves its own tag." },
     text: { ru: "Айдентика кофейни. Логотип, меню, вывеска и упаковка кофе.",
       en: "Brand identity for a coffee shop. A logo, menu, signage and coffee packaging." } },
   { icon: "web-design-landing", ru: "Магазин", en: "Online store",
+    focus: ["product page", "checkout design"],
+    why: { ru: "В работе видны два этапа покупки. На карточке покупатель выбирает товар, а затем оформляет заказ.",
+      en: "These tags cover two steps in the shopping journey, from choosing an item on its product page to placing the order." },
     text: { ru: "Интернет-магазин одежды с адаптивной вёрсткой, карточками товаров и оформлением заказа.",
       en: "Responsive fashion e-commerce website with product pages and checkout." } },
 ] as const;
 
-type Result = ReturnType<typeof describeProject> & { description: string; selected: string[]; mode: "description" | "example" };
-
-function ToolHeader({ en }: { en: boolean }) {
-  const { theme, toggleTheme } = useTheme();
-  const { isAuthenticated } = useAuth();
-  const { i18n } = useTranslation();
-  const [open, setOpen] = useState(false);
-  const menuToggle = useRef<HTMLButtonElement>(null);
+const TagExamples = memo(function TagExamples({ lang }: { lang: "ru" | "en" }) {
+  const en = lang === "en";
   return (
-    <header className="tg-header" onKeyDown={e => {
-      if (e.key === "Escape" && open) { setOpen(false); menuToggle.current?.focus(); }
-    }} onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false); }}>
-      <div className="tg-width tg-topbar">
-        <Link className="tg-brand" to="/"><span aria-hidden="true">B</span>BeRanked</Link>
-        <nav id="tg-nav" data-open={open} aria-label={en ? "Tools" : "Инструменты"}>
-          <a aria-current="page" href="#tg-editor" onClick={() => setOpen(false)}>
-            {en ? "Tag generator" : "Подбор тегов"}
-          </a>
-          <Link to="/tags">{en ? "Tag catalog" : "Каталог тегов"}</Link>
-          <Link to="/guides">{en ? "Guides" : "Гайды"}</Link>
-          <Link to="/demo">{en ? "Rank tracking demo" : "Демо мониторинга"}</Link>
-        </nav>
-        <div className="tg-tools">
-          <button onClick={() => void i18n.changeLanguage(en ? "ru" : "en")}>{en ? "RU" : "EN"}</button>
-          <button onClick={toggleTheme} aria-label={en ? "Switch theme" : "Переключить тему"}>
-            <Icon name={theme === "light" ? "moon" : "sun"} />
-          </button>
-          <Link className="tg-login" to={isAuthenticated ? "/" : "/auth"}>
-            {isAuthenticated ? (en ? "Dashboard" : "В кабинет") : (en ? "Log in" : "Войти")} <Icon name="up" />
-          </Link>
-          <button className="tg-menu" ref={menuToggle} aria-expanded={open} aria-controls="tg-nav"
-            aria-label={en ? "Menu" : "Меню"} onClick={() => setOpen(!open)}>
-            <Icon name={open ? "cross" : "menu"} />
-          </button>
-        </div>
+    <section id="tg-case-examples" className="tg-cases" aria-labelledby="tg-case-heading">
+      <h2 id="tg-case-heading">{en ? "Behance tag examples" : "Примеры подбора тегов для Behance"}</h2>
+      <div className="tg-case-grid">
+        {examples.map(item => {
+          const text = item.text[lang];
+          const matches = describeProject(text).tags.slice(0, LIMIT)
+            .filter(({ tag }) => item.focus.some(phrase => phrase === tag));
+          return (
+            <article key={item.en}>
+              <h3><Icon name={item.icon} />{item[lang]}</h3>
+              <p>{text}</p>
+              <ul aria-label={en ? "Two suggested tags" : "Два тега из подборки"}>
+                {matches.map(({ tag }) => <li key={tag} lang="en">{tag}</li>)}
+              </ul>
+              <p className="tg-case-reason">{item.why[lang]}</p>
+            </article>
+          );
+        })}
       </div>
-    </header>
+    </section>
   );
-}
+});
 
 export function TagGeneratorPage() {
+  const toAudit=useAuditTransfer();
   const { i18n } = useTranslation();
   const en = i18n.language.startsWith("en");
   const lang = en ? "en" : "ru";
   const { isAuthenticated } = useAuth();
   const [params] = useSearchParams();
-  const [manualMode, setManualMode] = useState(params.has("niche") || params.get("mode") === "manual");
-  const [slug, setSlug] = useState(params.get("niche"));
+  const workspace = useContext(CaseWorkspace);
+  const { tagDraft, keepTagDraft } = workspace.review;
+  const [manualMode, setManualMode] = useState(tagDraft?.manual ?? (params.has("niche") || params.get("mode") === "manual"));
+  const [slug, setSlug] = useState(tagDraft?.manual ? tagDraft.slug : params.get("niche"));
   const direction = directions.find(item => item.slug === slug) ?? directions[0];
-  const [type, setType] = useState(0);
+  const [type, setType] = useState(tagDraft?.manual ? tagDraft.type : 0);
   const project = direction.projects[type];
   const id = direction.slug + ":" + type;
-  const [drafts, setDrafts] = useState<Record<string, string[]>>({});
-  const [description, setDescription] = useState("");
-  const [result, setResult] = useState<Result>();
+  const [drafts, setDrafts] = useState<Record<string, string[]>>(() =>
+    tagDraft?.manual && tagDraft.selected ? { [id]: tagDraft.selected } : {});
+  const { state } = useLocation();
+  const incoming = typeof state?.caseDescriptionKey === "string" ? workspace.description
+    : typeof state?.caseTitleKey === "string" ? workspace.title : null;
+  const [description, setDescription] = useState(() => tagDraft && !tagDraft.manual ? tagDraft.description : incoming?.text ?? "");
+  const [result, setResult] = useState<Result | undefined>(() => tagDraft && !tagDraft.manual ? tagDraft.result : undefined);
   const [previous, setPrevious] = useState<Result>();
   const [error, setError] = useState<"empty" | "unknown">();
   const [input, setInput] = useState("");
   const [status, setStatus] = useState<Feedback>();
   const output = useRef<HTMLElement>(null);
   const editor = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    if (!incoming || tagDraft) return;
+    editor.current?.focus({ preventScroll: true });
+    editor.current?.scrollIntoView?.({ block: "center" });
+  }, [incoming, tagDraft]);
   const revision = useRef(0);
   const stale = !manualMode && result && result.description !== description.trim();
   const tags = manualMode
@@ -212,7 +196,8 @@ export function TagGeneratorPage() {
     }
     const selected = matches.tags.slice(0, LIMIT).map(item => item.tag);
     if (result && (result.description !== text || list !== selected.join(", "))) setPrevious(result);
-    const mode = examples.some(e => e.text.ru === text || e.text.en === text) ? "example" : "description";
+    const transferredExample = incoming?.example && incoming.text === text;
+    const mode = transferredExample || examples.some(e => e.text.ru === text || e.text.en === text) ? "example" : "description";
     setResult({ ...matches, description: text, selected, mode });
     setInput("");
     setError(undefined);
@@ -227,6 +212,9 @@ export function TagGeneratorPage() {
   }
 
   function reset() {
+    if (tagDraft?.manual ? manualMode && tagDraft.slug === direction.slug && tagDraft.type === type : !manualMode) {
+      keepTagDraft();
+    }
     clearFeedback();
     setInput("");
     if (manualMode) {
@@ -277,7 +265,7 @@ export function TagGeneratorPage() {
                   setSlug(item.slug); setType(0); setInput(""); clearFeedback();
                   observe("edit");
                 }}>
-                  <Icon name={item.slug as keyof typeof paths} />{item[lang]}
+                  <Icon name={item.slug as ToolIconName} />{item[lang]}
                 </button>
               ))}
             </div>
@@ -307,9 +295,14 @@ export function TagGeneratorPage() {
             </div> : <form className="tg-description ym-disable-submit" onSubmit={e => {
               e.preventDefault(); generate(description);
             }}>
+              {incoming && state?.caseDescriptionKey && <p className="tg-hint">{en ? "Check your description before generating tags." : "Описание перенесено. Проверьте текст перед подбором тегов."}</p>}
+              {incoming && state?.caseTitleKey && <p className="tg-hint">{en
+                ? "Your title is here. Add any details that appear in the case before generating tags."
+                : "Название перенесено. Допишите детали кейса перед подбором тегов."}</p>}
               <div className="tg-row">
                 <label htmlFor="tg-description">{en ? "Project description" : "Описание проекта"}</label>
                 {description && <button type="button" className="tg-link" onClick={() => {
+                  if (!tagDraft?.manual) keepTagDraft();
                   setDescription(""); setError(undefined); clearFeedback(); editor.current?.focus();
                 }}>{en ? "Clear" : "Очистить"}</button>}
               </div>
@@ -427,6 +420,16 @@ export function TagGeneratorPage() {
                   if (requested) observe("csv");
                 }}><Icon name="download" />CSV</button>
             </div>
+            {tags.length>0 && <button className="tg-link pa-transfer" type="button" disabled={!!stale} onClick={()=>{
+              if (manualMode) keepTagDraft({ manual: true, slug: direction.slug, type, selected: drafts[id] });
+              else if (result) keepTagDraft({ manual: false, description, result });
+              const source=!manualMode && incoming?.text===result?.description ? incoming : null;
+              const selected=source && "draft" in source ? {...(source.draft.facts.title ? {title:source.draft.facts.title}:{}),description:outputText(source.draft)}
+                : source ? {title:source.text} : {};
+              toAudit({tags:list,...selected,example:manualMode ? !changedSelection : !!source?.example || result?.mode==="example"});
+            }}>{!manualMode && incoming && incoming.text===result?.description
+              ? en?"Send tags and project text to audit":"В аудит с тегами и текстом проекта"
+              : en?"Send tags to audit":"Перенести теги в аудит"}<Icon name="arrow"/></button>}
             {tags.length > 0 && <details className="tg-why" key={manualMode ? id : "generated"}>
                 <summary>{en ? "Why these tags?" : "Почему эти теги?"}<Icon name="down"/></summary>
                 <p>{manualMode ? en ? "These examples follow your choices." : "Эти примеры зависят от выбранных параметров."
@@ -454,6 +457,7 @@ export function TagGeneratorPage() {
               </Link>}
           </div>
         </section>
+        <TagExamples lang={lang} />
         <section className="tg-help">
           <details>
             <summary>{en ? "How are these tags chosen?" : "Как подобраны эти теги?"}<Icon name="down"/></summary>

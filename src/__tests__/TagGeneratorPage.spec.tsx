@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
+import { MemoryRouter, Route, Routes, useLocation, useNavigate } from "react-router-dom";
+import { CaseWorkspace, useCaseWorkspace } from "../context/caseWorkspace";
+import { ProjectAuditPage } from "../pages/ProjectAuditPage";
 import { TagGeneratorPage } from "../pages/TagGeneratorPage";
 import { directions } from "../data/tagGenerator";
 import { i18n } from "../test/setup";
@@ -22,11 +24,31 @@ vi.mock("../utils/clipboard", () => ({ copyText: vi.fn() }));
 vi.mock("../utils/tagGeneratorCsv", () => ({ downloadTagJournal: vi.fn() }));
 
 const generator = "/behance-tag-generator";
+const auditPath = "/behance-project-audit";
 const mobile = ["mobile app design", "ui ux design", "ios design", "user flow", "dark mode ui"];
 
 function CurrentUrl() {
   const { pathname, search, hash } = useLocation();
   return <output aria-label="URL">{pathname}{search}{hash}</output>;
+}
+
+function ReviewRoutes() {
+  const workspace = useCaseWorkspace();
+  const navigate = useNavigate();
+  const { pathname, search, hash, state } = useLocation();
+  return <CaseWorkspace.Provider value={workspace}>
+    <Routes>
+      <Route path={generator} element={<TagGeneratorPage />} />
+      <Route path={auditPath} element={<ProjectAuditPage />} />
+    </Routes>
+    <button onClick={() => navigate(-1)}>Browser back</button>
+    <button onClick={() => navigate(1)}>Browser forward</button>
+    <code data-testid="location">{JSON.stringify([pathname, search, hash, state])}</code>
+  </CaseWorkspace.Provider>;
+}
+
+function reviewView() {
+  return render(<MemoryRouter initialEntries={[generator]}><ReviewRoutes /></MemoryRouter>);
 }
 
 function view(query = "?mode=manual") {
@@ -61,6 +83,74 @@ afterEach(async () => {
 });
 
 describe("TagGeneratorPage", () => {
+  it.each(["ru", "en"])("restores edited generated tags only on the originating history entry in %s", async lang => {
+    await i18n.changeLanguage(lang);
+    const en = lang === "en";
+    const project = en ? "Studio777 coffee packaging design" : "Studio777 дизайн упаковки кофе";
+    const label = en ? "Project description" : "Описание проекта";
+    const remove = en ? /^Remove / : /^Удалить /;
+    const selected = () => screen.getAllByRole("button", { name: remove }).map(node => node.textContent);
+    const custom = en ? "Custom tag" : "Свой тег";
+    const click = (name: string) => fireEvent.click(button(name));
+    const location = () => screen.getByTestId("location").textContent;
+    reviewView();
+    fireEvent.change(screen.getByLabelText(label), { target: { value: project } });
+    click(en ? "Generate tags" : "Подобрать теги");
+    fireEvent.click(screen.getAllByRole("button", { name: remove })[0]);
+    fireEvent.change(screen.getByLabelText(custom), { target: { value: "private777" } });
+    click(en ? "Add" : "Добавить");
+    const expected = selected();
+    expect(expected).toContain("private777");
+    fireEvent.change(screen.getByLabelText(custom), { target: { value: "unfinished777" } });
+    const actions = vi.mocked(recordTagGeneratorAction).mock.calls.length;
+    click(en ? "Send tags to audit" : "Перенести теги в аудит");
+    expect(location()).toBe(JSON.stringify([auditPath, "", "", null]));
+    expect(screen.getByLabelText(en ? /^Tags/ : /^Теги/)).toHaveValue(expected.join(", "));
+    expect(screen.queryByDisplayValue(project)).toBeNull();
+    fireEvent.click(screen.getByRole("link", { name: en ? "Tags" : "Теги" }));
+    expect(screen.getByLabelText(label)).toHaveValue("");
+    expect(screen.queryAllByRole("button", { name: remove })).toHaveLength(0);
+    click("Browser back");
+    click("Browser back");
+    expect(location()).toBe(JSON.stringify([generator, "", "", null]));
+    expect(screen.getByLabelText(label)).toHaveValue(project);
+    expect(screen.getByLabelText(custom)).toHaveValue("");
+    expect(selected()).toEqual(expected);
+    expect(recordTagGeneratorAction).toHaveBeenCalledTimes(actions);
+    expect(JSON.stringify([localStorage, sessionStorage, vi.mocked(recordTagGeneratorAction).mock.calls]))
+      .not.toMatch(/Studio777|private777|unfinished777/);
+    click(en ? "Clear" : "Очистить");
+    click("Browser forward");
+    click("Browser back");
+    expect(screen.getByLabelText(label)).toHaveValue("");
+    expect(screen.queryAllByRole("button", { name: remove })).toHaveLength(0);
+  });
+
+  it("restores the manual discipline, project and latest custom selection without requiring a query", () => {
+    reviewView();
+    fireEvent.click(button("Вручную"));
+    fireEvent.click(button("Брендинг"));
+    fireEvent.change(screen.getByRole("combobox"), { target: { value: "1" } });
+    add("studio777");
+    const chosen = tags();
+    fireEvent.click(button("Перенести теги в аудит"));
+    expect(screen.getByLabelText(/^Теги/)).toHaveValue(chosen.join(", "));
+    fireEvent.click(button("Browser back"));
+    expect(button("Вручную")).toHaveAttribute("aria-pressed", "true");
+    expect(button("Брендинг")).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("combobox")).toHaveValue("1");
+    expect(tags()).toEqual(chosen);
+    fireEvent.click(button("Удалить studio777"));
+    add("revision777");
+    const revised = tags();
+    fireEvent.click(button("Перенести теги в аудит"));
+    fireEvent.click(button("Добавить к кейсу"));
+    expect(screen.getByLabelText(/^Теги/)).toHaveValue(revised.join(", "));
+    fireEvent.click(button("Browser back"));
+    expect(tags()).toEqual(revised);
+    expect(tags()).not.toContain("studio777");
+  });
+
   it("ignores preselection, unchanged choices, unsubmitted text, duplicates and overflows", () => {
     view("?niche=ui-ux-design");
     fireEvent.click(button("UI/UX"));
@@ -306,6 +396,34 @@ describe("TagGeneratorPage description mode", () => {
   const editor = () => screen.getByRole("textbox", { name: "Описание проекта" });
   const enter = (value: string) => fireEvent.change(editor(), { target: { value } });
   const generate = () => fireEvent.click(button("Подобрать теги"));
+
+  it.each(["ru", "en"])("explains two real suggestions per example without making a selection (%s)", async lang => {
+    await i18n.changeLanguage(lang);
+    view("");
+    const en = lang === "en";
+    const section = screen.getByRole("region", { name: en ? "Behance tag examples" : "Примеры подбора тегов для Behance" });
+    const cards = within(section).getAllByRole("article");
+    expect(cards).toHaveLength(3);
+    expect(within(section).queryByRole("button")).not.toBeInTheDocument();
+    expect(within(section).queryByRole("link")).not.toBeInTheDocument();
+    expect(recordTagGeneratorAction).not.toHaveBeenCalled();
+    const input = screen.getByRole("textbox", { name: en ? "Project description" : "Описание проекта" });
+    expect(input).toHaveValue("");
+    for (const card of cards) {
+      const sample = within(card);
+      const heading = sample.getByRole("heading", { level: 3 }).textContent!;
+      const tags = sample.getAllByRole("listitem");
+      expect(tags).toHaveLength(2);
+      const [text, reason] = card.querySelectorAll("p");
+      expect(reason.textContent!.length).toBeGreaterThan(30);
+      fireEvent.click(button(heading));
+      expect(input).toHaveValue(text.textContent);
+      for (const tag of tags) {
+        expect(tag).toHaveAttribute("lang", "en");
+        expect(button((en ? "Remove " : "Удалить ") + tag.textContent)).toBeInTheDocument();
+      }
+    }
+  });
 
   it("starts empty, validates missing and unknown descriptions, and recovers without a preset", () => {
     view("");

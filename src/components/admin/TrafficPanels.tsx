@@ -1,4 +1,6 @@
 import { sourceLabel } from "./funnelSources";
+import { AUDIT_TOOL_PATH, CASE_TOOL_PATH, COMPETITOR_TOOL_PATH, COVER_TOOL_PATH, DESCRIPTION_TOOL_PATH } from "../../services/sourceAttribution";
+import type { CaseToolMode } from "../../services/acquisition";
 
 const qualityLabels = [
   ["browser", "Учтено в отчётах"],
@@ -35,6 +37,123 @@ export interface TagGeneratorReport {
     clicked: number;
     opened: number;
   }>;
+}
+
+export interface CaseToolReport {
+  path: string;
+  visitors: number;
+  modes: Array<{
+    mode: CaseToolMode;
+    activeVisitors?: number;
+    generated?: number;
+    checked?: number;
+    rechecked?: number;
+    copied: number;
+    saved?: number;
+    toTags?: number;
+    toDescription?: number;
+    downloadStarted?: number;
+  }>;
+}
+
+const caseModeLabels = { custom: "Свой проект", example: "Готовый пример" } as const;
+
+const textColumns = [
+  ["copied", "Скопировали"],
+  ["saved", "Сохранили"],
+  ["toTags", "Выбрали переход к тегам"],
+] as const;
+type CaseColumn = readonly [Exclude<keyof CaseToolReport["modes"][number], "mode">, string];
+const casePanels = [
+  {
+    path: CASE_TOOL_PATH, heading: "Подбор названия для Behance",
+    caption: "Действия при подборе названия",
+    note: "Введённый текст и названия в аналитику не передаются.",
+    columns: [["generated", "Получили варианты"], ...textColumns, ["toDescription", "Выбрали перенос в описание"]],
+  },
+  {
+    path: DESCRIPTION_TOOL_PATH, heading: "Описание проекта для Behance",
+    caption: "Действия при составлении описания",
+    note: "Текст описания в аналитику не передаётся. Браузер не подтверждает сохранение TXT.",
+    columns: [["generated", "Составили описание"], ...textColumns, ["downloadStarted", "Запустили выгрузку TXT"]],
+  },
+  {
+    path: COVER_TOOL_PATH, heading: "Проверка обложки для Behance",
+    caption: "Действия при проверке обложки",
+    note: "Файл, его параметры и текст отчёта в аналитику не передаются. Браузер не подтверждает сохранение PNG.",
+    columns: [
+      ["checked", "Получили результат проверки"], ["rechecked", "Проверили повторно"],
+      ["copied", "Скопировали отчёт"], ["downloadStarted", "Запустили выгрузку PNG"],
+    ],
+  },
+  {
+    path: AUDIT_TOOL_PATH, heading: "Аудит кейса на Behance",
+    caption: "Действия при аудите кейса",
+    note: "Содержимое полей, изображения и текст отчёта в аналитику не передаются. Браузер не подтверждает сохранение файла.",
+    columns: [
+      ["checked", "Получили результат аудита"], ["rechecked", "Проверили повторно"],
+      ["copied", "Скопировали отчёт"], ["downloadStarted", "Запустили выгрузку отчёта"],
+    ],
+  },
+  {
+    path: COMPETITOR_TOOL_PATH, heading: "Сравнение проектов Behance",
+    caption: "Действия при сравнении проектов",
+    note: "Названия, ссылки, даты и другие данные проектов в аналитику не передаются. Браузер не подтверждает сохранение файла.",
+    columns: [
+      ["checked", "Сравнили проекты"], ["rechecked", "Сравнили повторно"],
+      ["copied", "Скопировали отчёт"], ["downloadStarted", "Запустили выгрузку отчёта"],
+    ],
+  },
+] as const;
+
+export function CaseToolsPanel({ reports }: { reports: CaseToolReport[] }) {
+  return <>{casePanels.map(panel => {
+    const report = reports.find(item => item.path === panel.path);
+    return report ? <CaseToolPanel key={panel.path} report={report} panel={panel} /> : null;
+  })}</>;
+}
+
+function CaseToolPanel({ report, panel }: { report: CaseToolReport; panel: (typeof casePanels)[number] }) {
+  const { heading, caption, note } = panel;
+  const columns: CaseColumn[] = [["activeVisitors", "Любое действие"], ...panel.columns];
+  // Show zeroes for measured metrics, but omit fields absent from older reports.
+  const available = columns.filter(([key]) => report.modes.some(row => row[key] !== undefined));
+  return (
+    <section
+      aria-label={heading}
+      className="min-w-0 space-y-3 rounded-2xl border border-zinc-300 p-4 dark:border-zinc-700"
+    >
+      <h2 className="text-xl font-bold">{heading}</h2>
+      <p className="text-sm">
+        Уникальные браузеры за 30 дней — <strong>{report.visitors.toLocaleString("ru-RU")}</strong>.
+        Внутренние проверки и распознанные боты исключены.
+      </p>
+      <div className="overflow-x-auto">
+        <table className="w-full text-right text-sm tabular-nums">
+          <caption className="sr-only">{caption}</caption>
+          <thead>
+            <tr>
+              <th scope="col" className="p-2 text-left">Режим</th>
+              {available.map(([key, label]) => <th key={key} scope="col" className="p-2">{label}</th>)}
+            </tr>
+          </thead>
+          <tbody>
+            {report.modes.map(row => (
+              <tr key={row.mode} className="border-t border-zinc-200 dark:border-zinc-800">
+                <th scope="row" className="p-2 text-left font-medium">{caseModeLabels[row.mode]}</th>
+                {available.map(([key]) => <td key={key} className="p-2">{row[key]?.toLocaleString("ru-RU") ?? "—"}</td>)}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="text-sm text-zinc-600 dark:text-zinc-400">
+        Каждый браузер учитывается один раз для каждого действия в каждом режиме.
+        {" "}Оба режима могут включать одни и те же браузеры.
+        {" "}{note}
+      </p>
+    </section>
+  );
 }
 
 function Counts<K extends string>({

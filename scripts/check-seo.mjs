@@ -1,12 +1,164 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
+import { JSDOM } from "jsdom";
 import { getSitemapEntries, getPageMetadata, legacyGuideRedirects, renderLegacyGuideNginx, renderPublicCanonicalNginx } from "../dist-ssr/entry-server.js";
 
 const entries = getSitemapEntries();
 const sitemap = await readFile("dist/sitemap.xml", "utf8");
 const titles = new Set();
 const tagGuidePath = "/guides/kak-pravilno-podbirat-tegi-na-behance";
+
+// Inspect the shipped HTML rather than just the metadata configuration.
+// JSDOM does not run the app or fetch external resources.
+const descriptions = new Set();
+const paths = new Set(entries.map(entry => entry.path));
+const linkGraph = new Map();
+function inspectPage(html, expected, route) {
+  const { window } = new JSDOM(html, { url: expected.canonical });
+  try {
+    const doc = window.document;
+    function one(selector) {
+      const nodes = doc.querySelectorAll(selector);
+      assert.equal(nodes.length, 1, `${route}: expected one ${selector}`);
+      return nodes[0];
+    }
+    const heading = one("body h1");
+    assert.ok(heading.textContent.trim() && !heading.closest("[hidden], [aria-hidden=true]"), `${route}: empty or hidden H1`);
+    assert.equal(one("head title").textContent, expected.title, `${route}: wrong title`);
+    assert.ok(expected.title.trim(), `${route}: empty title`);
+    assert.equal(one("html").lang, expected.language, `${route}: wrong document language`);
+    const description = one('head meta[name="description"]').content.trim();
+    assert.ok(description, `${route}: empty description`);
+    assert.equal(description, expected.description, `${route}: wrong description`);
+    assert.ok(!descriptions.has(description), `${route}: repeated description`);
+    descriptions.add(description);
+    assert.equal(one('head meta[name="robots"]').content, expected.robots, `${route}: conflicting robots`);
+    assert.equal(one('head link[rel="canonical"]').href, expected.canonical, `${route}: wrong canonical`);
+    for (const [field, value] of [["title", expected.title], ["description", description], ["url", expected.canonical]]) {
+      assert.equal(one(`head meta[property="og:${field}"]`).content, value, `${route}: wrong og:${field}`);
+    }
+
+    const links = new Set();
+    for (const link of doc.querySelectorAll("body a[href]")) {
+      if (link.relList.contains("nofollow") || link.closest("[hidden], [aria-hidden=true]")) continue;
+      const to = new URL(link.getAttribute("href"), expected.canonical);
+      if (to.origin === window.location.origin && paths.has(to.pathname)) links.add(to.pathname);
+    }
+    linkGraph.set(route, links);
+    const caseGuide = "/guides/kak-oformit-kejs-chtoby-ego-zametili-klienty";
+    const companionTools = ["/behance-title-generator", "/behance-description-generator", "/behance-tag-generator"];
+    const preparationTools = [...companionTools, "/behance-cover-checker"];
+    const audit = "/behance-project-audit";
+    const comparison = "/behance-competitor-analysis";
+    const comparisonGuide = "/guides/analiz-konkurentov-na-behance-cherez-tegi";
+    if (route === "/") {
+      const tools = one("nav#behance-tools");
+      assert.ok(tools.querySelector("h2")?.textContent.trim(), "Tool group needs a visible title");
+      assert.ok(doc.querySelector('header a[href="#behance-tools"]'), "Missing jump link to the tool group");
+      for (const target of [...preparationTools, audit, comparison]) {
+        assert.ok(links.has(target) && tools.querySelector('a[href="' + target + '"]'), "Missing direct tool link to " + target);
+      }
+    }
+    if ([caseGuide, "/guides/kak-vyvesti-kejs-v-top-poiska-behance"].includes(route)) {
+      assert.ok(links.has("/behance-description-generator"), route + ": missing crawlable link to the description tool");
+      assert.ok(links.has("/behance-cover-checker"), route + ": missing crawlable link to the cover checker");
+      assert.ok(links.has(audit), route + ": missing crawlable link to the audit");
+    }
+    if (preparationTools.includes(route)) {
+      assert.ok(links.has(audit), route + ": missing audit in the tool navigation");
+    }
+    if ([...preparationTools, audit, comparisonGuide, tagGuidePath].includes(route)) {
+      assert.ok(links.has(comparison), route + ": missing comparison link");
+    }
+    if (route === comparison) {
+      assert.equal(heading.textContent.trim(), "Анализ конкурентов на Behance");
+      assert.ok([...doc.querySelectorAll("h2")].some(h => h.textContent.trim() === "Сравнение проектов"), "Missing comparison heading");
+      assert.equal(one('nav#tg-nav a[aria-current="page"]').getAttribute("href"), "#tg-editor");
+      one("#tg-editor");
+      const text = one("main").textContent.replace(/\s+/g, " ");
+      assert.ok(text.includes("Linea — упаковка кофе") && text.includes("coffee packaging") && text.includes("2 из 3"), "Missing worked comparison");
+      assert.ok(links.has(comparisonGuide), "Missing competitor analysis guide");
+      assert.ok(doc.querySelector('a[href="/demo"]'), "Missing demo link on comparison page");
+    }
+    if (route === audit) {
+      assert.equal(heading.textContent.trim(), "Аудит кейса Behance");
+      assert.equal(one("#tg-editor h2#pa-result-heading").textContent.trim(), "Что исправить в кейсе");
+      assert.ok([...doc.querySelectorAll("#tg-editor h3")].some(h => h.textContent.trim() === "Linea — упаковка кофе"), "Missing audit example title");
+      const cards = [...one("section.tg-cases").querySelectorAll("article")];
+      assert.equal(cards.length, 2, "Both audit examples must be readable without JavaScript");
+      assert.match(cards[0].textContent.replace(/\s+/g, " "), /12 тегов.*640 × 500/);
+      assert.match(cards[1].textContent.replace(/\s+/g, " "), /9 уникальных.*1616 × 1264/);
+      for (const target of preparationTools) {
+        assert.ok(links.has(target), route + ": missing link to " + target);
+      }
+    }
+    if (route === "/behance-cover-checker") {
+      assert.equal(heading.textContent.trim(), "Проверка обложки Behance");
+      assert.ok(one('label[for="cc-file"]').textContent.trim(), "Missing image input label");
+      assert.ok(!one('input[type="file"]#cc-file').hasAttribute("name"), "Cover selection must remain local");
+      const examples = one("section#cc-examples");
+      assert.equal(examples.querySelector("h2")?.textContent.trim(), "Что меняется при кадрировании");
+      const cards = [...examples.querySelectorAll("article")];
+      assert.equal(cards.length, 2, "Both crop examples must be readable without JavaScript");
+      for (const card of cards) {
+        assert.ok(card.querySelector("h3")?.textContent.trim(), "Missing crop example title");
+        assert.ok(card.querySelector("p")?.textContent.trim(), "Missing explanation of the crop");
+      }
+      assert.ok(cards.some(card => /16:9/.test(card.textContent)), "Missing widescreen crop");
+      assert.ok(cards.some(card => /квадрат/i.test(card.textContent)), "Missing square crop");
+      for (const target of [...companionTools, caseGuide]) {
+        assert.ok(links.has(target), route + ": missing link to " + target);
+      }
+    }
+    if (route === "/behance-description-generator") {
+      assert.equal(heading.textContent.trim(), "Описание проекта на Behance");
+      assert.match(one('label[for="cd-task"]').textContent, /Задача/);
+      for (const field of ["title", "task", "role", "process", "result"]) {
+        const element = one("textarea#cd-" + field);
+        assert.ok(!element.hasAttribute("name"), "Never submit project details in a URL");
+      }
+      const examples = one("section#cd-examples");
+      assert.equal(examples.querySelector("h2")?.textContent.trim(), "Примеры описаний для Behance");
+      const cards = [...examples.querySelectorAll("article")];
+      assert.equal(cards.length, 2, "Both description examples must be readable without JavaScript");
+      for (const project of ["Tierra", "Linea"]) {
+        const card = cards.find(node => node.querySelector("h3")?.textContent.includes(project));
+        assert.ok(card?.querySelector("p:not(.tg-case-reason)")?.textContent.trim(), "Missing project description for " + project);
+      }
+      for (const target of ["/behance-title-generator", "/behance-tag-generator", caseGuide]) {
+        assert.ok(links.has(target), route + ": missing link to " + target);
+      }
+    }
+    if (route === "/behance-title-generator") {
+      const examples = one("section#ct-examples");
+      assert.equal(examples.querySelectorAll("article").length, 3, "Missing title examples in HTML");
+      for (const card of examples.querySelectorAll("article")) {
+        assert.ok(card.querySelector("h3")?.textContent.trim(), "Missing project title");
+        assert.ok(card.querySelector(".tg-case-reason")?.textContent.trim(), "Missing title explanation");
+      }
+      for (const field of ["work", "brand", "subject", "detail"]) {
+        assert.ok(one('label[for="ct-' + field + '"]').textContent.trim(), "Missing project label");
+        assert.ok(!one("#ct-" + field).hasAttribute("name"), "Never submit the brief in a URL");
+      }
+      assert.ok(links.has("/behance-tag-generator"), "Missing link to tag picker");
+    }
+    if (route === "/behance-tag-generator") {
+      const examples = one("section#tg-case-examples");
+      assert.ok(examples.querySelector("h2")?.textContent.trim(), "Examples need a heading");
+      const cards = examples.querySelectorAll("article");
+      assert.equal(cards.length, 3, "All three examples should be readable without JavaScript");
+      for (const card of cards) {
+        const paragraphs = card.querySelectorAll("p");
+        assert.ok(paragraphs.length >= 2 && [...paragraphs].every(p => p.textContent.trim()), "Missing brief or explanation");
+        const tags = [...card.querySelectorAll('li[lang="en"]')].map(li => li.textContent.trim()).filter(Boolean);
+        assert.equal(new Set(tags).size, 2, "Each brief needs two distinct real tags");
+      }
+    }
+  } finally {
+    window.close();
+  }
+}
 function sectionById(html, id) {
   const opening = new RegExp(`<section\\b[^>]*\\sid="${id}"[^>]*>`, "g");
   const match = opening.exec(html);
@@ -24,6 +176,7 @@ for (const entry of entries) {
   const file = path.join("dist", entry.path.slice(1), "index.html");
   const html = await readFile(file, "utf8");
   const expected = getPageMetadata(entry.path);
+  inspectPage(html, expected, entry.path);
   const canonical = [...html.matchAll(/<link rel="canonical" href="([^"]+)"/g)];
   assert.equal(canonical.length, 1, `${entry.path}: expected exactly one canonical`);
   assert.equal(canonical[0][1], expected.canonical, `${entry.path}: wrong canonical`);
@@ -69,6 +222,13 @@ for (const entry of entries) {
     }
   }
 }
+// A list in sitemap.xml alone is not a navigation path. Require a chain of
+// public HTML links starting at the homepage, even for newly added tools.
+const reachable = new Set(["/"]);
+for (const from of reachable) {
+  for (const to of linkGraph.get(from) ?? []) reachable.add(to);
+}
+assert.deepEqual([...paths].filter(p => !reachable.has(p)), [], "Public pages unreachable from /");
 assert.equal((sitemap.match(/<loc>/g) || []).length, entries.length);
 assert.ok(!sitemap.includes("/auth") && !sitemap.includes("/admin") && !sitemap.includes("/demo"));
 // Both localizations live in the source; only Russian is prerendered. Check
@@ -128,4 +288,4 @@ for (const [source, target] of Object.entries(legacyGuideRedirects)) {
     assert.ok(html.includes(`id="${section}"`), `Missing redirect destination section: ${target}`);
   }
 }
-console.log(`SEO checks passed: ${entries.length} pages with unique titles, correct canonicals, real HTML and matching sitemap.`);
+console.log(`SEO checks passed: ${entries.length} pages with unique titles and descriptions, H1, sharing metadata, crawlable links, canonical URLs and matching sitemap.`);

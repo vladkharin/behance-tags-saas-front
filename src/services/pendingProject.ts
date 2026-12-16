@@ -1,4 +1,4 @@
-import type { ServerPendingProject } from "../types/auth.types";
+import type { ServerPendingProject, UserProfile } from "../types/auth.types";
 import { readLocalStorage } from "../utils/browserStorage";
 import { isBehanceProjectUrl } from "../utils/behanceUrl";
 
@@ -297,18 +297,18 @@ export function observeAccountPendingProject(
   if (!validAccountId(accountId)) return;
   if (request === undefined) ++observationRequest;
   ++observationVersion;
-  if (!value) {
-    observedServerProjects.delete(accountId);
-    return;
-  }
+  const record = validatedServerDraft(accountId, value);
+  if (record) observedServerProjects.set(accountId, record);
+  else observedServerProjects.delete(accountId);
+}
+
+function validatedServerDraft(accountId: string, value: ServerPendingProject | null | undefined) {
+  if (!value) return null;
   if (
     typeof value !== "object" || Array.isArray(value) ||
     Object.keys(value).length !== 3 ||
     !Object.keys(value).every(key => ["url", "draftId", "expiresAt"].includes(key))
-  ) {
-    observedServerProjects.delete(accountId);
-    return;
-  }
+  ) return null;
   const expiresAt = typeof value.expiresAt === "string" ? Date.parse(value.expiresAt) : NaN;
   if (
     !validDraftId(value.draftId) ||
@@ -317,11 +317,27 @@ export function observeAccountPendingProject(
     new Date(expiresAt).toISOString() !== value.expiresAt ||
     expiresAt <= Date.now() ||
     resolvedServerProjects.has(serverKey(accountId, value.draftId))
-  ) {
-    observedServerProjects.delete(accountId);
-    return;
-  }
-  observedServerProjects.set(accountId, { url: value.url, draftId: value.draftId, expiresAt });
+  ) return null;
+  return { url: value.url, draftId: value.draftId, expiresAt };
+}
+
+// A registration draft can disappear in a different tab. Only an explicit
+// null from the same verified account releases a previously observed draft.
+export function beginTransferRefresh(accountId: string) {
+  const token = readLocalStorage("token");
+  const request = beginPendingProjectObservation();
+  const version = observationVersion;
+  const epoch = sessionEpoch;
+  return (profile: UserProfile): boolean => {
+    if (!token || epoch !== sessionEpoch || version !== observationVersion ||
+        request !== observationRequest || token !== readLocalStorage("token") ||
+        accountId !== readLocalStorage("userId") || profile?.id !== accountId ||
+        profile.isEmailVerified !== true || !validAccountId(accountId)) return false;
+    const value = profile.pendingProject;
+    if (value !== null && !validatedServerDraft(accountId, value)) return false;
+    observeAccountPendingProject(accountId, value, request);
+    return true;
+  };
 }
 
 export function clearObservedPendingProjects(): void {

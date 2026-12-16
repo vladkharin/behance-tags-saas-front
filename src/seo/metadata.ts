@@ -19,8 +19,8 @@ export interface SitemapEntry {
 
 const STATIC_PAGES: Record<string, { ru: [string, string]; en: [string, string] }> = {
   "/": {
-    ru: ["BeRanked — Аналитика и трекинг тегов на Behance", "Подберите теги для проекта на Behance перед публикацией. Добавьте ссылку на готовый кейс и отслеживайте его позиции в поиске по каждому тегу."],
-    en: ["BeRanked — Behance Tag Analytics & Rank Tracker", "Choose tags for your Behance project before publishing. Then add the published project link to track how it ranks in search for each tag."],
+    ru: ["BeRanked — Аналитика и трекинг тегов на Behance", "Подготовьте кейс для Behance, сравните его с похожими проектами и проверьте перед публикацией. Отслеживайте позиции по каждому тегу в поиске Behance."],
+    en: ["BeRanked — Behance Tag Analytics & Rank Tracker", "Prepare your Behance project, compare it with similar work and review it before publishing. Track how it ranks in search for each tag."],
   },
   "/tags": {
     ru: ["Теги для Behance по нишам: UI/UX, брендинг, 3D — BeRanked", "Каталог тегов для проектов на Behance: интерфейсы, брендинг, 3D, веб-дизайн и упаковка. Копируйте готовые подборки и проверяйте позиции своих кейсов."],
@@ -29,6 +29,26 @@ const STATIC_PAGES: Record<string, { ru: [string, string]; en: [string, string] 
   "/behance-tag-generator": {
     ru: ["Подбор тегов для Behance по описанию проекта — BeRanked", "Получите теги по описанию на русском или английском языке либо соберите список вручную. Скопируйте до 10 тегов для Behance бесплатно, без регистрации."],
     en: ["Free Behance Tag Generator — BeRanked", "Get tag suggestions from a project description in English or Russian, or choose tags manually. Copy up to 10 Behance tags for free without signing up."],
+  },
+  "/behance-title-generator": {
+    ru: ["Генератор названий для Behance — BeRanked", "Укажите тип работы, название проекта и важную деталь. Сравните заголовки с пояснениями, отредактируйте свой вариант и перейдите к подбору тегов."],
+    en: ["Behance project title generator — BeRanked", "Turn your project name, type of work and a key detail into Behance title ideas. Compare the explanations, edit your favorite and use it to pick tags."],
+  },
+  "/behance-description-generator": {
+    ru: ["Описание проекта на Behance — генератор текста | BeRanked", "Укажите задачу, свою роль и результат. Получите короткое описание проекта для Behance и развёрнутый текст кейса. Отредактируйте оба варианта перед публикацией."],
+    en: ["Behance project description generator — BeRanked", "Turn the brief, your role and the outcome into a short Behance project description and a full case study. Edit both drafts before publishing."],
+  },
+  "/behance-cover-checker": {
+    ru: ["Проверка обложки Behance — размер и кадрирование | BeRanked", "Проверьте размер обложки для Behance, настройте кадр 808 × 632 и сравните два варианта в миниатюре 202 × 158. Изображение остаётся в браузере."],
+    en: ["Behance cover checker — size and crop preview | BeRanked", "Check your Behance cover size, adjust the 808 × 632 crop and compare two versions as 202 × 158 thumbnails. Your image stays in your browser."],
+  },
+  "/behance-project-audit": {
+    ru: ["Аудит кейса Behance перед публикацией — BeRanked", "Проверьте название, направление, размер обложки и повторы в тегах. Получите список правок для кейса Behance. Изображение остаётся в браузере."],
+    en: ["Behance project audit before publishing — BeRanked", "Check your title, creative field, cover size and duplicate tags. Get a list of fixes for your Behance project. The image stays in your browser."],
+  },
+  "/behance-competitor-analysis": {
+    ru: ["Анализ конкурентов на Behance — сравнение проектов | BeRanked", "Внесите вручную данные 1–3 похожих работ со ссылками и датами. Сравните названия, направления и теги, затем выберите одну правку для своего кейса."],
+    en: ["Behance competitor analysis — compare projects | BeRanked", "Manually add 1–3 similar projects with links and dates. Compare titles, creative fields and tags, then choose one change for your Behance case study."],
   },
   "/guides": {
     ru: ["Гайды по продвижению проектов и тегам Behance — BeRanked", "Руководства для дизайнеров: подбор тегов, проверка позиций и работа над видимостью проектов в поиске Behance."],
@@ -105,7 +125,8 @@ export function getSitemapEntries(): SitemapEntry[] {
   return [
     ...Object.keys(STATIC_PAGES).map(path => ({
       path,
-      ...(["/", "/tags", "/behance-tag-generator"].includes(path) ? { lastmod: "2026-12-15" } : {}),
+      ...(["/", "/behance-description-generator", "/behance-cover-checker", "/behance-project-audit", "/behance-competitor-analysis"].includes(path) ? { lastmod: "2026-12-16" } : {}),
+      ...(["/tags", "/behance-tag-generator", "/behance-title-generator"].includes(path) ? { lastmod: "2026-12-15" } : {}),
       ...(path === "/plans" ? { lastmod: "2026-12-13" } : {}),
       ...(path === "/guides" ? { lastmod: GUIDES_ARTICLES.reduce((latest, article) => article.updatedAt > latest ? article.updatedAt : latest, "") } : {}),
     })),
@@ -149,7 +170,7 @@ export function renderSitemap(): string {
 
 /** Fixed aliases for published HTML only. This is build-time data, never a request path. */
 export function renderPublicCanonicalNginx(entries: readonly SitemapEntry[] = getSitemapEntries()): string {
-  const allowed = /^(?:\/|\/(?:tags|guides|behance-tag-generator|plans|help|terms|privacy|refund)|\/(?:tags|guides)\/[a-z0-9]+(?:-[a-z0-9]+)*)$/;
+  const allowed = /^(?:\/|\/(?:tags|guides|behance-tag-generator|behance-title-generator|behance-description-generator|behance-cover-checker|behance-project-audit|behance-competitor-analysis|plans|help|terms|privacy|refund)|\/(?:tags|guides)\/[a-z0-9]+(?:-[a-z0-9]+)*)$/;
   const paths = entries.map(entry => entry.path);
   if (paths.some(path => typeof path !== "string" || path !== path.trim() || !allowed.test(path))) {
     throw new Error("Canonical Nginx routes must be fixed public paths");
@@ -182,7 +203,7 @@ export function renderPublicCanonicalNginx(entries: readonly SitemapEntry[] = ge
     });
   });
   return [
-    "# Fixed public URL allowlist from the reviewed canonical sitemap, 2026-12-14.",
+    "# Fixed public URL allowlist from the reviewed canonical sitemap, 2026-12-16.",
     "# Include only inside the existing BeRanked HTTPS server block.",
     "# Do not include auth/admin/assets/.well-known/error pages or arbitrary paths.",
     "# Return-only conditions: no filesystem writes or generic rewrite/fallback.",

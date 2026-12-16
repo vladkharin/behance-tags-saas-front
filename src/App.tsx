@@ -1,4 +1,12 @@
-import { useEffect } from "react";
+import { CompetitorAnalysisPage } from "./pages/CompetitorAnalysisPage";
+import { ProjectAuditPage } from "./pages/ProjectAuditPage";
+import { useContext, useEffect } from "react";
+import { normalizeBehanceProjectUrl } from "./services/pendingProject";
+import { CaseOwner } from "./context/caseOwner";
+import { CaseWorkspace, useCaseWorkspace } from "./context/caseWorkspace";
+import { CoverCheckerPage } from "./pages/CoverCheckerPage";
+import { DescriptionGeneratorPage } from "./pages/DescriptionGeneratorPage";
+import { TitleGeneratorPage } from "./pages/TitleGeneratorPage";
 import { recordVisit } from "./services/acquisition";
 import React from "react";
 import { BrowserRouter, Routes, Route, Navigate, useNavigate, useSearchParams, useLocation } from "react-router-dom";
@@ -30,8 +38,16 @@ const AuthRoute: React.FC = () => {
   const { isAuthenticated } = useAuth();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
+  const { state } = useLocation();
+  const { comparison } = useContext(CaseWorkspace);
 
   if (isAuthenticated) {
+    // Only the in-memory comparison can opt in. Never accept a redirect URL.
+    const { checked, draft } = comparison;
+    if (state?.returnToComparison === true && checked && checked === draft &&
+        !checked.sample && normalizeBehanceProjectUrl(checked.own.url)) {
+      return <Navigate to="/behance-competitor-analysis" replace state={{ focusMonitor: true }} />;
+    }
     return <Navigate to="/" replace />;
   }
 
@@ -72,7 +88,7 @@ const RootRoute: React.FC = () => {
 };
 
 export const MainApp: React.FC = () => {
-  const navigate = useNavigate();
+  const { epoch, suspended } = useContext(CaseOwner);
   const location = useLocation();
   useEffect(() => {
     const record = () => { void recordVisit(location.pathname); };
@@ -85,8 +101,19 @@ export const MainApp: React.FC = () => {
   if (legacyGuide) return <Navigate to={legacyGuide} replace />;
 
   return (
-    <div className="min-h-screen bg-behance-grayBg dark:bg-behance-darkBg">
+    <div hidden={suspended} className="min-h-screen bg-behance-grayBg dark:bg-behance-darkBg">
       <PageMetadata />
+      <WorkspaceRoutes key={epoch} />
+    </div>
+  );
+};
+
+// The hook, page-local editors and pending image decoders share a lifetime.
+const WorkspaceRoutes: React.FC = () => {
+  const workspace = useCaseWorkspace();
+  const navigate = useNavigate();
+  return (
+      <CaseWorkspace.Provider value={workspace}>
       <Routes>
         {/* Главный роут: Лендинг для гостей, Dashboard для авторизованных */}
         <Route path="/" element={<RootRoute />} />
@@ -116,6 +143,11 @@ export const MainApp: React.FC = () => {
         {/* Каталог примеров тегов по направлениям */}
         <Route path="/tags" element={<TagsCatalogPage />} />
         <Route path="/tags/:slug" element={<NicheTagDetailPage />} />
+        <Route path="/behance-competitor-analysis" element={<CompetitorAnalysisPage />} />
+        <Route path="/behance-project-audit" element={<ProjectAuditPage />} />
+        <Route path="/behance-cover-checker" element={<CoverCheckerPage />} />
+        <Route path="/behance-description-generator" element={<DescriptionGeneratorPage />} />
+        <Route path="/behance-title-generator" element={<TitleGeneratorPage />} />
         <Route path="/behance-tag-generator" element={<TagGeneratorPage />} />
 
         {/* Публичные страницы (доступны всем) */}
@@ -143,7 +175,7 @@ export const MainApp: React.FC = () => {
 
         <Route path="*" element={<NotFoundPage />} />
       </Routes>
-    </div>
+      </CaseWorkspace.Provider>
   );
 };
 

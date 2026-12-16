@@ -2,15 +2,20 @@ import { describe, expect, it } from "vitest";
 import { getSitemapEntries, renderPublicCanonicalNginx, SITE_URL } from "../seo/metadata";
 
 describe("Build-time public canonical Nginx snippet", () => {
-  it("redirects only the 61 aliases of the 21 published pages", () => {
+  it("redirects only the 76 aliases of the 26 published pages", () => {
     const entries = getSitemapEntries();
     const generated = renderPublicCanonicalNginx();
     const aliases = [...generated.matchAll(/^location = (\S+) \{/gm)].map(match => match[1]);
-    expect(entries).toHaveLength(21);
-    expect(aliases).toHaveLength(61);
-    expect(aliases.filter(alias => alias.startsWith("/behance-tag-generator"))).toEqual([
-      "/behance-tag-generator.html", "/behance-tag-generator/", "/behance-tag-generator/index.html",
-    ]);
+    expect(entries).toHaveLength(26);
+    expect(aliases).toHaveLength(76);
+    for (const path of [
+      "/behance-tag-generator", "/behance-title-generator", "/behance-description-generator",
+      "/behance-cover-checker", "/behance-project-audit", "/behance-competitor-analysis",
+    ]) {
+      expect(aliases.filter(alias => alias.startsWith(path))).toEqual([
+        `${path}.html`, `${path}/`, `${path}/index.html`,
+      ]);
+    }
     expect(new Set(aliases).size).toBe(aliases.length);
     for (const { path } of entries) {
       const expected = path === "/" ? ["/index.html"] : [`${path}.html`, `${path}/`, `${path}/index.html`];
@@ -47,6 +52,11 @@ describe("Build-time public canonical Nginx snippet", () => {
   it.each([
     "/auth", "/demo", "/admin", "/404", "/assets/main.js", "/.well-known/test", "/unknown",
     "/behance-tag-generator/other", "/behance-tag-generator?tag=private", "/behance-tag-generator-extra",
+    "/behance-title-generator/other", "/behance-title-generator?title=private", "/behance-title-generator-extra",
+    "/behance-description-generator/other", "/behance-description-generator?text=private", "/behance-description-generator-extra",
+    "/behance-cover-checker/other", "/behance-cover-checker?file=private", "/behance-cover-checker-extra",
+    "/behance-project-audit/other", "/behance-project-audit?title=private", "/behance-project-audit-extra",
+    "/behance-competitor-analysis/other", "/behance-competitor-analysis?link=private", "/behance-competitor-analysis-extra",
     "/tags/x.html", "/tags//x", "/tags/../auth", "/guides/a?x=1", "/guides/a#x", "/guides/a\n",
     "/guides/a;return", "/guides/a}", "/guides/теги", "https://example.test/guides/a",
   ])("rejects malformed or non-public build paths: %j", path => {

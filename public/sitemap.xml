@@ -2,7 +2,7 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://beranked.domcraft.digital/</loc>
-    <lastmod>2026-12-15</lastmod>
+    <lastmod>2026-12-16</lastmod>
   </url>
   <url>
     <loc>https://beranked.domcraft.digital/tags</loc>
@@ -13,8 +13,28 @@
     <lastmod>2026-12-15</lastmod>
   </url>
   <url>
+    <loc>https://beranked.domcraft.digital/behance-title-generator</loc>
+    <lastmod>2026-12-15</lastmod>
+  </url>
+  <url>
+    <loc>https://beranked.domcraft.digital/behance-description-generator</loc>
+    <lastmod>2026-12-16</lastmod>
+  </url>
+  <url>
+    <loc>https://beranked.domcraft.digital/behance-cover-checker</loc>
+    <lastmod>2026-12-16</lastmod>
+  </url>
+  <url>
+    <loc>https://beranked.domcraft.digital/behance-project-audit</loc>
+    <lastmod>2026-12-16</lastmod>
+  </url>
+  <url>
+    <loc>https://beranked.domcraft.digital/behance-competitor-analysis</loc>
+    <lastmod>2026-12-16</lastmod>
+  </url>
+  <url>
     <loc>https://beranked.domcraft.digital/guides</loc>
-    <lastmod>2026-12-14</lastmod>
+    <lastmod>2026-12-16</lastmod>
   </url>
   <url>
     <loc>https://beranked.domcraft.digital/plans</loc>
@@ -54,11 +74,11 @@
   </url>
   <url>
     <loc>https://beranked.domcraft.digital/guides/kak-pravilno-podbirat-tegi-na-behance</loc>
-    <lastmod>2026-12-14</lastmod>
+    <lastmod>2026-12-16</lastmod>
   </url>
   <url>
     <loc>https://beranked.domcraft.digital/guides/kak-vyvesti-kejs-v-top-poiska-behance</loc>
-    <lastmod>2026-12-11</lastmod>
+    <lastmod>2026-12-16</lastmod>
   </url>
   <url>
     <loc>https://beranked.domcraft.digital/guides/5-oshibok-v-tegakh-iz-za-kotorykh-kejs-ne-vidyat</loc>
@@ -70,11 +90,11 @@
   </url>
   <url>
     <loc>https://beranked.domcraft.digital/guides/kak-oformit-kejs-chtoby-ego-zametili-klienty</loc>
-    <lastmod>2026-12-12</lastmod>
+    <lastmod>2026-12-16</lastmod>
   </url>
   <url>
     <loc>https://beranked.domcraft.digital/guides/analiz-konkurentov-na-behance-cherez-tegi</loc>
-    <lastmod>2026-12-11</lastmod>
+    <lastmod>2026-12-16</lastmod>
   </url>
   <url>
     <loc>https://beranked.domcraft.digital/guides/statistika-behance-i-pozicii-po-tegam</loc>

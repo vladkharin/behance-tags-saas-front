@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { GUIDES_ARTICLES } from "../data/guidesData";
+import { getLocalizedArticle, GUIDES_ARTICLES } from "../data/guidesData";
 import { NICHE_TAGS_DATA } from "../data/nicheTagsData";
+import { buildCaseTitles } from "../utils/caseTitle";
+import { center, cropCover, thumbnailSize } from "../utils/coverAnalysis";
+import { readEntry, sampleSheet } from "../utils/competitorAnalysis";
 import { getPageMetadata, getSitemapEntries, renderMetadata, renderSitemap, SITE_URL } from "../seo/metadata";
 
 describe("Search metadata", () => {
@@ -40,6 +43,143 @@ describe("Search metadata", () => {
     expect(getPageMetadata(path + "?niche=packaging-label&utm_source=article")).toEqual(ru);
     expect(getPageMetadata(path + "?mode=manual")).toEqual(ru);
     expect(getPageMetadata(`${path}/other`).robots).toBe("noindex, follow");
+  });
+
+  it("gives the description tool a clean standalone URL and explains both editable formats", () => {
+    const path = "/behance-description-generator";
+    const ru = getPageMetadata(path);
+    const en = getPageMetadata(path, "en-US");
+    expect(ru.title).toContain("Описание проекта на Behance");
+    expect(en.title).toContain("Behance project description generator");
+    expect(ru.description).toMatch(/короткое описание.*развёрнутый текст кейса.*Отредактируйте/);
+    expect(en.description).toMatch(/short Behance project description.*full case study.*Edit/);
+    for (const page of [ru, en]) {
+      expect(page).toMatchObject({ canonical: SITE_URL + path, robots: "index, follow", type: "website" });
+      expect(renderMetadata(page)).toContain(`<meta property="og:url" content="${SITE_URL}${path}"`);
+    }
+    expect(getPageMetadata(path + "/?utm_source=test#cd-examples")).toEqual(ru);
+    expect(getPageMetadata(path + "/unknown").robots).toBe("noindex, follow");
+    expect(getSitemapEntries().filter(entry => entry.path === path)).toEqual([{ path, lastmod: "2026-12-16" }]);
+  });
+
+  it("gives the cover checker its own indexable URL and localized size previews", () => {
+    const path = "/behance-cover-checker";
+    const ru = getPageMetadata(path);
+    const en = getPageMetadata(path, "en-US");
+    expect(ru.title).toContain("Проверка обложки Behance");
+    expect(en.title).toContain("Behance cover checker");
+    for (const page of [ru, en]) {
+      expect(page).toMatchObject({ canonical: SITE_URL + path, robots: "index, follow", type: "website" });
+      expect(page.description).toMatch(/808 × 632.*202 × 158/);
+      expect(renderMetadata(page)).toContain(`<meta property="og:url" content="${SITE_URL}${path}"`);
+    }
+    expect(getPageMetadata(path + "/?utm_source=test#cc-examples")).toEqual(ru);
+    expect(getPageMetadata(path + "/unknown").robots).toBe("noindex, follow");
+    expect(getSitemapEntries().filter(entry => entry.path === path)).toEqual([{ path, lastmod: "2026-12-16" }]);
+  });
+
+  it("keeps the case guide examples in sync with the cover checker", () => {
+    const guide = GUIDES_ARTICLES.find(article => article.slug === "kak-oformit-kejs-chtoby-ego-zametili-klienty")!;
+    const wide = cropCover({ width: 1600, height: 900 }, center);
+    const square = cropCover({ width: 1080, height: 1080 }, center);
+    for (const language of ["ru", "en"]) {
+      const { contentHtml } = getLocalizedArticle(guide, language);
+      expect(contentHtml).toContain(`${Math.round(wide.width / 1600 * 100)}%`);
+      expect(contentHtml).toContain(`${Math.round(square.height / 1080 * 100)}%`);
+      expect(contentHtml).toContain(`${thumbnailSize.width} × ${thumbnailSize.height} px`);
+    }
+  });
+
+  it("gives the pre-publication audit its own clean URL and describes only the submitted fields", () => {
+    const path = "/behance-project-audit";
+    const ru = getPageMetadata(path);
+    const en = getPageMetadata(path, "en-US");
+    expect(ru.title).toContain("Аудит кейса Behance перед публикацией");
+    expect(en.title).toContain("Behance project audit before publishing");
+    expect(ru.description).toMatch(/название.*направление.*размер обложки.*повторы в тегах/);
+    expect(en.description).toMatch(/title.*creative field.*cover size.*duplicate tags/);
+    for (const page of [ru, en]) {
+      expect(page).toMatchObject({ canonical: SITE_URL + path, robots: "index, follow", type: "website" });
+      expect(renderMetadata(page)).toContain(`<meta property="og:url" content="${SITE_URL}${path}"`);
+    }
+    expect(getPageMetadata(path + "/?utm_source=test#tg-editor")).toEqual(ru);
+    expect(getPageMetadata(path + "/unknown").robots).toBe("noindex, follow");
+    expect(getSitemapEntries().filter(entry => entry.path === path)).toEqual([{ path, lastmod: "2026-12-16" }]);
+  });
+
+  it("indexes manual comparisons separately from the research guide", () => {
+    const path = "/behance-competitor-analysis";
+    const ru = getPageMetadata(path);
+    const en = getPageMetadata(path, "en-US");
+    expect(ru.title).toContain("Анализ конкурентов на Behance");
+    expect(en.title).toContain("Behance competitor analysis");
+    expect(ru.description).toMatch(/вручную.*1–3.*ссылками и датами.*одну правку/);
+    expect(en.description).toMatch(/Manually.*1–3.*links and dates.*one change/);
+    for (const page of [ru, en]) {
+      expect(page).toMatchObject({ canonical: SITE_URL + path, robots: "index, follow", type: "website" });
+      expect(renderMetadata(page)).toContain(`<meta property="og:url" content="${SITE_URL}${path}"`);
+    }
+    expect(getPageMetadata(path + "/?utm_source=test#tg-editor")).toEqual(ru);
+    expect(getPageMetadata(path + "/unknown").robots).toBe("noindex, follow");
+    expect(getSitemapEntries().filter(entry => entry.path === path)).toEqual([{ path, lastmod: "2026-12-16" }]);
+    for (const slug of ["analiz-konkurentov-na-behance-cherez-tegi", "kak-pravilno-podbirat-tegi-na-behance"]) {
+      const guide = GUIDES_ARTICLES.find(article => article.slug === slug)!;
+      expect(getPageMetadata("/guides/" + slug).canonical).toBe(SITE_URL + "/guides/" + slug);
+      for (const language of ["ru", "en"]) {
+        expect(getLocalizedArticle(guide, language).contentHtml).toContain(`href="${path}"`);
+      }
+    }
+  });
+
+  it.each(["ru", "en"])("keeps the worked tag example consistent with the comparison tool in %s", language => {
+    const guide = GUIDES_ARTICLES.find(article => article.slug === "kak-pravilno-podbirat-tegi-na-behance")!;
+    const { contentHtml } = getLocalizedArticle(guide, language);
+    const { others } = sampleSheet(language === "en");
+    const tag = "coffee packaging";
+    const matches = others.map(readEntry).filter(work => work.tags.includes(tag));
+    expect(matches).toHaveLength(2);
+    expect(others).toHaveLength(3);
+    expect(contentHtml).toContain(`<code>${tag}</code>`);
+    expect(contentHtml).toContain(language === "en" ? "2 of 3" : "2 из 3");
+  });
+
+  it("indexes the title generator separately", () => {
+    const path = "/behance-title-generator";
+    const ru = getPageMetadata(path);
+    const en = getPageMetadata(path, "en-US");
+    expect(ru.title).toBe("Генератор названий для Behance — BeRanked");
+    expect(en.title).toBe("Behance project title generator — BeRanked");
+    expect(ru.description).toMatch(/тип работы.*пояснениями.*подбору тегов/);
+    expect(en.description).toMatch(/type of work.*explanations.*tags/);
+    for (const page of [ru, en]) {
+      expect(page).toMatchObject({ canonical: SITE_URL + path, robots: "index, follow", type: "website" });
+      expect(renderMetadata(page)).toContain(`<meta property="og:url" content="${SITE_URL}${path}"`);
+    }
+    expect(getPageMetadata(path + "/?utm_source=test#result")).toEqual(ru);
+    expect(getPageMetadata(path + "/unknown").robots).toBe("noindex, follow");
+    expect(getSitemapEntries().filter(entry => entry.path === path)).toEqual([{ path, lastmod: "2026-12-15" }]);
+  });
+
+  it.each(["/behance-title-generator", "/behance-description-generator", "/behance-cover-checker", "/behance-project-audit"])("links to %s in both languages of the publishing guides", path => {
+    for (const slug of ["kak-oformit-kejs-chtoby-ego-zametili-klienty", "kak-vyvesti-kejs-v-top-poiska-behance"]) {
+      const guide = GUIDES_ARTICLES.find(article => article.slug === slug)!;
+      for (const lang of ["ru", "en"]) {
+        expect(getLocalizedArticle(guide, lang).contentHtml).toContain(`href="${path}"`);
+      }
+    }
+  });
+
+  it("keeps the bilingual café example consistent with the title tool", () => {
+    const guide = GUIDES_ARTICLES.find(article => article.slug === "kak-oformit-kejs-chtoby-ego-zametili-klienty")!;
+    for (const brief of [
+      { brand: "Alba", work: "Дизайн сайта", subject: "Кофейня", detail: "заказ навынос", language: "ru" },
+      { brand: "Alba", work: "Website Design", subject: "Coffee Shop", detail: "Takeaway Orders", language: "en" },
+    ] as const) {
+      const { contentHtml } = getLocalizedArticle(guide, brief.language);
+      const variants = buildCaseTitles(brief).filter(({ angle }) => angle === "brand" || angle === "work");
+      expect(variants).toHaveLength(2);
+      for (const { text } of variants) expect(contentHtml).toContain(text);
+    }
   });
 
   it("uses actual guide and niche content in both languages", () => {

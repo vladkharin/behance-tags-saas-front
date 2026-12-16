@@ -39,7 +39,7 @@ export const GUIDES_ARTICLES: GuideArticle[] = [
     readTime: "9 мин",
     readTimeEn: "9 min",
     publishedAt: "2026-08-20",
-    updatedAt: "2026-12-14",
+    updatedAt: "2026-12-16",
     author: {
       name: "Влад Харин",
       nameEn: "Vlad Kharin",
@@ -117,7 +117,7 @@ export const GUIDES_ARTICLES: GuideArticle[] = [
         <tr><td>Банковское приложение</td><td>ui ux, mobile app, banking app, fintech, interface design</td><td>Описывает ли слово fintech продукт и показаны ли мобильные сценарии?</td></tr>
         <tr><td>Предметный 3D-ролик</td><td>3d animation, product visualization, motion design, cosmetics, blender</td><td>Использован ли Blender? Относится ли продукт к косметике?</td></tr>
       </tbody></table>
-      <p>Для расширения списка посмотрите <a href="/tags">каталог тегов по направлениям</a>. Сверяйте каждое слово с содержанием проекта; копирование тегов чужого кейса целиком не заменяет эту проверку.</p>
+      <p>Для расширения списка посмотрите <a href="/tags">каталог тегов по направлениям</a>. Затем <a href="/behance-competitor-analysis">сравните теги похожих проектов на Behance</a>. В учебном примере Linea тег <code>coffee packaging</code> встречается у 2 из 3 работ. Для дизайна пачки кофе фраза подходит. Если вы показываете только вывеску кофейни и меню, пропустите её.</p>
       <h2 id="format-rules">Язык и формат тегов</h2>
       <p>Выбирайте формулировки, которыми пользуется нужная аудитория. Для международного портфолио начните с привычных английских терминов, для локальной задачи проверьте и запросы на языке заказчика. Оснований обещать, что все клиенты ищут только на английском, нет.</p>
       <p>Фраза <code>brand identity</code> обычно понятнее случайного слитного написания. Вводите её в поле Project Tags отдельным тегом и проверяйте результат в интерфейсе. Не заменяйте поле тегов перечнем хештегов в тексте кейса.</p>
@@ -196,7 +196,7 @@ export const GUIDES_ARTICLES: GuideArticle[] = [
       <h2 id="strategy-pyramid">Example tag sets by discipline</h2>
       <p>These are ideas, not measured popular queries or guaranteed traffic sources. Keep only the relevant phrases.</p>
       <table><thead><tr><th>Project</th><th>Possible tags</th><th>Check</th></tr></thead><tbody><tr><td>Coffee shop identity</td><td>branding, brand identity, logo design, coffee branding, packaging design</td><td>Does the project actually include packaging and a wider identity?</td></tr><tr><td>Banking application</td><td>ui ux, mobile app, banking app, fintech, interface design</td><td>Are mobile banking workflows shown?</td></tr><tr><td>Product animation</td><td>3d animation, product visualization, motion design, cosmetics, blender</td><td>Was Blender used, and is the product a cosmetic?</td></tr></tbody></table>
-      <p>Use the <a href="/tags">tag catalogue by discipline</a> for more ideas. Copying another project's full tag list does not replace checking relevance.</p>
+      <p>Use the <a href="/tags">tag catalogue by discipline</a> for more ideas, then <a href="/behance-competitor-analysis">compare tags on similar Behance projects</a>. In the Linea practice example, 2 of 3 projects use <code>coffee packaging</code>. The phrase fits a coffee bag design. Skip it if your case study only shows café signage and a menu.</p>
       <h2 id="format-rules">Language and formatting</h2>
       <p>Use the language of your intended audience. Familiar English terms can be a starting point for an international portfolio; test local-language queries when targeting local clients. There is no basis for claiming that every client searches only in English.</p>
       <p>Readable phrases such as brand identity are clearer than arbitrary concatenations. Enter each phrase as a separate Project Tag and check it in the editor. Hashtags inside the case study text are not a substitute for this field.</p>
@@ -233,7 +233,7 @@ export const GUIDES_ARTICLES: GuideArticle[] = [
     readTime: "3 мин",
     readTimeEn: "2 min",
     publishedAt: "2026-08-22",
-    updatedAt: "2026-12-11",
+    updatedAt: "2026-12-16",
     author: {
       name: "Влад Харин",
       nameEn: "Vlad Kharin",
@@ -271,9 +271,12 @@ export const GUIDES_ARTICLES: GuideArticle[] = [
     contentHtml: `
       <h2 id="golden-hours">Подготовьте план публикации</h2>
       <p>Продвижение начинается с понятного проекта: что вы сделали, для кого и какие решения приняли. Подготовьте название, обложку, описание своей роли и теги по содержанию. Оформление можно сверить с <a href="/guides/kak-oformit-kejs-chtoby-ego-zametili-klienty">чек-листом кейса</a>.</p>
+      <p>Попробуйте <a href="/behance-title-generator">составить несколько названий для Behance</a>. Прочитайте их без обложки. Сможет ли заказчик понять, что именно вы создали для кофейни — сайт или айдентику? Сохраните выбранный заголовок вместе с датой публикации.</p>
+      <p>В <a href="/behance-description-generator">коротком описании проекта</a> уточните, за что отвечали лично вы. Если сайт кофейни ещё не запущен, укажите, что уже можно посмотреть в прототипе, например выбор напитка и времени самовывоза.</p>
       <p>Разделите подготовку, публикацию, внешнее распространение и наблюдение. Для каждого этапа заранее решите, что сделаете и что запишете: иначе изменение обложки, тегов и источника переходов легко смешать в одно событие.</p>
+      <p>Перед публикацией проведите <a href="/behance-project-audit">аудит кейса Behance</a>. Если в черновике 12 тегов, три из которых повторяются, после удаления повторов останется девять. Десятый можно не добавлять. Сохраните итоговый список, чтобы потом проверять позиции по тем же запросам.</p>
       <h2 id="cover-impact">Что проверить в обложке</h2>
-      <p>Посмотрите на обложку в размере карточки: понятен ли тип работы, читается ли название, не теряется ли главный объект? Сравните несколько вариантов с человеком, который не видел кейс. Это проверка понятности, а не доказательство влияния обложки на ранжирование.</p>
+      <p><a href="/behance-cover-checker">Сравните две обложки для Behance</a> в размере миниатюры. Для кейса кофейни возьмите общий вид сайта и крупный фрагмент меню. Покажите их человеку, который не видел проект. По какой карточке ему проще понять, что вы сделали? Такой тест помогает оценить ясность обложки. По нему нельзя предсказать позицию в поиске.</p>
       <h2 id="timing">Когда публиковать проект</h2>
       <p>Выберите время, когда сможете проверить опубликованную страницу и ответить на вопросы. Универсального лучшего дня и часа для любой аудитории нет. Для собственной проверки записывайте время публикации и источник переходов у сопоставимых проектов; не делайте вывод по одной работе.</p>
       <h2 id="external-traffic">Как поделиться работой без спама</h2>
@@ -312,8 +315,12 @@ export const GUIDES_ARTICLES: GuideArticle[] = [
     ],
     contentHtmlEn: `
       <h2 id="golden-hours">Prepare a publishing plan</h2><p>Explain the work, your role and the decisions you made. Prepare a descriptive title, cover and relevant tags. Use the <a href="/guides/kak-oformit-kejs-chtoby-ego-zametili-klienty">case study checklist</a> before publishing.</p>
+      <p><a href="/behance-title-generator">Draft a few Behance project titles</a> and read them without the cover. Can a client tell whether you designed a café website or its visual identity? Record your chosen title with the publication date.</p>
+      <p>Use the <a href="/behance-description-generator">short project description</a> to explain your own contribution. If the café website has yet to launch, tell readers what they can try in the prototype, such as choosing a drink and a pickup time.</p>
       <p>Separate preparation, publication, external sharing and observation. Decide what to do and record at each stage so that changes to the cover, tags and referral source do not become one indistinguishable event.</p>
-      <h2 id="cover-impact">Check the project cover</h2><p>View it at card size. Can someone unfamiliar with the project recognise the work and read its title? Compare alternatives for clarity. This does not establish a cover's effect on search ranking.</p>
+      <p>Run a <a href="/behance-project-audit">Behance project audit</a> before publishing. If your draft has 12 tags and three are duplicates, removing the repeats leaves nine. You can leave the tenth slot empty. Keep the final list so you can check the same search terms later.</p>
+      <h2 id="cover-impact">Check the project cover</h2>
+      <p>Compare two thumbnails in the <a href="/behance-cover-checker">Behance cover checker</a>. For the café project, try a full website view and a close-up of the menu. Ask someone who has never seen the project which card makes it easier to tell what you designed. This tests clarity. It cannot predict search rankings.</p>
       <h2 id="timing">Choose a publishing time</h2><p>Publish when you can check the page and answer questions. There is no universal best weekday or hour for every audience. Record timing and referral sources across comparable projects before drawing conclusions.</p>
       <h2 id="external-traffic">Share without spam</h2><ol><li>Share one useful design decision with your professional audience and link to the full case study.</li><li>Check community rules before posting. Include context and ask a specific question when feedback posts are allowed.</li><li>Send the link to people who requested it or discussed the project with you.</li><li>Reply thoughtfully. Avoid purchased engagement and unsolicited requests for likes.</li></ol><p>Record project visits, useful discussions and client enquiries separately.</p>
       <h3>A filled publishing plan</h3>
@@ -534,7 +541,7 @@ export const GUIDES_ARTICLES: GuideArticle[] = [
     readTime: "7 мин",
     readTimeEn: "7 min",
     publishedAt: "2026-08-26",
-    updatedAt: "2026-12-12",
+    updatedAt: "2026-12-16",
     author: {
       name: "Влад Харин",
       nameEn: "Vlad Kharin",
@@ -593,6 +600,9 @@ export const GUIDES_ARTICLES: GuideArticle[] = [
         <section><h3>До: набор макетов</h3><p>«Coffee website» и длинная картинка с несколькими экранами. Неясно, для кого сайт, кто его сделал и почему выбран такой дизайн. Текст в мобильной версии слишком мелкий.</p></section>
         <section><h3>После: понятный кейс</h3><p>«Сайт кофейни: меню и заказ навынос». В начале — задача и ваша роль, затем путь от выбора напитка к заказу, крупные детали меню и мобильные состояния. В конце — статус концепта и контакт.</p></section>
       </div>
+      <p>Откройте <a href="/behance-title-generator">генератор названий для Behance</a>. Введите «Alba», «Дизайн сайта», «Кофейня» и «заказ навынос». Сравните «Alba — дизайн сайта кофейни» и «Дизайн сайта кофейни — заказ навынос». В первом заголовке заметнее бренд, во втором — сценарий заказа. Если в макетах есть только меню, оставьте первый вариант. Выбранный заголовок можно отредактировать и перенести в подборщик тегов.</p>
+      <p>Как описать этот проект для заказчика? В <a href="/behance-description-generator">генераторе описания проекта для Behance</a> укажите задачу, свою роль и одно решение. Проверьте, что это решение видно на макетах.</p>
+      <p>«Alba — концепт сайта кофейни. Я спроектировала заказ напитка к выбранному времени. Чтобы покупатель мог проверить заказ перед оплатой, я собрала состав, цену и время выдачи на одном экране».</p>
       <p>Попробуйте сформулировать подпись к каждому экрану: «Что здесь показано и почему это важно для задачи?». Если ответ повторяется, часть изображений можно убрать.</p>
       <h3 id="beranked-case-example">Реальный пример: как собран кейс BeRanked</h3>
       <p>Посмотрите <a href="https://www.behance.net/gallery/255061209/BeRanked-SaaS-Dashboard-UIUX-for-Behance-Search" target="_blank" rel="noopener noreferrer">кейс дизайна BeRanked на Behance</a>: семь панелей собраны в три изображения шириной 1400 px. Четыре отдельных текстовых блока редактора объясняют задачу, решения интерфейса и границы измерений, а завершающий блок ведёт на демо. Это проверяемый пример сборки презентации, а не исследование влияния оформления на просмотры.</p>
@@ -607,6 +617,7 @@ export const GUIDES_ARTICLES: GuideArticle[] = [
       <p>Разбиение следует темам: очередная часть начинает следующий этап истории. Эти высоты — параметры наших файлов, а не рекомендация Behance или обязательный размер чужого кейса. Данные на экранах демо явно учебные. Отдельно подписан реальный замер от 12 декабря 2026 года: кейс не найден в ответах по всем десяти фразам при лимите 100 проектов. Это исходная точка сравнения, а не точная позиция за пределами выборки или доказательство роста. В кейсе нет собственных измерений Behance Pro. Для своего проекта выберите разбиение по содержанию и проверьте чтение на телефоне.</p>
       <h2 id="cover">Обложка Behance: размер и композиция</h2>
       <p>По <a href="https://help.behance.net/hc/en-us/articles/360033998134-Guide-Cover-Images" target="_blank" rel="noopener noreferrer">официальной справке Behance об обложках</a>, исходник должен быть не меньше <strong>808 × 632 px</strong>. Это минимальный размер загрузки, а не обязательный размер всех изображений кейса. Кадрирование настраивается в редакторе Behance.</p>
+      <p><a href="/behance-cover-checker">Проверьте кадрирование обложки</a> до публикации. Без дополнительного увеличения в кадр помещается примерно 72% ширины изображения 16:9 или 78% высоты квадратного изображения. Посмотрите на <a href="https://help.behance.net/hc/en-us/articles/204483484-Guide-Cover-Image-Project-Title" target="_blank" rel="noopener noreferrer">миниатюру 202 × 158 px</a>. Если название кофейни пропало за краем, сдвиньте его ближе к центру в макете и сравните оба варианта.</p>
       <ul>
         <li>Выберите один понятный объект или сильный фрагмент работы вместо коллажа из мелких деталей.</li>
         <li>Проверьте, читается ли композиция в маленьком превью. Если нужен текст, оставьте короткую подпись.</li>
@@ -626,6 +637,7 @@ export const GUIDES_ARTICLES: GuideArticle[] = [
       <h2 id="cta-footer">Как оформить контакты</h2>
       <p>Завершите проект конкретной фразой: «Проектирую сайты для небольших брендов. В запросе расскажите о задаче, сроках и объёме работы». Добавьте свой рабочий email или ссылку на портфолио и проверьте, что ими можно воспользоваться. Не публикуйте личные данные заказчика без согласия.</p>
       <h2 id="checklist">Чек-лист перед публикацией</h2>
+      <p>Для публикации на Behance нужны название, обложка и творческое направление. Можно добавить до десяти тегов или оставить поле пустым. Для <a href="/behance-project-audit">аудита кейса перед публикацией</a> укажите данные проекта и выберите обложку. Инструмент проверяет только данные из формы. Сам кейс откройте на телефоне и пройдитесь по списку.</p>
       <ul>
         <li>Из названия и первого экрана понятны тип проекта и его результат.</li>
         <li>Указаны ваша роль, соавторы и статус работы: запущенный проект, концепт или учебная задача.</li>
@@ -690,6 +702,9 @@ export const GUIDES_ARTICLES: GuideArticle[] = [
         <section><h3>Before: a set of screens</h3><p>“Coffee website” followed by a long image. There is no brief, author contribution or explanation. Small captions are unreadable on a phone.</p></section>
         <section><h3>After: a clear story</h3><p>“Café website: menu and takeaway orders”. Start with the problem and your role, explain the ordering journey, show menu details and mobile states, then label the concept and add a contact.</p></section>
       </div>
+      <p>Open the <a href="/behance-title-generator">Behance project title generator</a>. Enter “Alba”, “Website Design”, “Coffee Shop” and “Takeaway Orders”. Compare “Alba — Coffee Shop Website Design” with “Coffee Shop Website Design — Takeaway Orders”. The first leads with the brand. The second highlights the ordering flow. If the screens only show a menu, use the first. You can edit the title and use it to pick tags.</p>
+      <p>What would a client want to know about Alba? Enter the brief, your role and one design decision in the <a href="/behance-description-generator">Behance project description generator</a>. Make sure the screens show that decision.</p>
+      <p>“Alba is a café website concept. I designed a way to order a drink for a specific time. To help customers review the order before paying, I put the ingredients, price and pickup time on one screen.”</p>
       <p>For each screen, answer: “What does this show, and why does it matter to the brief?” Repeated answers can reveal images you do not need.</p>
       <h3 id="beranked-case-example">Real example: assembling the BeRanked case</h3>
       <p>Explore the <a href="https://www.behance.net/gallery/255061209/BeRanked-SaaS-Dashboard-UIUX-for-Behance-Search" target="_blank" rel="noopener noreferrer">BeRanked design case on Behance</a>: seven panels form three images, each 1400 px wide. Four separate editor text blocks explain the brief, interface decisions and measurement limits, then close with a demo link. This is a verifiable presentation example, not a study of design's effect on views.</p>
@@ -704,6 +719,7 @@ export const GUIDES_ARTICLES: GuideArticle[] = [
       <p>The split follows topics, with each part opening the next stage of the story. These heights describe our files; they are not Behance recommendations or mandatory sizes. Demo screens are explicitly illustrative. A separately labelled real baseline from December 12, 2026 found the case absent from the returned results for all ten phrases with a request limit of 100 projects. This is a starting observation, not an exact position beyond the returned window or proof of growth. The case contains no first-hand Behance Pro measurements. Divide your own case by its content and check phone readability.</p>
       <h2 id="cover">Behance cover size and composition</h2>
       <p>The <a href="https://help.behance.net/hc/en-us/articles/360033998134-Guide-Cover-Images" target="_blank" rel="noopener noreferrer">official cover guide</a> specifies a minimum upload of <strong>808 × 632 px</strong>. This is a cover minimum, not the size for every project image. Check the crop in the Behance editor.</p>
+      <p><a href="/behance-cover-checker">Preview the cover crop</a> before publishing. Without extra zoom, the frame shows about 72% of the width of a 16:9 image or 78% of the height of a square image. Check the <a href="https://help.behance.net/hc/en-us/articles/204483484-Guide-Cover-Image-Project-Title" target="_blank" rel="noopener noreferrer">202 × 158 px thumbnail</a>. If the café name gets cut off, move it closer to the centre in your layout and compare both versions.</p>
       <ul><li>Use one clear subject rather than many tiny details.</li><li>Review the cover at thumbnail size; keep any text short.</li><li>Keep important details away from crop boundaries.</li><li>Make the cover representative of the actual work.</li></ul>
       <h2 id="export">Image dimensions and Figma export</h2>
       <p>Cover dimensions differ from content width. The <a href="https://help.behance.net/hc/en-us/articles/204484614-Guide-Formatting-Images-For-Display-On-Behance" target="_blank" rel="noopener noreferrer">official image guide</a> describes 1400 px project display and up to 2800 px in lightbox view. It suggests JPEG/PNG images up to 2800 px wide and 10 MB, using RGB. Direct PDF uploads are unsupported.</p>
@@ -718,6 +734,7 @@ export const GUIDES_ARTICLES: GuideArticle[] = [
       <h2 id="cta-footer">Contact details</h2>
       <p>Be specific: “I design websites for small brands. Tell me about your brief, scope and deadline.” Include your working email or portfolio link and test it. Do not publish a client's private contact details without permission.</p>
       <h2 id="checklist">Publishing checklist</h2>
+      <p>Behance requires a title, cover and creative field. You can add up to ten optional tags. Enter your details and select a cover in the <a href="/behance-project-audit">Behance project audit</a>. It checks only the information you supply. Open the full case study on your phone to review the points below.</p>
       <ul>
         <li>The title and opening communicate the type of work and result.</li>
         <li>Your role, collaborators and project status are clear.</li>
@@ -743,7 +760,7 @@ export const GUIDES_ARTICLES: GuideArticle[] = [
     readTime: "3 мин",
     readTimeEn: "2 min",
     publishedAt: "2026-08-28",
-    updatedAt: "2026-12-11",
+    updatedAt: "2026-12-16",
     author: {
       name: "Влад Харин",
       nameEn: "Vlad Kharin",
@@ -775,7 +792,8 @@ export const GUIDES_ARTICLES: GuideArticle[] = [
     ],
     contentHtml: `
       <h2 id="find-gaps">Выберите сопоставимые проекты</h2><p>Начните с задачи своего кейса: например, айдентика кофейни с упаковкой. Сравнивайте её с похожими работами, а не с любыми популярными проектами в разделе Design. Запишите запрос и выбранные фильтры, чтобы позднее повторить поиск.</p>
-      <p>Возьмите небольшую выборку, например пять проектов. Это удобный объём для ручного разбора, а не статистически представительная выборка и не обязательное число.</p>
+      <p>Выберите от одной до трёх работ с такой же задачей. Для <a href="/behance-competitor-analysis">анализа конкурентов на Behance</a> вручную укажите названия, направления и теги каждой работы. Добавьте ссылку и дату наблюдения, чтобы позже вернуться к источнику и проверить, что изменилось.</p>
+      <p>Сравните результаты и выберите одну правку, которую сможете проверить на своём проекте. Например, если на макетах есть и вывеска, и упаковка, уточните в названии, что вы разработали айдентику кофейни. Запишите исходный заголовок и дату изменения.</p>
       <h2 id="comparison">Соберите таблицу наблюдений</h2><p>Для каждого проекта запишите ссылку, тип работы, видимые теги и причину, по которой фраза подходит вашему кейсу. Отдельно помечайте догадки: неизвестное число запросов нельзя заменять предположением о высоком спросе.</p>
       <h3>Пример полного отбора кандидатов</h3>
       <p>Учебная задача: у нас логотип кофейни, меню и графика стакана, показанные на статичных мокапах. Условный проект A содержит айдентику и меню, B — упаковку кофе и 3D-ролик. Это вымышленные материалы для объяснения метода, а не проведённое исследование двух реальных проектов.</p>
@@ -808,7 +826,9 @@ export const GUIDES_ARTICLES: GuideArticle[] = [
       {"id": "sources", "title": "Official sources"},
     ],
     contentHtmlEn: `
-      <h2 id="find-gaps">Choose comparable projects</h2><p>Define your deliverable first: for example, a coffee shop identity with packaging. Compare similar projects, not every popular design project. Save the query and filters. A small sample such as five projects is manageable for manual review; it is not statistically representative.</p>
+      <h2 id="find-gaps">Choose comparable projects</h2><p>Start with what you designed, such as a coffee shop identity with packaging. Find one to three projects with a similar brief. Save the search query and filters so you can repeat the search later.</p>
+      <p>Use the <a href="/behance-competitor-analysis">Behance competitor analysis tool</a> to enter the links, observation dates, titles, creative fields and tags manually. The links help you revisit your sources. The tool compares the details you enter.</p>
+      <p>Choose one change you can test. If the project includes both signage and packaging, try a title that names the café identity you developed. Record the original title and the date of the change.</p>
       <h2 id="comparison">Build an observation table</h2><p>Record the URL, deliverable, visible tags and why each phrase fits your work. Keep assumptions separate from observations.</p>
       <h3>A complete candidate-selection example</h3>
       <p>Illustrative task: our work includes a café logo, menu and cup graphics on still mockups. Fictional project A contains an identity and menu; B contains coffee packaging and a 3D animation. These invented materials explain the method; they are not research into two real projects.</p>

@@ -1,5 +1,11 @@
 import api from "../api/axios";
 import {
+  ACQUISITION_SOURCES,
+  AUDIT_TOOL_PATH,
+  CASE_TOOL_PATH,
+  COMPETITOR_TOOL_PATH,
+  COVER_TOOL_PATH,
+  DESCRIPTION_TOOL_PATH,
   classifyAcquisition,
   publicAcquisitionPath,
   type AcquisitionSource,
@@ -24,10 +30,7 @@ let memoryTouchOnly = false;
 let ignoreSharedTouch = false;
 let qaApplied = false;
 const sent = new Set<string>();
-const sources = [
-  "direct", "google", "yandex", "referral", "campaign", "dsgners",
-  "dsgners-case-presentation", "dsgners-uiux-query-selection", "dsgners-coffee-tags", "behance", "dprofile",
-];
+const sources = new Set<string>(ACQUISITION_SOURCES);
 export const CTA_IDS = [
   "landing_register",
   "landing_demo",
@@ -53,6 +56,19 @@ const TAG_GENERATOR_ACTIONS = ["edit", "copy", "csv"] as const;
 const GENERATOR_MODES = ["manual", "description", "example"] as const;
 export type GeneratorMode = (typeof GENERATOR_MODES)[number];
 export type TagGeneratorAction = (typeof TAG_GENERATOR_ACTIONS)[number];
+export { CASE_TOOL_PATH, DESCRIPTION_TOOL_PATH, COVER_TOOL_PATH, AUDIT_TOOL_PATH, COMPETITOR_TOOL_PATH };
+const COMMON_CASE_ACTIONS = ["generate", "copy", "save", "to_tags"] as const;
+const CHECK_ACTIONS = ["check", "recheck", "download", "copy"] as const;
+const CASE_TOOL_ACTIONS = {
+  [CASE_TOOL_PATH]: [...COMMON_CASE_ACTIONS, "to_description"],
+  [DESCRIPTION_TOOL_PATH]: [...COMMON_CASE_ACTIONS, "download"],
+  [COVER_TOOL_PATH]: CHECK_ACTIONS,
+  [AUDIT_TOOL_PATH]: CHECK_ACTIONS,
+  [COMPETITOR_TOOL_PATH]: CHECK_ACTIONS,
+} as const;
+const CASE_TOOL_MODES = ["custom", "example"] as const;
+export type CaseToolAction = (typeof CASE_TOOL_ACTIONS)[keyof typeof CASE_TOOL_ACTIONS][number];
+export type CaseToolMode = (typeof CASE_TOOL_MODES)[number];
 
 function validCtaPath(path: string, cta: CtaId): boolean {
   if (!publicAcquisitionPath(path) || !CTA_IDS.includes(cta)) return false;
@@ -76,7 +92,7 @@ function validTouch(value: unknown): value is FirstTouch {
       item.visitorId,
     ) &&
     typeof item.source === "string" &&
-    sources.includes(item.source) &&
+    sources.has(item.source) &&
     typeof item.landingPath === "string" &&
     !!publicAcquisitionPath(item.landingPath) &&
     typeof item.createdAt === "number" &&
@@ -239,7 +255,7 @@ export async function recordCtaClick(path: string, cta: CtaId): Promise<void> {
 /** Fixed utility observations; the entered tags never cross this boundary. */
 export async function recordTagHelperAction(path: string, action: TagHelperAction): Promise<void> {
   if (path !== TAG_HELPER_PATH || !TAG_HELPER_ACTIONS.includes(action)) return;
-  return recordTagAction("tag-helper", path, action);
+  return recordToolAction("tag-helper", path, action);
 }
 
 export async function recordTagGeneratorAction(
@@ -247,14 +263,27 @@ export async function recordTagGeneratorAction(
 ): Promise<void> {
   if (mode !== undefined && !GENERATOR_MODES.includes(mode)) return;
   if (path !== TAG_GENERATOR_PATH || !TAG_GENERATOR_ACTIONS.includes(action)) return;
-  return recordTagAction("tag-generator", path, action, mode);
+  return recordToolAction("tag-generator", path, action, mode);
 }
 
-async function recordTagAction(
-  tool: "tag-helper" | "tag-generator",
+function isCaseToolPath(path: unknown): path is keyof typeof CASE_TOOL_ACTIONS {
+  return typeof path === "string" && Object.hasOwn(CASE_TOOL_ACTIONS, path);
+}
+
+export async function recordCaseToolAction(
+  path: string, action: CaseToolAction, mode: CaseToolMode,
+): Promise<void> {
+  if (!isCaseToolPath(path)) return;
+  const allowed: readonly CaseToolAction[] = CASE_TOOL_ACTIONS[path];
+  if (!allowed.includes(action) || !CASE_TOOL_MODES.includes(mode)) return;
+  return recordToolAction("case-tool", path, action, mode);
+}
+
+async function recordToolAction(
+  tool: "tag-helper" | "tag-generator" | "case-tool",
   path: string,
-  action: TagHelperAction | TagGeneratorAction,
-  mode?: GeneratorMode,
+  action: TagHelperAction | TagGeneratorAction | CaseToolAction,
+  mode?: GeneratorMode | CaseToolMode,
 ): Promise<void> {
   try {
     const internal = analyticsInternal();

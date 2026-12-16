@@ -26,6 +26,17 @@ beforeEach(() => {
   );
 });
 describe("Admin browser exclusions", () => {
+  it.each([
+    ["dsgners-lookbook", "Dsgners · лукбук"],
+    ["dprofile-lookbook", "Dprofile · лукбук"],
+    ["behance-lookbook", "Behance · лукбук"],
+    ["cyrillicdesign-lookbook", "дизайнерс.сайты · лукбук"],
+  ])("labels %s separately from earlier publications", async (source, label) => {
+    vi.mocked(api.get).mockResolvedValueOnce({ data: { ...oldFunnel, traffic: [{ source, sessions: 1 }] } });
+    render(<MemoryRouter><AdminFunnelTab /></MemoryRouter>);
+    expect(await screen.findByText(text => text.includes(label))).toBeInTheDocument();
+  });
+
   it.each([["dsgners-coffee-tags", "Dsgners: теги для упаковки кофе"], ["dsgners-case-presentation", "Dsgners: оформление SaaS-кейса"], ["dsgners-uiux-query-selection", "Dsgners: подбор UI/UX-фраз"], ["behance", "Behance: UI/UX-кейс BeRanked"], ["dprofile", "Dprofile: UI/UX-кейс BeRanked"]])("recognizes the %s case label in the separate legacy observation slice", async (source, label) => {
     vi.mocked(api.get).mockImplementation(path => path === "/admin/funnel"
       ? Promise.resolve({ data: { ...oldFunnel, traffic: [{ source, sessions: 2 }] } })
@@ -72,6 +83,141 @@ describe("Filtered traffic and tag generator", () => {
     vi.mocked(api.get).mockResolvedValueOnce({ data: { ...oldFunnel, ...fields } });
     render(<MemoryRouter><AdminFunnelTab /></MemoryRouter>);
   }
+
+  it("reports title generation, copy, save and tag handoffs separately for custom text and examples", async () => {
+    showFunnel({
+      caseTools: [
+        { path: "/future-tool", visitors: 99, modes: [] },
+        { path: "/behance-title-generator", visitors: 7, modes: [
+          { mode: "example", generated: 5, copied: 2, saved: 0, toTags: 1 },
+          { mode: "custom", generated: 6, copied: 4, saved: 3, toTags: 2 },
+        ] },
+      ],
+    });
+    const panel = await screen.findByRole("region", { name: "Подбор названия для Behance" });
+    expect(panel).toHaveTextContent("Уникальные браузеры за 30 дней — 7");
+    const table = within(panel).getByRole("table", { name: "Действия при подборе названия" });
+    const cells = (name: RegExp) => within(within(table).getByRole("row", { name }))
+      .getAllByRole("cell").map(el => el.textContent);
+    expect(cells(/Свой проект/)).toEqual(["6", "4", "3", "2"]);
+    expect(cells(/Готовый пример/)).toEqual(["5", "2", "0", "1"]);
+    expect(panel).toHaveTextContent("Введённый текст и названия в аналитику не передаются");
+    expect(panel).not.toHaveTextContent("future-tool");
+    expect(panel).not.toHaveTextContent("Любое действие");
+    expect(screen.queryByRole("region", { name: "Описание проекта для Behance" })).not.toBeInTheDocument();
+  });
+
+  it("distinguishes browser totals, handoff clicks and TXT starts without mixing the two tools", async () => {
+    showFunnel({
+      caseTools: [
+        { path: "/behance-description-generator", visitors: 9, modes: [
+          { mode: "custom", activeVisitors: 8, generated: 7, copied: 6, saved: 5, toTags: 4, downloadStarted: 3 },
+          { mode: "example", activeVisitors: 2, generated: 2, copied: 1, saved: 0, toTags: 1, downloadStarted: 0 },
+        ] },
+        { path: "/behance-title-generator", visitors: 11, modes: [
+          { mode: "custom", activeVisitors: 8, generated: 7, copied: 4, saved: 3, toTags: 2, toDescription: 5 },
+        ] },
+      ],
+    });
+    const panel = await screen.findByRole("region", { name: "Описание проекта для Behance" });
+    const titles = screen.getByRole("region", { name: "Подбор названия для Behance" });
+    expect(panel).toHaveTextContent("Уникальные браузеры за 30 дней — 9");
+    expect(titles).toHaveTextContent("Уникальные браузеры за 30 дней — 11");
+    expect(panel).toHaveTextContent("Запустили выгрузку TXT");
+    expect(panel).not.toHaveTextContent("Выбрали перенос в описание");
+    expect(titles).not.toHaveTextContent("TXT");
+    expect(titles).toHaveTextContent("Выбрали перенос в описание");
+    const cells = (region: HTMLElement, name: RegExp) => within(within(region).getByRole("row", { name }))
+      .getAllByRole("cell").map(el => el.textContent);
+    expect(cells(panel, /Свой проект/)).toEqual(["8", "7", "6", "5", "4", "3"]);
+    expect(cells(panel, /Готовый пример/)).toEqual(["2", "2", "1", "0", "1", "0"]);
+    expect(cells(titles, /Свой проект/)).toEqual(["8", "7", "4", "3", "2", "5"]);
+  });
+
+  it("reports covers independently with only checks, rechecks, report copies and PNG starts", async () => {
+    showFunnel({
+      caseTools: [
+        { path: "/behance-cover-checker", visitors: 8, modes: [
+          { mode: "custom", activeVisitors: 7, checked: 6, rechecked: 5, copied: 4, downloadStarted: 3, saved: 99 },
+          { mode: "example", activeVisitors: 2, checked: 2, rechecked: 0, copied: 1, downloadStarted: 0 },
+        ] },
+      ],
+    });
+    const panel = await screen.findByRole("region", { name: "Проверка обложки для Behance" });
+    const table = within(panel).getByRole("table", { name: "Действия при проверке обложки" });
+    expect(panel).toHaveTextContent("Уникальные браузеры за 30 дней — 8");
+    expect(within(table).getAllByRole("columnheader").map(el => el.textContent)).toEqual([
+      "Режим", "Любое действие", "Получили результат проверки", "Проверили повторно", "Скопировали отчёт", "Запустили выгрузку PNG",
+    ]);
+    const cells = (name: RegExp) => within(within(table).getByRole("row", { name }))
+      .getAllByRole("cell").map(el => el.textContent);
+    expect(cells(/Свой проект/)).toEqual(["7", "6", "5", "4", "3"]);
+    expect(cells(/Готовый пример/)).toEqual(["2", "2", "0", "1", "0"]);
+    expect(panel).not.toHaveTextContent(/TXT|99|тегам/);
+    expect(panel).toHaveTextContent("Браузер не подтверждает сохранение PNG");
+  });
+
+  it("labels audit downloads separately from cover PNG exports and keeps sample results separate", async () => {
+    showFunnel({
+      caseTools: [
+        { path: "/behance-project-audit", visitors: 15, modes: [
+          { mode: "custom", activeVisitors: 10, checked: 9, rechecked: 4, copied: 3, downloadStarted: 2, generated: 98 },
+          { mode: "example", activeVisitors: 7, checked: 7, rechecked: 1, copied: 0, downloadStarted: 0 },
+        ] },
+        { path: "/behance-cover-checker", visitors: 17, modes: [
+          { mode: "custom", activeVisitors: 11, checked: 11, rechecked: 6, copied: 2, downloadStarted: 1 },
+        ] },
+      ],
+    });
+    const audit = await screen.findByRole("region", { name: "Аудит кейса на Behance" });
+    const cover = screen.getByRole("region", { name: "Проверка обложки для Behance" });
+    const table = within(audit).getByRole("table", { name: "Действия при аудите кейса" });
+    expect(audit).toHaveTextContent("Уникальные браузеры за 30 дней — 15");
+    expect(cover).toHaveTextContent("Уникальные браузеры за 30 дней — 17");
+    expect(within(table).getAllByRole("columnheader").map(el => el.textContent)).toEqual([
+      "Режим", "Любое действие", "Получили результат аудита", "Проверили повторно", "Скопировали отчёт", "Запустили выгрузку отчёта",
+    ]);
+    const cells = (name: RegExp) => within(within(table).getByRole("row", { name }))
+      .getAllByRole("cell").map(el => el.textContent);
+    expect(cells(/Свой проект/)).toEqual(["10", "9", "4", "3", "2"]);
+    expect(cells(/Готовый пример/)).toEqual(["7", "7", "1", "0", "0"]);
+    expect(audit).not.toHaveTextContent(/PNG|98/);
+    expect(cover).toHaveTextContent("Запустили выгрузку PNG");
+  });
+
+  it("reports project comparisons and sample usage independently from project audits", async () => {
+    showFunnel({
+      caseTools: [
+        { path: "/behance-competitor-analysis", visitors: 13, modes: [
+          { mode: "custom", activeVisitors: 10, checked: 8, rechecked: 4, copied: 3, downloadStarted: 2, toTags: 99 },
+          { mode: "example", activeVisitors: 6, checked: 6, rechecked: 0, copied: 1, downloadStarted: 0 },
+        ] },
+        { path: "/behance-project-audit", visitors: 17, modes: [
+          { mode: "custom", activeVisitors: 11, checked: 11, rechecked: 6, copied: 2, downloadStarted: 1 },
+        ] },
+      ],
+    });
+    const panel = await screen.findByRole("region", { name: "Сравнение проектов Behance" });
+    const table = within(panel).getByRole("table", { name: "Действия при сравнении проектов" });
+    expect(panel).toHaveTextContent("Уникальные браузеры за 30 дней — 13");
+    expect(within(table).getAllByRole("columnheader").map(el => el.textContent)).toEqual([
+      "Режим", "Любое действие", "Сравнили проекты", "Сравнили повторно", "Скопировали отчёт", "Запустили выгрузку отчёта",
+    ]);
+    const cells = (name: RegExp) => within(within(table).getByRole("row", { name }))
+      .getAllByRole("cell").map(el => el.textContent);
+    expect(cells(/Свой проект/)).toEqual(["10", "8", "4", "3", "2"]);
+    expect(cells(/Готовый пример/)).toEqual(["6", "6", "0", "1", "0"]);
+    expect(panel).not.toHaveTextContent(/аудит|мониторинг|99/i);
+    expect(screen.getByRole("region", { name: "Аудит кейса на Behance" })).toHaveTextContent("Уникальные браузеры за 30 дней — 17");
+  });
+
+  it.each([{}, { caseTools: [] }, { caseTools: [{ path: "/future-tool", visitors: 2, modes: [] }] }])(
+    "keeps the existing funnel without an available title report", async fields => {
+      showFunnel(fields);
+      await screen.findByText(/Сквозная атрибуция пока недоступна/);
+      expect(screen.queryByRole("region", { name: "Подбор названия для Behance" })).not.toBeInTheDocument();
+    },
+  );
 
   it("keeps historical events and each excluded class separate from browser observations", async () => {
     showFunnel({

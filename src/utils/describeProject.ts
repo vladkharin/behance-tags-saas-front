@@ -50,6 +50,7 @@ const signals = {
   site: /сайт(?:а|у|ом|е|ы|ов)?|веб ?дизайн[а-я]*|web ?(?:design|sites?)|веб ?сайт[а-я]*/,
   responsive: /мобильн[а-я]* адаптаци[а-я]*|адаптивн[а-я]* (?:верстк[а-я]*|дизайн[а-я]*)|адаптив[а-я]*|responsive(?: (?:web )?design)?/,
   product: /карточ[а-я]* товар[а-я]*|страниц[а-я]* товар[а-я]*|product (?:detail )?(?:page|card)s?/,
+  pickup: /заказ[а-я]* (?:кофе |еды |напитков )?(?:с собой|навынос)|самовывоз[а-я]*|click and collect|(?:pickup|takeaway|takeout) orders?|order (?:ahead|for pickup)/,
   checkout: /оформлени[а-я]* заказ[а-я]*|checkout/,
   identity: /айдентик[а-я]*|фирменн[а-я]* стил[а-я]*|визуальн[а-я]* идентичност[а-я]*|(?:brand|visual|corporate) identity|identity/,
   branding: /(?:ре)?брендинг[а-я]*|(?:re)?branding/,
@@ -84,11 +85,14 @@ const signals = {
   watercolor: /акварел[а-я]*|watercolou?r/,
   mascot: /маскот[а-я]*|mascots?/,
   book: /облож[а-я]* (?:для )?книг[а-я]*|книжн[а-я]* облож[а-я]*|book covers?/,
+  bookDesign: /дизайн(?:а|у|ом|е)? книги?|book design/,
   album: /облож[а-я]* (?:для )?(?:альбом[а-я]*|сингл[а-я]*)|album (?:cover|artwork|art)/,
   illustration: /иллюстраци[а-я]*|illustrations?|illustrated/,
   vector: /векторн[а-я]*|vector/,
   editorial: /редакционн[а-я]*|журнал[а-я]*|editorial|magazines?/,
   poster: /афиш[а-я]*|постер[а-я]*|плакат[а-я]*|posters?/,
+  banner: /баннер(?:а|ы|ов|ах|у|ом|ами|ам)?|banners?(?: ads?)?/,
+  bannerAd: /рекламн[а-я]* баннер[а-я]*|баннер[а-я]* для рекламн[а-я]* кампани[а-я]*|(?:ad|advertising) banners?|banner ads?/,
   infographic: /инфографик[а-я]*|infographics?/,
   print: /полиграфи[а-я]*|печат[а-я]*|print design/,
   type: /типографик[а-я]*|типографск[а-я]*|typography|typographic/,
@@ -96,6 +100,7 @@ const signals = {
   pastel: /пастельн[а-я]* (?:тон[а-я]*|цвет[а-я]*|палитр[а-я]*)|pastel colou?rs?/,
   minimal: /минималис[а-я]*|минимализм[а-я]*|minimal(?:ist|ism)?/,
   photos: /фотограф[а-я]*|фотосъем[а-я]*|photograph(?:y|er)|photo shoot/,
+  productPhotos: /предметн[а-я]* (?:фото|фотографи[а-я]*|(?:фото)?съемк[а-я]*)|(?:фото|фотографи[а-я]*|фотосъемк[а-я]*) товар(?:ов|а)|product (?:photo ?shoots?|photography|photographs?|photos?)/,
   interior: /интерьер[а-я]*|interiors?/,
   architecture: /архитектур[а-я]*|architecture|architectural/,
   game: /игров[а-я]* интерфейс[а-я]*|game ui|game design|дизайн игр[ыа]?/,
@@ -119,6 +124,16 @@ const rules = (Object.keys(signals) as Key[]).map(key => ({
   key, expression: new RegExp(`(?:^|[^a-zа-я0-9])(${signals[key].source.replace(/ (?![?+*])/g, " +")})(?![a-zа-я0-9])`, "g"),
 }));
 
+// Restrict the suffix to explicit exclusions. "Логотип не в Figma" and
+// "Logo is not red" still describe a logo. Apostrophes normalize to spaces.
+function excludedAfter(rest: string) {
+  const suffix = rest.replace(/^ +(?:и|или|and|or) +[а-яa-z0-9]+/, "");
+  const ru = suffix.replace(/^ +в +(?:этом +)?(?:проекте|кейсе)(?= )/, "");
+  if (/^ +(?:нет|отсутству[а-я]*|исключен[а-я]*)(?:[ |,]|$)/.test(ru)) return true;
+  if (/^ +не +(?:был[аои]?|будет|нуж(?:ен|на|но|ны)|разрабатыва[а-я]*|разработан[а-я]*|делал[аи]?|создавал[аи]?|предусмотрен[а-я]*|вход[ия][а-я]*|показан[а-я]*|включен[а-я]*)(?:[ |,]|$)/.test(ru)) return true;
+  return /^ +(?:design +)?(?:(?:(?:is|are|was|were) +)?not|(?:isn|aren|wasn|weren) +t) +(?:included|designed|created|needed|shown|requested|in +(?:this|the) +(?:project|case)|part +of)(?:[ |,]|$)/.test(suffix);
+}
+
 function phrases(source: string) {
   // Keep offsets aligned with the original. Each normalized character maps to a
   // single UTF-16 unit, including separators such as the slash in "UI/UX".
@@ -131,21 +146,30 @@ function phrases(source: string) {
   // Ignore a negated clause up to a separator or contrast. Keep offsets for
   // evidence and inspect postpositive negations against the unmasked string.
   let negated = false;
+  let negativeList = false;
   const clean = normalized.replace(/[a-zа-я0-9]+|[|,]/g, (word, index: number) => {
     const next = normalized.slice(index + word.length);
     // Keep an enumeration together, e.g. "без логотипа, меню и вывески".
-    if (word === "|" || (word === "," && !/^ +(?:[а-яa-z0-9]+ +){0,2}(?:и|или|or|and) /.test(next))) negated = false;
-    if (/^(но|зато|а|кроме|с|со|вместо|but|with|instead|however)$/.test(word)) negated = false;
+    if (word === "|" || /^(но|зато|а|кроме|с|со|вместо|только|but|with|instead|however|only)$/.test(word)) {
+      negated = false;
+      negativeList = false;
+    }
+    if (word === "," && !negativeList && !/^ +(?:[а-яa-z0-9]+ +){0,2}(?:и|или|or|and) /.test(next)) negated = false;
+    if (word === "никаких") negativeList = true;
     if (/^(без|нет|никак[а-я]*|не|ни|no|not|without|excluding|except|never)$/.test(word) &&
         !/^ +(только|only)(?:[ |,]|$)/.test(next)) negated = true;
     if (word === "instead" && /^ +of /.test(next)) negated = true;
+    if (/^(didn|don|doesn|haven|hasn)$/.test(word) && /^ +t /.test(next)) negated = true;
     return negated ? "|".repeat(word.length) : word;
   });
   const result: Partial<Record<Key, string>> = {};
   for (const { key, expression } of rules) {
     for (const hit of clean.matchAll(expression)) {
       const end = hit.index + hit[0].length;
-      if (/^ +(?:нет|отсутству[а-я]*|исключен[а-я]*|не было|не будет|не нужен|not included)(?:[ |,]|$)/.test(normalized.slice(end))) continue;
+      if (excludedAfter(normalized.slice(end))) continue;
+      // "Brand book design" and "look book design" describe different deliverables.
+      if (key === "bookDesign" && hit[1].startsWith("book") &&
+          /(?:^|[^a-zа-я0-9])(?:brand|look) +$/.test(clean.slice(0, end - hit[1].length))) continue;
       if (hit[1].length > 48 || /[^a-zа-я0-9 éё/–—‑‐.-]/i.test(source.slice(end - hit[1].length, end))) continue;
       result[key] = source.slice(end - hit[1].length, end);
       break;
@@ -174,6 +198,7 @@ export function describeProject(text: string): ProjectDescription {
   const brand = s.identity || s.branding;
   const apparel = s.apparelBrand || s.streetwear || s.fashion;
   const pack = s.pack || s.box || s.label || s.bottle;
+  const photos = s.productPhotos || s.photos;
 
   if (mobile) preset("ui-ux-design", 0, 9);
   if (s.webapp || s.dashboard) preset("ui-ux-design", 1, 9);
@@ -219,21 +244,23 @@ export function describeProject(text: string): ProjectDescription {
     add("real estate website", s.estate, 8);
     add("education website", s.education, 8);
     add("restaurant website", s.restaurant, 8);
+    add("cafe website", s.cafe, 9);
     add("portfolio website", s.portfolio, 9);
     add("saas website", s.saas, 9);
     add("web animation", s.animation);
   }
-  if (s.photos && s.portfolio) add("photography portfolio", s.photos, 8);
+  if (photos && s.portfolio) add("photography portfolio", photos, 8);
   add("responsive website", s.responsive);
   add("product page", s.product, 7);
   add("checkout design", s.checkout, 7);
+  if ((site || app) && (s.cafe || s.restaurant)) add("online ordering", s.pickup, 8);
 
   add("streetwear", s.streetwear, 9);
   add("fashion brand", s.apparelBrand, 8);
   add("lookbook", s.lookbook, 8);
   add("merchandise design", s.merch, 7);
   if (s.print || s.merch) add("t shirt design", s.tshirt, 7);
-  if (s.photos) add("fashion photography", apparel, 8);
+  if (photos) add("fashion photography", apparel, 8);
   if (s.cafe && brand) preset("branding-identity", 2, 11);
   else if (brand || s.guide) preset("branding-identity", 0, 9);
   if (s.logo || s.wordmark) preset("branding-identity", 1, 7);
@@ -292,9 +319,12 @@ export function describeProject(text: string): ProjectDescription {
   } else add("editorial design", s.editorial, 7);
   add("mascot design", s.mascot, 8);
   add("book cover design", s.book, 9);
+  add("book design", s.bookDesign, 9);
   add("album cover design", s.album, 9);
   add("watercolor", s.watercolor, 6);
   add("poster design", s.poster, 8);
+  add("banner ads", s.bannerAd, 9);
+  add("banner design", s.banner, 8);
   add("print design", s.print);
   add("typography design", s.type);
   add("lettering", s.lettering);
@@ -303,7 +333,8 @@ export function describeProject(text: string): ProjectDescription {
   add("pastel colors", s.pastel);
   add("geometric shapes", s.geometric);
   add(site ? "minimalist web" : s.logo ? "minimal logo" : "minimalism", s.minimal);
-  add("photography", s.photos, 8);
+  add("product photography", s.productPhotos, 9);
+  add("photography", photos, 8);
   add("interior design", s.interior, 8);
   add("architecture", s.architecture, 8);
   add("social media design", s.social, 8);
