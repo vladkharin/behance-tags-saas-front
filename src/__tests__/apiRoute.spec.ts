@@ -23,7 +23,7 @@ describe("production browser API routing", () => {
     vi.unstubAllEnvs();
   });
 
-  it("routes API groups through /api once and does not send same-site cookies or page queries", async () => {
+  it("routes requests through /api with the document credential mode and no page queries", async () => {
     const { default: api } = await import("../api/axios");
     for (const [method, path] of [
       ["get", "/auth/me"],
@@ -40,7 +40,7 @@ describe("production browser API routing", () => {
       expect(request.method).toBe(method.toUpperCase());
       expect(request.headers.get("authorization")).toBe("Bearer synthetic");
       expect(request.headers.get("user-agent")).toBeNull();
-      expect(request.credentials).toBe("omit");
+      expect(request.credentials).toBe("same-origin");
       expect(options).toMatchObject({
         redirect: "error", referrerPolicy: "origin", cache: "no-store", mode: "same-origin",
       });
@@ -52,9 +52,9 @@ describe("production browser API routing", () => {
   it("keeps the public Fuel check on the same origin outside the account interceptor", async () => {
     const { analyticsService } = await import("../services/analyticsService");
     send.mockResolvedValueOnce(json({ usdFuel: ["FUEL_USD_2000"] }));
-    await expect(analyticsService.getUsdFuel()).resolves.toEqual(["FUEL_USD_2000"]);
+    await expect(analyticsService.getBillingAvailability()).resolves.toEqual({ usdFuel: ["FUEL_USD_2000"] });
     expect(send).toHaveBeenCalledExactlyOnceWith(origin + "/api/billing/availability", expect.objectContaining({
-      credentials: "omit", redirect: "manual", cache: "no-store", referrerPolicy: "origin",
+      credentials: "same-origin", redirect: "manual", cache: "no-store", referrerPolicy: "origin",
     }));
     expect(send.mock.calls[0][1].headers).toBeUndefined();
   });

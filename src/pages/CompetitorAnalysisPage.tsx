@@ -1,3 +1,4 @@
+import { Workshop } from "../components/Workshop";
 import { useState, useEffect, useContext, useMemo, useRef, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -222,7 +223,7 @@ export function CompetitorAnalysisPage(){
             }}><Icon name="plus"/>{en?"Add reference":"Добавить работу"}</button>}
             <button className="tg-primary" type="submit">{current?en?"Show comparison":"К результатам":checked?en?"Compare again":"Сравнить ещё раз":en?"Compare projects":"Сравнить проекты"}<Icon name="arrow"/></button>
           </div>
-          <p className="ct-under"><Icon name="lock"/>{en?"Entries stay in this tab until reload. Only the text report is exported on request.":"Данные остаются в памяти вкладки до перезагрузки. Скачайте текстовый отчёт, чтобы сохранить сравнение."}</p>
+          <p className="ct-under"><Icon name="lock"/>{en?"Entries stay in this tab. The text report is sent to Workshop only after confirmation.":"Поля остаются во вкладке. Текст отчёта отправляется в Мастерскую только с вашего подтверждения."}</p>
         </form>
         <section ref={ref} tabIndex={-1} aria-labelledby="bm-heading" className="tg-card bm-report">
           <div className="tg-row">
@@ -286,6 +287,7 @@ export function CompetitorAnalysisPage(){
           </div>}
         </section>
       </section>
+      <Workshop en={en} tool="competitor" content={current && checked && !checked.sample ? output : ""}/>
       <section className="tg-help">
         <details><summary>{en?"How do I choose references?":"Как выбрать похожие работы?"}<Icon name="down"/></summary>
           <p>{en?"Use the same subject and deliverable. For a dashboard, start with dashboards for a similar audience. Check the original links and dates. A shared software tool alone is weak evidence.":"Ищите совпадение задачи и типа работы. Для дашборда начните с дашбордов для похожей аудитории. Проверьте ссылки и даты. Общей программы для дизайна недостаточно."}</p>

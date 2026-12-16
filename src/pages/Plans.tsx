@@ -9,7 +9,7 @@ import { analyticsService } from "../services/analyticsService";
 import { getNetworkMessage } from "../utils/networkError";
 import { readLocalStorage } from "../utils/browserStorage";
 import { authService } from "../api/auth.service";
-import type { PaymentSelection, UsdFuelTarget } from "../types/analytics.types";
+import type { PaymentSelection, BillingAvailability } from "../types/analytics.types";
 
 const RUB_FUEL = [
   { order: { type: "FUEL", currency: "RUB", target: "500" }, checks: 500, price: "149 ₽" },
@@ -20,6 +20,14 @@ const USD_FUEL = [
   { order: { type: "FUEL", currency: "USD", target: "FUEL_USD_4000" }, checks: 4000, price: "$7.98" },
 ] as const;
 
+type Currency = "RUB" | "USD";
+function workshopPrice(offer: BillingAvailability["workshop"], currency: Currency) {
+  if (offer?.days !== 30) return null;
+  if (currency === "RUB" && offer.rub === 249) return "249 ₽";
+  if (currency === "USD" && offer.usd === 5) return "$5";
+  return null;
+}
+
 interface PlansProps {
   onBack: () => void;
   onNavigateLegal: (view: "help" | "plans" | "terms" | "privacy" | "refund") => void;
@@ -27,7 +35,8 @@ interface PlansProps {
 
 export const Plans: React.FC<PlansProps> = ({ onBack, onNavigateLegal }) => {
   const navigate = useNavigate();
-  const { hash, key } = useLocation();
+  const { hash, key, state } = useLocation();
+  const workshopSection = useRef<HTMLElement>(null);
   const fuelSection = useRef<HTMLElement>(null);
   const { isAuthenticated, user } = useAuth();
   const { theme, toggleTheme } = useTheme();
@@ -36,18 +45,22 @@ export const Plans: React.FC<PlansProps> = ({ onBack, onNavigateLegal }) => {
   const isDark = theme === "dark";
   const [loadingTarget, setLoadingTarget] = useState<string | null>(null);
   const [fuelCurrency, setFuelCurrency] = useState<"RUB" | "USD">("RUB");
-  const [usdTargets, setUsdTargets] = useState<UsdFuelTarget[]>([]);
+  const en = i18n.language.startsWith("en");
+  const [catalogue, setCatalogue] = useState<BillingAvailability>({ usdFuel: [] });
+  const [workshopCurrency, setWorkshopCurrency] = useState<Currency>(state?.workshopCurrency === "USD" ? "USD" : "RUB");
   const [availability, setAvailability] = useState<"loading" | "ready" | "error">("loading");
   const [refresh, setRefresh] = useState(0);
   const usdSelected = fuelCurrency === "USD";
-  const usdPacks = USD_FUEL.filter(pack => usdTargets.includes(pack.order.target));
+  const workshop = availability === "ready" ? catalogue.workshop : undefined;
+  const priceForWorkshop = workshopPrice(workshop, workshopCurrency);
+  const usdPacks = USD_FUEL.filter(pack => availability === "ready" && catalogue.usdFuel.includes(pack.order.target));
   const packs = usdSelected ? usdPacks : RUB_FUEL;
 
   useEffect(() => {
     let current = true;
-    analyticsService.getUsdFuel().then(targets => {
+    analyticsService.getBillingAvailability().then(result => {
       if (!current) return;
-      setUsdTargets(targets);
+      setCatalogue(result);
       setAvailability("ready");
     }).catch(() => {
       if (current) setAvailability("error");
@@ -74,23 +87,33 @@ export const Plans: React.FC<PlansProps> = ({ onBack, onNavigateLegal }) => {
     // A new location key also handles selecting the same Fuel anchor again.
     const frame = window.requestAnimationFrame(() => {
       if (hash === "#fuel") fuelSection.current?.scrollIntoView({ block: "start" });
-      else window.scrollTo(0, 0);
+      else if (hash === "#workshop") {
+        workshopSection.current?.scrollIntoView({ block: "start" });
+        workshopSection.current?.focus({ preventScroll: true });
+      } else window.scrollTo(0, 0);
     });
     return () => window.cancelAnimationFrame(frame);
   }, [hash, key]);
 
   const handlePurchase = async (order: PaymentSelection, trigger: HTMLButtonElement) => {
-    if (loadingTarget || order.currency !== fuelCurrency) return;
+    const isWorkshop = order.type === "WORKSHOP";
+    if (loadingTarget || order.currency !== (isWorkshop ? workshopCurrency : fuelCurrency)) return;
     const { target, type, currency } = order;
     const plan = type === "PLAN" ? PLANS.find(p => p.id === target) : undefined;
     const pack = type === "FUEL" ? packs.find(p => p.order.target === target) : undefined;
-    const price = plan?.priceRub ?? pack?.price;
-    const productName = plan
+    const price = isWorkshop ? priceForWorkshop : plan?.priceRub ?? pack?.price;
+    const productName = isWorkshop
+      ? (en ? "Workshop · 30 days of saving, up to 100 text versions in total" : "Мастерская · 30 суток для сохранения, до 100 текстовых версий суммарно")
+      : plan
       ? t("plans.checkout.plan", { name: plan.name, amount: plan.checks })
       : pack && t("plans.fuel.product", { amount: pack.checks });
     if (!price || !productName) return;
     const provider = currency === "USD" ? "Lava.top" : "Robokassa";
 
+    if (!isAuthenticated && isWorkshop) {
+      navigate("/auth", { state: { workshopCurrency: currency } });
+      return;
+    }
     if (!isAuthenticated) {
       showToast(
         i18n.language === "ru"
@@ -124,7 +147,10 @@ export const Plans: React.FC<PlansProps> = ({ onBack, onNavigateLegal }) => {
       confirm({
         title: t("plans.checkout.title"),
         message: t("plans.checkout.message", { email: account.email, product: productName, price, currency, provider }),
-        note: currency === "USD" ? t("plans.checkout.usdNote") : undefined,
+        note: isWorkshop
+          ? (en ? "No auto-renewal. If access doesn’t update, don’t pay again. Email dom.craft.digital@gmail.com."
+            : "Без автопродления. Если доступ не обновился, не платите повторно. Напишите на dom.craft.digital@gmail.com.")
+          : currency === "USD" ? t("plans.checkout.usdNote") : undefined,
         returnFocus: trigger,
         confirmText: t("plans.checkout.confirm", { currency }),
         cancelText: t("plans.checkout.cancel"),
@@ -139,12 +165,18 @@ export const Plans: React.FC<PlansProps> = ({ onBack, onNavigateLegal }) => {
             }
             // Availability can change while the confirmation is open. Never
             // substitute another pack or currency if this one has disappeared.
-            if (order.currency === "USD") {
-              const targets = await analyticsService.getUsdFuel().catch(() => null);
+            if (order.type === "WORKSHOP" || order.currency === "USD") {
+              const fresh = await analyticsService.getBillingAvailability().catch(() => null);
               if (!isCurrent()) return;
-              setUsdTargets(targets ?? []);
-              setAvailability(targets ? "ready" : "error");
-              if (!targets?.includes(order.target)) {
+              setCatalogue(fresh ?? { usdFuel: [] });
+              setAvailability(fresh ? "ready" : "error");
+              if (order.type === "WORKSHOP") {
+                if (workshopPrice(fresh?.workshop, currency) !== price) {
+                  showToast(en ? "Workshop price could not be verified. No order was placed."
+                    : "Не удалось подтвердить цену Мастерской. Заказ не создан.", "error");
+                  return;
+                }
+              } else if (!fresh?.usdFuel.includes(order.target)) {
                 showToast(t("plans.checkout.unavailable"), "error");
                 return;
               }
@@ -301,6 +333,11 @@ export const Plans: React.FC<PlansProps> = ({ onBack, onNavigateLegal }) => {
             {t("plans.choice.fuelIntro")}{" "}
             <Link to="#fuel" className="font-bold text-behance-blue underline underline-offset-4">{t("plans.choice.fuelLink")}</Link>
           </p>
+          <p className="mt-3 text-sm leading-relaxed">
+            <Link to="#workshop" className="font-bold text-behance-blue dark:text-blue-300 underline underline-offset-4">
+              {en ? "Workshop · save and compare case versions ↓" : "Мастерская · сохранить и сравнить версии кейса ↓"}
+            </Link>
+          </p>
           <p className="mt-3 text-xs leading-relaxed opacity-70">{t("plans.choice.payment")}</p>
         </section>
 
@@ -443,6 +480,60 @@ export const Plans: React.FC<PlansProps> = ({ onBack, onNavigateLegal }) => {
           <div className="mt-7 border-t border-zinc-300 pt-5 dark:border-white/10">
             <p className="text-sm leading-relaxed opacity-80">{t("plans.fuel.usage")}</p>
             <p className="mt-2 text-xs leading-relaxed opacity-75">{t("plans.fuel.scheduling")}</p>
+          </div>
+        </section>
+        <section id="workshop" ref={workshopSection} tabIndex={-1} aria-labelledby="workshop-title"
+          className={`mt-10 scroll-mt-8 grid gap-6 rounded-[2rem] border p-5 sm:p-8 lg:grid-cols-[minmax(0,1.4fr)_minmax(16rem,1fr)] lg:gap-10 lg:p-10 ${
+            isDark ? "bg-[#0d0d0d] border-white/10" : "bg-white border-behance-border"
+          }`}>
+          <div className="min-w-0">
+            <h2 id="workshop-title" className="mb-3 text-3xl font-black tracking-tight sm:text-4xl">{en ? "Workshop" : "Мастерская"}</h2>
+            <p className="mb-4 text-base leading-relaxed">{en
+              ? "Save and compare text versions of your titles, descriptions, cover reports, audits and competitor comparisons. All five tools remain free."
+              : "Сохраняйте и сравнивайте названия, описания и текстовые отчёты по обложке, аудиту и конкурентам. Все пять помощников остаются бесплатными."}</p>
+            <ul className="mb-5 list-disc space-y-2 pl-5 text-sm leading-relaxed">
+              <li>{en ? "Each payment adds 30 days of saving. No automatic renewal."
+                : "Каждая покупка добавляет 30 суток для сохранения. Автопродления нет."}</li>
+              <li>{en ? "Up to 100 text versions per account across all cases. Files stay on your device."
+                : "До 100 текстовых версий на аккаунт по всем кейсам. Файлы остаются на устройстве."}</li>
+              <li>{en ? "After expiry, you can still read, compare, copy and delete versions."
+                : "После окончания срока можно читать, сравнивать, копировать и удалять версии."}</li>
+            </ul>
+            <Link to="/behance-title-generator#workshop" className="text-sm font-bold text-behance-blue dark:text-blue-300 underline underline-offset-4">
+              {en ? "Open Workshop in the title generator" : "Открыть Мастерскую в генераторе названий"}
+            </Link>
+          </div>
+          <div className="min-w-0 self-center rounded-3xl bg-zinc-100 p-4 dark:bg-white/5 sm:p-6">
+            <div role="group" aria-label={en ? "Workshop currency" : "Валюта Мастерской"} className="flex flex-wrap gap-2">
+              {(["RUB","USD"] as const).map(code => <button key={code} type="button"
+                aria-pressed={workshopCurrency === code}
+                aria-label={(en ? "Workshop · " : "Мастерская · ") + code}
+                disabled={!!loadingTarget || !workshopPrice(workshop, code)}
+                onClick={() => setWorkshopCurrency(code)}
+                className={`rounded-xl px-5 py-3 text-sm font-bold disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 ${
+                  workshopCurrency === code ? "bg-behance-blue text-white" : "bg-zinc-200 dark:bg-white/10"
+                }`}>{en ? "Pay in " + code : "В " + code}</button>)}
+            </div>
+            <div role="status" id="workshop-price" className="my-4 text-sm">
+              {priceForWorkshop ? <>
+                <p className="mb-2 text-3xl font-black">{priceForWorkshop} <span className="text-base font-semibold">{en ? "/ 30 days" : "/ 30 суток"}</span></p>
+                <p>{t("plans.fuel.oneOff", { provider: workshopCurrency === "USD" ? "Lava.top" : "Robokassa" })}</p>
+              </> : availability === "loading" ? (en ? "Checking prices…" : "Проверяем цены…")
+                : availability === "error" ? (en ? "Could not verify Workshop prices." : "Не удалось проверить цены Мастерской.")
+                : workshopPrice(workshop, workshopCurrency === "USD" ? "RUB" : "USD")
+                ? (en ? "This currency is unavailable. Select the other currency above." : "Эта валюта недоступна. Выберите другую валюту выше.")
+                : (en ? "Purchases are currently unavailable. Your versions are still accessible." : "Покупка пока недоступна. Сохранённые версии по-прежнему доступны.")}
+            </div>
+            {priceForWorkshop ? <button type="button" disabled={!!loadingTarget} aria-describedby="workshop-price"
+              onClick={event => handlePurchase({ type:"WORKSHOP", target:"WORKSHOP_30D", currency:workshopCurrency }, event.currentTarget)}
+              className="w-full rounded-2xl bg-behance-blue px-3 py-3.5 text-sm font-bold text-white disabled:opacity-50">
+              {loadingTarget === "WORKSHOP_30D" ? (en ? "Checking…" : "Проверяем…")
+                : (isAuthenticated ? (en ? "Add 30 days" : "Добавить 30 суток") : (en ? "Sign in to buy" : "Войти для покупки")) + " · " + workshopCurrency}
+            </button> : availability !== "loading" && <button type="button" disabled={!!loadingTarget}
+              onClick={() => { setAvailability("loading"); setRefresh(n => n + 1); }}
+              className="py-2 text-sm font-bold underline underline-offset-4">
+              {en ? "Check Workshop prices again" : "Проверить цены Мастерской ещё раз"}
+            </button>}
           </div>
         </section>
       </main>

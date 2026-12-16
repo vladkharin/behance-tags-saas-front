@@ -15,10 +15,10 @@ const api = axios.create({
   baseURL,
   allowAbsoluteUrls: false,
   // XHR follows redirects automatically, including 307/308 with a POST body.
-  // Never send cookies or repeat a write on the old API host.
+  // Fetch defaults to same-origin, matching the document connection pool.
+  // The site proxy strips Cookie and Set-Cookie. Only the bearer authenticates.
   ...(production && {
     adapter: "fetch",
-    withCredentials: false,
     withXSRFToken: false,
     fetchOptions: {
       mode: "same-origin", redirect: "error", cache: "no-store", referrerPolicy: "origin",

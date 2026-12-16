@@ -1,3 +1,4 @@
+import { Workshop } from "../components/Workshop";
 import { useTabDraft } from "../context/caseOwner";
 import { useAuditTransfer } from "../context/useAuditTransfer";
 import { useContext, useEffect, useRef, useState, type FormEvent } from "react";
@@ -102,7 +103,7 @@ export function DescriptionGeneratorPage() {
   const preview = samples[lang][0];
   const hints = samples[language][0];
   const languageMix = language === "en" && paragraphs.some(k => /[а-яё]/i.test(facts[k]));
-  const instruction = en ? "Your words stay in this browser." : "Текст остаётся в этом браузере.";
+  const instruction = en ? "Cloud saving requires your confirmation." : "В облако сохраняем только с вашего подтверждения.";
   useEffect(() => {
     if (!title) return;
     (titleOffer.current ?? document.getElementById("cd-task"))?.focus({ preventScroll:true });
@@ -382,6 +383,7 @@ export function DescriptionGeneratorPage() {
           </div>}
         </section>
       </div>
+      <Workshop en={en} tool="description" content={draft && !example && !stale ? output : ""}/>
       <section id="cd-examples" className="tg-cases">
         <h2>{en ? "Behance description examples" : "Примеры описаний для Behance"}</h2>
         <div className="tg-case-grid">

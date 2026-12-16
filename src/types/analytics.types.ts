@@ -125,7 +125,13 @@ export interface ProjectOverviewItem {
 
 export type UsdFuelTarget = "FUEL_USD_2000" | "FUEL_USD_4000";
 
+export type BillingAvailability = {
+  usdFuel: UsdFuelTarget[];
+  workshop?: { rub: 249 | null; usd: 5 | null; days: 30 };
+};
+
 export type PaymentSelection =
+  | { type: "WORKSHOP"; target: "WORKSHOP_30D"; currency: "RUB" | "USD" }
   | { type: "PLAN"; currency: "RUB"; target: "DAILY_FRESH" | "PRO_STREAM" }
   | { type: "FUEL"; currency: "RUB"; target: "500" | "2000" }
   | { type: "FUEL"; currency: "USD"; target: UsdFuelTarget };

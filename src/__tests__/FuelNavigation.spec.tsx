@@ -18,7 +18,7 @@ vi.mock("../services/analyticsService", () => ({
     getProjectHistory: vi.fn(),
     analyzeProject: vi.fn(),
     createPayment: vi.fn(),
-    getUsdFuel: vi.fn(() => new Promise(() => {})),
+    getBillingAvailability: vi.fn(() => new Promise(() => {})),
   },
 }));
 vi.mock("../services/acquisition", async (original) => ({
@@ -158,7 +158,7 @@ describe("Fuel purchase navigation", () => {
   });
 
   it("keeps the explicit Fuel selection through language changes and shows the one-time checkout details", async () => {
-    vi.mocked(analyticsService.getUsdFuel).mockResolvedValueOnce(["FUEL_USD_2000", "FUEL_USD_4000"]);
+    vi.mocked(analyticsService.getBillingAvailability).mockResolvedValueOnce({ usdFuel: ["FUEL_USD_2000", "FUEL_USD_4000"] });
     vi.spyOn(authService, "getProfile").mockResolvedValueOnce(account.profile!);
     const { container } = renderRoute("/plans#fuel");
     const prices = () => container.textContent?.match(/\d+ ₽|\$\d+\.\d{2}/g);
@@ -187,7 +187,7 @@ describe("Fuel purchase navigation", () => {
   });
 
   it("keeps keyboard focus on payment choices and restores the original USD trigger on Escape", async () => {
-    vi.mocked(analyticsService.getUsdFuel).mockResolvedValueOnce(["FUEL_USD_2000"]);
+    vi.mocked(analyticsService.getBillingAvailability).mockResolvedValueOnce({ usdFuel: ["FUEL_USD_2000"] });
     vi.spyOn(authService, "getProfile").mockResolvedValueOnce(account.profile!);
     renderRoute("/plans#fuel");
     const toggle = screen.getByRole("button", { name: "USD" });
@@ -215,7 +215,7 @@ describe("Fuel purchase navigation", () => {
 
   it("shows English duplicate-payment advice for USD only and restores focus on cancellation", async () => {
     await i18n.changeLanguage("en");
-    vi.mocked(analyticsService.getUsdFuel).mockResolvedValueOnce(["FUEL_USD_2000"]);
+    vi.mocked(analyticsService.getBillingAvailability).mockResolvedValueOnce({ usdFuel: ["FUEL_USD_2000"] });
     vi.spyOn(authService, "getProfile").mockResolvedValue(account.profile!);
     renderRoute("/plans#fuel");
     const rub = screen.getByRole("button", { name: "Buy 149 ₽" });
@@ -230,6 +230,34 @@ describe("Fuel purchase navigation", () => {
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     await waitFor(() => expect(usd).toHaveFocus());
     expect(analyticsService.createPayment).not.toHaveBeenCalled();
+  });
+
+  it("returns a guest to the selected Workshop currency after sign-in without placing an order", async () => {
+    const offer = { usdFuel: [], workshop: { days:30 as const, rub:249 as const, usd:5 as const } };
+    vi.mocked(analyticsService.getBillingAvailability).mockResolvedValueOnce(offer).mockResolvedValueOnce(offer);
+    const tree = (authenticated: boolean) => <MemoryRouter initialEntries={["/plans#workshop"]}>
+      <ThemeContext.Provider value={{theme:"dark", toggleTheme:vi.fn()}}>
+        <AuthContext.Provider value={authenticated ? account : {...account, profile:null, user:null, isAuthenticated:false}}>
+          <ToastProvider><RouteHarness /><ConfirmModal /></ToastProvider>
+        </AuthContext.Provider>
+      </ThemeContext.Provider>
+    </MemoryRouter>;
+    const view = render(tree(false));
+    await screen.findByRole("button", { name: "Войти для покупки · RUB" });
+    fireEvent.click(screen.getByRole("button", {name:"Мастерская · USD"}));
+    fireEvent.click(screen.getByRole("button", { name:"Войти для покупки · USD" }));
+    expect(screen.getByLabelText("Current route")).toHaveTextContent("/auth");
+    view.rerender(tree(true));
+    await screen.findByRole("button", {name:"Добавить 30 суток · USD"});
+    expect(screen.getByLabelText("Current route")).toHaveTextContent("/plans#workshop");
+    flushFrames();
+    expect(document.getElementById("workshop")).toHaveFocus();
+    expect(screen.getByRole("button", {name:"Мастерская · USD"})).toHaveAttribute("aria-pressed","true");
+    fireEvent.click(screen.getByRole("button", {name:"RU"}));
+    expect(await screen.findByRole("button",{name:"Add 30 days · USD"})).toBeEnabled();
+    expect(screen.getByText(/One-time payment via Lava.top/)).toBeInTheDocument();
+    expect(analyticsService.createPayment).not.toHaveBeenCalled();
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("positions a direct Fuel URL after hydration effects", () => {

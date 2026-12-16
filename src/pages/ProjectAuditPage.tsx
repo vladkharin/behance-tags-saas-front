@@ -1,3 +1,4 @@
+import { Workshop } from "../components/Workshop";
 import { useMemo, useState, useRef, useContext, useEffect, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -215,7 +216,7 @@ export function ProjectAuditPage() {
             {note==="empty" && <p role="alert" className="pa-error">{notes[note][l]}</p>}
             <button className="tg-primary" type="submit" disabled={busy || !!offer}><Icon name="check"/>
               {current?en?"View report":"Показать отчёт":checked?en?"Check again":"Проверить ещё раз":en?"Check project":"Проверить кейс"}</button>
-            <p className="ct-under"><Icon name="lock"/>{en?"Entries and thumbnail stay in memory until reload. No upload.":"Поля и миниатюра остаются в памяти вкладки до перезагрузки. На сервер не отправляем."}</p>
+            <p className="ct-under"><Icon name="lock"/>{en ? "Images stay in this tab. Saving a text report requires your confirmation." : "Изображения остаются во вкладке. Сохранение отчёта требует подтверждения."}</p>
           </form>
           <section className="tg-card pa-results" tabIndex={-1} ref={result} aria-labelledby="pa-result-heading">
             <div className="tg-row">
@@ -266,6 +267,7 @@ export function ProjectAuditPage() {
           </section>
         </div>
       </div>
+      <Workshop en={en} tool="audit" content={current && !checked.example && !busy && !offer && !issue ? report : ""}/>
       <section className="tg-cases">
         <h2>{en?"Before and after the edit":"Пример проверки до и после"}</h2>
         <div className="tg-case-grid">

@@ -157,7 +157,7 @@ describe("Search metadata", () => {
     }
     expect(getPageMetadata(path + "/?utm_source=test#result")).toEqual(ru);
     expect(getPageMetadata(path + "/unknown").robots).toBe("noindex, follow");
-    expect(getSitemapEntries().filter(entry => entry.path === path)).toEqual([{ path, lastmod: "2026-12-15" }]);
+    expect(getSitemapEntries().filter(entry => entry.path === path)).toEqual([{ path, lastmod: "2026-12-16" }]);
   });
 
   it.each(["/behance-title-generator", "/behance-description-generator", "/behance-cover-checker", "/behance-project-audit"])("links to %s in both languages of the publishing guides", path => {
