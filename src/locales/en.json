@@ -498,8 +498,16 @@
       "payment": "Paid access is a one-off purchase. There is no automatic renewal charge."
     },
     "fuel": {
-      "title": "Out of limits?",
-      "desc": "Add checks when your current plan already has the features you need.",
+      "title": "Fuel packs",
+      "desc": "Add tag checks without changing your plan.",
+      "currency": "Fuel pack currency",
+      "currencies": "RUB and USD have separate packs and prices. Switching currency changes the available packs without converting prices.",
+      "loading": "Checking USD pack availability.",
+      "error": "We couldn’t verify USD availability. Ruble packs are available under RUB.",
+      "noUsd": "USD packs are currently unavailable. Ruble packs are available under RUB.",
+      "retry": "Check again",
+      "oneOff": "One-time payment via {{provider}}",
+      "product": "Fuel · {{amount}} tag checks",
       "usage": "Fuel only adds tag checks. Project slots, custom search phrases, automatic-check intervals and history charts remain determined by your current plan. One check covers one tag in a completed analysis, including when the project is not found for that tag.",
       "scheduling": "Automatic checks require scheduling to be enabled and sufficient balance. Analyses run through a queue.",
       "pack": "{{amount}} Pack",
@@ -508,12 +516,15 @@
       "buy": "Buy {{price}}"
     },
     "checkout": {
-      "usdNotice": "One-time USD payments for Daily Fresh and Pro Stream are unavailable. Lava.top lists these plans as subscriptions at different prices. You can still buy Fuel packs in USD.",
-      "showRub": "Show prices in RUB",
-      "rubOnly": "Available in RUB only",
-      "title": "Confirm your account",
-      "message": "{{product}} for {{price}} will be credited to {{email}}. Make sure this is the right account.",
-      "confirm": "Continue to payment",
+      "plan": "{{name}} for 30 days · {{amount}} tag checks",
+      "currencyNotice": "Daily Fresh and Pro Stream are available in RUB only.",
+      "switchHint": "To buy a plan, select RUB in the Fuel section.",
+      "rubOnly": "Plan available in RUB only",
+      "title": "Review your order",
+      "message": "{{product}} for {{email}}. One-time payment of {{price}} ({{currency}}) via {{provider}}.",
+      "usdNote": "This is a new payment method. If your balance doesn’t update, don’t pay again. Email dom.craft.digital@gmail.com.",
+      "confirm": "Continue in {{currency}}",
+      "unavailable": "This pack could not be verified. No order was placed. Check the Fuel section.",
       "cancel": "Cancel",
       "accountChanged": "Your account changed. Select the plan again and confirm the recipient.",
       "failed": "Could not create the invoice. Please try again."
@@ -588,7 +599,7 @@
           "Technical information, including IP address, cookies and browser data.",
           "For troubleshooting, we record the request category, outcome, duration and random measurement and tab session identifiers. A session lasts up to 30 minutes. The browser may retry sending a measurement for up to 30 minutes. Measurements exclude project URLs, tags and passwords. We keep measurement logs for up to 15 days."
         ],
-        "important": "The Operator does not collect or store bank card details. Payments are handled by Robokassa or Lava.top."
+        "important": "The Operator does not collect or store bank card details. Robokassa processes RUB payments and Lava.top processes USD payments."
       },
       {
         "h": "3. Purposes of processing",
@@ -674,7 +685,7 @@
       {
         "h": "3. Prices and payments",
         "p": "3.1. Service prices are listed in the Plans section.",
-        "p2": "3.2. Payments in rubles are processed through Robokassa; payments in US dollars and euros are processed through Lava.top. Available payment methods are shown on the payment provider page.",
+        "p2": "3.2. Payments for plans and Fuel packs in RUB are processed through Robokassa. Selected Fuel packs can be paid for in USD through Lava.top when listed on the site. Available payment methods are shown on the payment provider page.",
         "p3": "3.3. The service is considered provided when credits are added or the plan is activated in the User account."
       },
       {

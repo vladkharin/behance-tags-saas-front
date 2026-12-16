@@ -7,6 +7,7 @@ import { AuthContext, type AuthContextType } from "../context/AuthContextInstanc
 import { ThemeContext } from "../context/ThemeContextInstance";
 import { ToastProvider } from "../context/ToastContext";
 import { ConfirmModal } from "../components/ui/ConfirmModal";
+import { authService } from "../api/auth.service";
 import { analyticsService } from "../services/analyticsService";
 import { i18n } from "../test/setup";
 
@@ -17,6 +18,7 @@ vi.mock("../services/analyticsService", () => ({
     getProjectHistory: vi.fn(),
     analyzeProject: vi.fn(),
     createPayment: vi.fn(),
+    getUsdFuel: vi.fn(() => new Promise(() => {})),
   },
 }));
 vi.mock("../services/acquisition", async (original) => ({
@@ -153,6 +155,81 @@ describe("Fuel purchase navigation", () => {
     expect(screen.getByLabelText("Current route")).toHaveTextContent(/^\/plans$/);
     flushFrames();
     expect(scrollIntoView).not.toHaveBeenCalled();
+  });
+
+  it("keeps the explicit Fuel selection through language changes and shows the one-time checkout details", async () => {
+    vi.mocked(analyticsService.getUsdFuel).mockResolvedValueOnce(["FUEL_USD_2000", "FUEL_USD_4000"]);
+    vi.spyOn(authService, "getProfile").mockResolvedValueOnce(account.profile!);
+    const { container } = renderRoute("/plans#fuel");
+    const prices = () => container.textContent?.match(/\d+ ₽|\$\d+\.\d{2}/g);
+    const rub = ["0 ₽", "390 ₽", "890 ₽", "149 ₽", "390 ₽"];
+    const usd = ["0 ₽", "390 ₽", "890 ₽", "$5.96", "$7.98"];
+    expect(prices()).toEqual(rub);
+    const toggle = screen.getByRole("button", { name: "USD" });
+    await waitFor(() => expect(toggle).toBeEnabled());
+    fireEvent.click(screen.getByRole("button", { name: "RU" }));
+    expect(await screen.findByText(/separate packs and prices/)).toBeInTheDocument();
+    expect(prices()).toEqual(rub);
+    fireEvent.click(toggle);
+    expect(prices()).toEqual(usd);
+    expect(screen.getAllByRole("button", { name: "Plan available in RUB only" })).toHaveLength(2);
+    fireEvent.click(screen.getByRole("button", { name: "EN" }));
+    expect(await screen.findByText(/разные наборы проверок и цены/)).toBeInTheDocument();
+    expect(prices()).toEqual(usd);
+    fireEvent.click(screen.getByText("Купить $7.98"));
+    expect(await screen.findByText(/4000 проверок тегов.*owner@example.test.*Разовый платёж.*\$7.98.*USD.*Lava\.top/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "К оплате в USD" })).toBeEnabled();
+    expect(screen.getByRole("dialog")).toHaveAccessibleDescription(/не платите повторно.*dom\.craft\.digital@gmail\.com/);
+    fireEvent.click(screen.getByRole("button", { name: "Отмена" }));
+    fireEvent.click(screen.getByRole("button", { name: "RUB" }));
+    expect(prices()).toEqual(rub);
+    expect(analyticsService.createPayment).not.toHaveBeenCalled();
+  });
+
+  it("keeps keyboard focus on payment choices and restores the original USD trigger on Escape", async () => {
+    vi.mocked(analyticsService.getUsdFuel).mockResolvedValueOnce(["FUEL_USD_2000"]);
+    vi.spyOn(authService, "getProfile").mockResolvedValueOnce(account.profile!);
+    renderRoute("/plans#fuel");
+    const toggle = screen.getByRole("button", { name: "USD" });
+    await waitFor(() => expect(toggle).toBeEnabled());
+    fireEvent.click(toggle);
+    const buy = screen.getByRole("button", { name: "Купить $5.96" });
+    fireEvent.click(buy);
+    const dialog = await screen.findByRole("dialog", { name: "Проверьте заказ" });
+    const cancel = screen.getByRole("button", { name: "Отмена" });
+    const pay = screen.getByRole("button", { name: "К оплате в USD" });
+    expect(dialog).toHaveAttribute("aria-modal", "true");
+    expect(cancel).toHaveFocus();
+    for (const shiftKey of [false, true]) {
+      fireEvent.keyDown(cancel, { key: "Tab", shiftKey });
+      expect(pay).toHaveFocus();
+      fireEvent.keyDown(pay, { key: "Tab", shiftKey });
+      expect(cancel).toHaveFocus();
+    }
+    fireEvent.keyDown(cancel, { key: "Escape" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    await waitFor(() => expect(buy).toHaveFocus());
+    expect(buy).toBeEnabled();
+    expect(analyticsService.createPayment).not.toHaveBeenCalled();
+  });
+
+  it("shows English duplicate-payment advice for USD only and restores focus on cancellation", async () => {
+    await i18n.changeLanguage("en");
+    vi.mocked(analyticsService.getUsdFuel).mockResolvedValueOnce(["FUEL_USD_2000"]);
+    vi.spyOn(authService, "getProfile").mockResolvedValue(account.profile!);
+    renderRoute("/plans#fuel");
+    const rub = screen.getByRole("button", { name: "Buy 149 ₽" });
+    fireEvent.click(rub);
+    expect(await screen.findByRole("dialog")).not.toHaveTextContent("dom.craft.digital@gmail.com");
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(rub).toHaveFocus());
+    fireEvent.click(screen.getByRole("button", { name: "USD" }));
+    const usd = screen.getByRole("button", { name: "Buy $5.96" });
+    fireEvent.click(usd);
+    expect(await screen.findByRole("dialog")).toHaveAccessibleDescription(/don’t pay again.*dom\.craft\.digital@gmail\.com/);
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(usd).toHaveFocus());
+    expect(analyticsService.createPayment).not.toHaveBeenCalled();
   });
 
   it("positions a direct Fuel URL after hydration effects", () => {

@@ -13,6 +13,8 @@ export interface ToastMessage {
 export interface ConfirmDialogOptions {
   title: string;
   message: string;
+  note?: string;
+  returnFocus?: HTMLElement;
   confirmText?: string;
   cancelText?: string;
   onConfirm: () => void;

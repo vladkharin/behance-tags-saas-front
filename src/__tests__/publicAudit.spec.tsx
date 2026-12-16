@@ -44,7 +44,8 @@ describe("Public audit regressions", () => {
     expect(screen.getByText(/service is considered provided when credits are added/i)).toBeInTheDocument();
     expect(screen.getAllByRole("link", {name: "Refund Policy"})[0]).toHaveAttribute("href", "/refund");
     expect(screen.queryByText(/99.5%/)).not.toBeInTheDocument();
-    expect(screen.getByText(/payments in US dollars and euros are processed through Lava.top/)).toBeInTheDocument();
+    expect(screen.getByText(/plans and Fuel packs in RUB.*Robokassa.*Selected Fuel packs.*USD through Lava.top/)).toBeInTheDocument();
+    expect(screen.queryByText(/euros/i)).toBeNull();
   });
   it("renders English refund eligibility and each numbered instruction", async () => {
     await i18n.changeLanguage("en");

@@ -8,7 +8,11 @@ import { analyticsService } from "../services/analyticsService";
 
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({
-    t: (key: string, opts: Record<string, string | number> = {}) => key === "plans.checkout.message" ? `${opts.email}: ${opts.product}, ${opts.price}` : (opts?.price !== undefined ? `${opts.price}` : key),
+    t: (key: string, opts: Record<string, string | number> = {}) => {
+      if (key === "plans.checkout.message") return `${opts.email}: ${opts.product}, ${opts.price} ${opts.currency} ${opts.provider}`;
+      if (key === "plans.fuel.product") return `Fuel ${opts.amount}`;
+      return opts?.price !== undefined ? String(opts.price) : key;
+    },
     i18n: { language: "ru", changeLanguage: vi.fn() },
   }),
   Trans: ({ children }: { children: React.ReactNode }) => <span>{children}</span>,
@@ -33,6 +37,7 @@ vi.mock("../hooks/useAuth", () => ({
 vi.mock("../services/analyticsService", () => ({
   analyticsService: {
     createPayment: vi.fn(),
+    getUsdFuel: vi.fn(() => new Promise(() => {})),
   },
 }));
 
@@ -65,60 +70,103 @@ describe("Plans Page Component", () => {
     expect(screen.getAllByText("390 ₽").length).toBeGreaterThanOrEqual(2);
   });
 
-  it("blocks both paid plans in USD and only changes currency on explicit selection", () => {
+  it("keeps USD disabled while availability is pending and preserves Free", () => {
     renderPlans();
-    fireEvent.click(screen.getByText("USD"));
-    expect(screen.getByText("USD")).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getByText("$0")).toBeInTheDocument();
+    expect(screen.getByText("plans.checkout.currencyNotice")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "USD" })).toBeDisabled();
+    expect(screen.queryByText(/[$€]/)).toBeNull();
     expect(screen.getByText("plans.buttons.openAccount")).toBeEnabled();
-    expect(screen.queryByText("$8.99")).toBeNull();
-    expect(screen.queryByText("common.monthShort")).toBeNull();
-    expect(screen.getAllByText("plans.checkout.rubOnly")).toHaveLength(2);
-    for (const name of ["plans.buttons.selectDaily", "plans.buttons.getPro"]) {
-      const button = screen.getByText(name);
-      expect(button).toBeDisabled();
-      expect(button).toHaveAccessibleDescription("plans.checkout.usdNotice");
-      fireEvent.click(button);
-    }
     expect(authService.getProfile).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByText("plans.checkout.showRub"));
-    expect(screen.getByText("RUB")).toHaveAttribute("aria-pressed", "true");
-    expect(screen.queryByText("plans.checkout.usdNotice")).toBeNull();
-    expect(screen.getByText("plans.buttons.selectDaily")).toBeEnabled();
-    expect(screen.getByText("plans.buttons.getPro")).toBeEnabled();
-    expect(screen.getByText("890 ₽")).toBeInTheDocument();
     expect(mockConfirm).not.toHaveBeenCalled();
     expect(analyticsService.createPayment).not.toHaveBeenCalled();
   });
 
-  it.each([["500", "$1.49"], ["2000", "$3.99"]])("retains USD for Fuel %s through confirmation", async (target, price) => {
-    vi.mocked(analyticsService.createPayment).mockResolvedValueOnce({ url: "#fuel-test" });
+  it.each([
+    ["PLAN", "DAILY_FRESH", "390 ₽", "plans.buttons.selectDaily"],
+    ["PLAN", "PRO_STREAM", "890 ₽", "plans.buttons.getPro"],
+    ["FUEL", "500", "149 ₽", "149 ₽"],
+    ["FUEL", "2000", "390 ₽", "390 ₽"],
+  ])("quotes the ruble price and owner before charging %s %s", async (type, target, price, button) => {
+    vi.mocked(analyticsService.createPayment).mockResolvedValueOnce({ url: "#payment-test" });
     renderPlans();
-    fireEvent.click(screen.getByText("USD"));
-    const buy = screen.getByText(price);
+    const buy = screen.getByRole("button", { name: button });
+    expect(buy).toHaveAccessibleDescription(type === "PLAN" ? "plans.checkout.currencyNotice" : "plans.fuel.loading");
+    fireEvent.click(buy);
+    await waitFor(() => expect(mockConfirm).toHaveBeenCalledOnce());
+    expect(mockConfirm.mock.calls[0][0].message).toContain(price + " RUB Robokassa");
+    expect(mockConfirm.mock.calls[0][0].message).toContain("owner@example.com");
+    expect(analyticsService.createPayment).not.toHaveBeenCalled();
+    await act(async () => mockConfirm.mock.calls[0][0].onConfirm());
+    expect(analyticsService.createPayment).toHaveBeenCalledExactlyOnceWith({
+      expectedUserId: "confirmed-owner", target, type, currency: "RUB",
+    });
+  });
+
+  it.each([
+    ["FUEL_USD_2000", "2000", "$5.96", "$7.98"],
+    ["FUEL_USD_4000", "4000", "$7.98", "$5.96"],
+  ] as const)("only sells the available pack %s, after an explicit switch and confirmation", async (target, amount, price, absent) => {
+    vi.mocked(analyticsService.getUsdFuel).mockResolvedValueOnce([target]).mockResolvedValueOnce([target]);
+    vi.mocked(analyticsService.createPayment).mockResolvedValueOnce({ url: "#payment-test" });
+    renderPlans();
+    const usd = screen.getByRole("button", { name: "USD" });
+    await waitFor(() => expect(usd).toBeEnabled());
+    expect(screen.queryByText(price)).toBeNull();
+    fireEvent.click(usd);
+    expect(screen.getByText("plans.buttons.openAccount")).toBeEnabled();
+    expect(screen.queryByText(absent)).toBeNull();
+    expect(screen.queryByText("149 ₽")).toBeNull();
+    for (const blocked of screen.getAllByText("plans.checkout.rubOnly")) {
+      expect(blocked).toBeDisabled();
+      fireEvent.click(blocked);
+    }
+    expect(authService.getProfile).not.toHaveBeenCalled();
+    const buy = screen.getByRole("button", { name: price });
     expect(buy.closest("#fuel")).toBeInTheDocument();
     fireEvent.click(buy);
     await waitFor(() => expect(mockConfirm).toHaveBeenCalledOnce());
-    expect(mockConfirm.mock.calls[0][0].message).toContain(price);
-    expect(screen.getByText("plans.checkout.showRub")).toBeDisabled();
+    expect(screen.getByText("RUB")).toBeDisabled();
+    expect(mockConfirm.mock.calls[0][0].message).toBe(`owner@example.com: Fuel ${amount}, ${price} USD Lava.top`);
     expect(analyticsService.createPayment).not.toHaveBeenCalled();
     await act(async () => mockConfirm.mock.calls[0][0].onConfirm());
+    expect(analyticsService.getUsdFuel).toHaveBeenCalledTimes(2);
     expect(analyticsService.createPayment).toHaveBeenCalledExactlyOnceWith({
       expectedUserId: "confirmed-owner", target, type: "FUEL", currency: "USD",
     });
   });
 
-  it("shows the actual account and creates no order before confirmation", async () => {
-    vi.mocked(analyticsService.createPayment).mockResolvedValueOnce({ url: "#payment-test" });
+  it.each(["withdrawn", "offline"])("does not substitute RUB if USD becomes %s before confirmation", async reason => {
+    vi.mocked(analyticsService.getUsdFuel).mockResolvedValueOnce(["FUEL_USD_4000"]);
+    if (reason === "offline") vi.mocked(analyticsService.getUsdFuel).mockRejectedValueOnce(new Error("offline"));
+    else vi.mocked(analyticsService.getUsdFuel).mockResolvedValueOnce([]);
     renderPlans();
-    fireEvent.click(screen.getByText("plans.buttons.getPro"));
-    await waitFor(() => expect(mockConfirm).toHaveBeenCalled());
-    expect(mockConfirm.mock.calls[0][0].message).toContain("owner@example.com");
-    expect(analyticsService.createPayment).not.toHaveBeenCalled();
+    const usd = screen.getByRole("button", { name: "USD" });
+    await waitFor(() => expect(usd).toBeEnabled());
+    fireEvent.click(usd);
+    fireEvent.click(screen.getByText("$7.98"));
+    await waitFor(() => expect(mockConfirm).toHaveBeenCalledOnce());
     await act(async () => mockConfirm.mock.calls[0][0].onConfirm());
-    await waitFor(() => expect(analyticsService.createPayment).toHaveBeenCalledWith({
-      expectedUserId: "confirmed-owner", target: "PRO_STREAM", type: "PLAN", currency: "RUB",
-    }));
+    expect(analyticsService.createPayment).not.toHaveBeenCalled();
+    expect(usd).toHaveAttribute("aria-pressed", "true");
+    expect(usd).toBeDisabled();
+    expect(screen.queryByText("$7.98")).toBeNull();
+    expect(mockShowToast).toHaveBeenCalledWith("plans.checkout.unavailable", "error");
+    fireEvent.click(screen.getByText("RUB"));
+    expect(screen.getByText("149 ₽")).toBeEnabled();
+    expect(screen.getByText("plans.buttons.getPro")).toBeEnabled();
+  });
+
+  it("keeps paid RUB orders available after an unavailable public API and can retry the read", async () => {
+    vi.mocked(analyticsService.getUsdFuel).mockRejectedValueOnce(new Error("unavailable")).mockResolvedValueOnce(["FUEL_USD_2000"]);
+    renderPlans();
+    const retry = await screen.findByText("plans.fuel.retry");
+    expect(screen.getByText("USD")).toBeDisabled();
+    expect(screen.getByText("149 ₽")).toBeEnabled();
+    expect(screen.getByText("plans.buttons.selectDaily")).toBeEnabled();
+    fireEvent.click(retry);
+    await waitFor(() => expect(screen.getByText("USD")).toBeEnabled());
+    expect(screen.getByText("RUB")).toHaveAttribute("aria-pressed", "true");
+    expect(analyticsService.createPayment).not.toHaveBeenCalled();
   });
 
   it("checks the account again on manual retry and never replays an uncertain checkout", async () => {

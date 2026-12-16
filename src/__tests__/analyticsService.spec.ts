@@ -1,10 +1,11 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { analyticsService } from '../services/analyticsService';
 import api from '../api/axios';
 
 vi.mock('../api/axios', () => ({
   default: {
     get: vi.fn(),
+    getUri: vi.fn(({ url }) => url),
     post: vi.fn(),
     patch: vi.fn(),
     delete: vi.fn(),
@@ -140,6 +141,27 @@ describe('analyticsService', () => {
       isScheduled: true,
     });
     expect(res).toEqual(mock);
+  });
+
+  describe("public Fuel availability", () => {
+    afterEach(() => { vi.unstubAllGlobals(); });
+    it("only accepts exact supported identifiers from a fresh public response", async () => {
+      const read = vi.fn().mockResolvedValue(new Response(JSON.stringify({
+        usdFuel: ["2000", "FUEL_USD_2000", "DAILY_FRESH", "FUEL_USD_4000", 4000, "FUEL_USD_500"],
+      })));
+      vi.stubGlobal("fetch", read);
+      expect(await analyticsService.getUsdFuel()).toEqual(["FUEL_USD_2000", "FUEL_USD_4000"]);
+      expect(read).toHaveBeenCalledExactlyOnceWith("/billing/availability", expect.objectContaining({
+        credentials: "omit", cache: "no-store",
+      }));
+      expect(read.mock.calls[0][1].headers).toBeUndefined();
+    });
+    it.each([
+      [503, { usdFuel: ["FUEL_USD_2000"] }], [200, { usdFuel: "FUEL_USD_2000" }], [200, {}],
+    ] as const)("fails closed on an invalid %i response", async (status, data) => {
+      vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify(data), {status})));
+      await expect(analyticsService.getUsdFuel()).rejects.toThrow();
+    });
   });
 
   it('createPayment calls POST /billing/create-payment', async () => {
