@@ -123,12 +123,14 @@ export interface ProjectOverviewItem {
   averageRank: number | null;
 }
 
-export interface CreatePaymentDto {
-  expectedUserId: string;
-  target: string;
-  type: "PLAN" | "FUEL";
-  currency: "RUB" | "USD" | "EUR";
-}
+export type UsdFuelTarget = "FUEL_USD_2000" | "FUEL_USD_4000";
+
+export type PaymentSelection =
+  | { type: "PLAN"; currency: "RUB"; target: "DAILY_FRESH" | "PRO_STREAM" }
+  | { type: "FUEL"; currency: "RUB"; target: "500" | "2000" }
+  | { type: "FUEL"; currency: "USD"; target: UsdFuelTarget };
+
+export type CreatePaymentDto = PaymentSelection & { expectedUserId: string };
 
 export interface CreatePaymentResponse {
   url: string;

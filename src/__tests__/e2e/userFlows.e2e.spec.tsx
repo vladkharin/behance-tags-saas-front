@@ -18,6 +18,7 @@ vi.mock('../../services/productEvents', () => ({ recordReportViewed: vi.fn().moc
 vi.mock('../../services/analyticsService', () => ({
   analyticsService: {
     getUserProjects: vi.fn(),
+    getUsdFuel: vi.fn().mockResolvedValue([]),
     getProjectDetails: vi.fn(),
     getProjectHistory: vi.fn(),
     toggleAllTagsOnChart: vi.fn().mockResolvedValue({}),

@@ -10,6 +10,7 @@ import type {
   ProjectDetailsResponse,
   ProjectOverviewItem,
   TagAnalytics,
+  UsdFuelTarget,
 } from "../types/analytics.types";
 
 export type {
@@ -147,6 +148,27 @@ export const analyticsService = {
       { isScheduled: state },
     );
     return response.data;
+  },
+
+  // This public read must not attach an account token or log the user out on a 401.
+  getUsdFuel: async (): Promise<UsdFuelTarget[]> => {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 12_000);
+    try {
+      const response = await fetch(api.getUri({ url: "/billing/availability" }), {
+        credentials: "omit", cache: "no-store", signal: controller.signal,
+      });
+      if (!response.ok) throw new Error("Cannot verify Fuel availability");
+      const data: unknown = await response.json();
+      if (!data || typeof data !== "object" || !("usdFuel" in data) || !Array.isArray(data.usdFuel)) {
+        throw new Error("Invalid Fuel availability");
+      }
+      return data.usdFuel.filter((id): id is UsdFuelTarget =>
+        id === "FUEL_USD_2000" || id === "FUEL_USD_4000"
+      );
+    } finally {
+      clearTimeout(timeout);
+    }
   },
 
   // 11. Создание ссылки на оплату

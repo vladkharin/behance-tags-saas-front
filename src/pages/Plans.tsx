@@ -9,8 +9,16 @@ import { analyticsService } from "../services/analyticsService";
 import { getNetworkMessage } from "../utils/networkError";
 import { readLocalStorage } from "../utils/browserStorage";
 import { authService } from "../api/auth.service";
+import type { PaymentSelection, UsdFuelTarget } from "../types/analytics.types";
 
-type Currency = "RUB" | "USD";
+const RUB_FUEL = [
+  { order: { type: "FUEL", currency: "RUB", target: "500" }, checks: 500, price: "149 ₽" },
+  { order: { type: "FUEL", currency: "RUB", target: "2000" }, checks: 2000, price: "390 ₽" },
+] as const;
+const USD_FUEL = [
+  { order: { type: "FUEL", currency: "USD", target: "FUEL_USD_2000" }, checks: 2000, price: "$5.96" },
+  { order: { type: "FUEL", currency: "USD", target: "FUEL_USD_4000" }, checks: 4000, price: "$7.98" },
+] as const;
 
 interface PlansProps {
   onBack: () => void;
@@ -26,8 +34,27 @@ export const Plans: React.FC<PlansProps> = ({ onBack, onNavigateLegal }) => {
   const { t, i18n } = useTranslation();
   const { showToast, confirm, closeConfirm } = useToast();
   const isDark = theme === "dark";
-  const [currency, setCurrency] = useState<Currency>("RUB");
   const [loadingTarget, setLoadingTarget] = useState<string | null>(null);
+  const [fuelCurrency, setFuelCurrency] = useState<"RUB" | "USD">("RUB");
+  const [usdTargets, setUsdTargets] = useState<UsdFuelTarget[]>([]);
+  const [availability, setAvailability] = useState<"loading" | "ready" | "error">("loading");
+  const [refresh, setRefresh] = useState(0);
+  const usdSelected = fuelCurrency === "USD";
+  const usdPacks = USD_FUEL.filter(pack => usdTargets.includes(pack.order.target));
+  const packs = usdSelected ? usdPacks : RUB_FUEL;
+
+  useEffect(() => {
+    let current = true;
+    analyticsService.getUsdFuel().then(targets => {
+      if (!current) return;
+      setUsdTargets(targets);
+      setAvailability("ready");
+    }).catch(() => {
+      if (current) setAvailability("error");
+    });
+    return () => { current = false; };
+  }, [refresh]);
+
   const checkout = useRef(0);
   const checkoutDialogOpen = useRef(false);
   const sessionToken = readLocalStorage("token");
@@ -52,19 +79,17 @@ export const Plans: React.FC<PlansProps> = ({ onBack, onNavigateLegal }) => {
     return () => window.cancelAnimationFrame(frame);
   }, [hash, key]);
 
-  const handlePurchase = async (target: string, type: "PLAN" | "FUEL") => {
-    if (loadingTarget) return;
-    if (target === "FREE") {
-      navigate(isAuthenticated ? "/" : "/auth?mode=register");
-      return;
-    }
-
-    // A missing price means the provider has no compatible one-time checkout.
-    // Never substitute another currency or a recurring subscription.
-    const product = type === "PLAN" ? PLANS.find(p => p.id === target) : FUEL_PACKS.find(p => p.id === target);
-    const selectedCurrency = currency;
-    const price = product?.price[selectedCurrency];
-    if (!product || !price) return;
+  const handlePurchase = async (order: PaymentSelection, trigger: HTMLButtonElement) => {
+    if (loadingTarget || order.currency !== fuelCurrency) return;
+    const { target, type, currency } = order;
+    const plan = type === "PLAN" ? PLANS.find(p => p.id === target) : undefined;
+    const pack = type === "FUEL" ? packs.find(p => p.order.target === target) : undefined;
+    const price = plan?.priceRub ?? pack?.price;
+    const productName = plan
+      ? t("plans.checkout.plan", { name: plan.name, amount: plan.checks })
+      : pack && t("plans.fuel.product", { amount: pack.checks });
+    if (!price || !productName) return;
+    const provider = currency === "USD" ? "Lava.top" : "Robokassa";
 
     if (!isAuthenticated) {
       showToast(
@@ -95,12 +120,13 @@ export const Plans: React.FC<PlansProps> = ({ onBack, onNavigateLegal }) => {
         return;
       }
       if (!account.id || !account.email) throw new Error("Account unavailable");
-      const productName = type === "PLAN" ? (product as typeof PLANS[number]).name : t("plans.fuel.pack", { amount: target });
       checkoutDialogOpen.current = true;
       confirm({
         title: t("plans.checkout.title"),
-        message: t("plans.checkout.message", { email: account.email, product: productName, price }),
-        confirmText: t("plans.checkout.confirm"),
+        message: t("plans.checkout.message", { email: account.email, product: productName, price, currency, provider }),
+        note: currency === "USD" ? t("plans.checkout.usdNote") : undefined,
+        returnFocus: trigger,
+        confirmText: t("plans.checkout.confirm", { currency }),
         cancelText: t("plans.checkout.cancel"),
         onCancel: finish,
         onConfirm: async () => {
@@ -111,7 +137,19 @@ export const Plans: React.FC<PlansProps> = ({ onBack, onNavigateLegal }) => {
               showToast(t("plans.checkout.accountChanged"), "error");
               return;
             }
-            const res = await analyticsService.createPayment({ target, type, currency: selectedCurrency, expectedUserId: account.id });
+            // Availability can change while the confirmation is open. Never
+            // substitute another pack or currency if this one has disappeared.
+            if (order.currency === "USD") {
+              const targets = await analyticsService.getUsdFuel().catch(() => null);
+              if (!isCurrent()) return;
+              setUsdTargets(targets ?? []);
+              setAvailability(targets ? "ready" : "error");
+              if (!targets?.includes(order.target)) {
+                showToast(t("plans.checkout.unavailable"), "error");
+                return;
+              }
+            }
+            const res = await analyticsService.createPayment({ ...order, expectedUserId: account.id });
             if (!isCurrent()) return;
             if (!res.url) throw new Error("Payment URL unavailable");
             window.location.href = res.url;
@@ -146,9 +184,9 @@ export const Plans: React.FC<PlansProps> = ({ onBack, onNavigateLegal }) => {
 
   const PLANS = [
     {
-      id: "FREE",
+      id: "FREE" as const,
       name: t("plans.names.free"),
-      price: { RUB: "0 ₽", USD: "$0" },
+      priceRub: "0 ₽",
       description: t("plans.descriptions.free"),
       features: [
         { label: t("plans.features.slot1"), status: true },
@@ -160,9 +198,10 @@ export const Plans: React.FC<PlansProps> = ({ onBack, onNavigateLegal }) => {
       highlight: false,
     },
     {
-      id: "DAILY_FRESH",
+      id: "DAILY_FRESH" as const,
       name: t("plans.names.daily"),
-      price: { RUB: "390 ₽", USD: null },
+      priceRub: "390 ₽",
+      checks: 1500,
       period: t("common.monthShort"),
       description: t("plans.descriptions.daily"),
       features: [
@@ -176,9 +215,10 @@ export const Plans: React.FC<PlansProps> = ({ onBack, onNavigateLegal }) => {
       highlight: true,
     },
     {
-      id: "PRO_STREAM",
+      id: "PRO_STREAM" as const,
       name: t("plans.names.pro"),
-      price: { RUB: "890 ₽", USD: null },
+      priceRub: "890 ₽",
+      checks: 6000,
       period: t("common.monthShort"),
       description: t("plans.descriptions.pro"),
       features: [
@@ -192,11 +232,6 @@ export const Plans: React.FC<PlansProps> = ({ onBack, onNavigateLegal }) => {
       highlight: false,
       premium: true,
     },
-  ];
-
-  const FUEL_PACKS = [
-    { id: "500", amount: "500", price: { RUB: "149 ₽", USD: "$1.49" }, icon: "⛽" },
-    { id: "2000", amount: "2000", price: { RUB: "390 ₽", USD: "$3.99" }, icon: "🔥" },
   ];
 
   return (
@@ -243,32 +278,14 @@ export const Plans: React.FC<PlansProps> = ({ onBack, onNavigateLegal }) => {
             <Trans i18nKey="plans.header.title" />
           </h1>
 
-          <div className="inline-flex p-1.5 rounded-2xl bg-gray-200/60 dark:bg-white/5 backdrop-blur-md mb-8 shadow-inner text-black dark:text-white font-black">
-            <button
-              disabled={Boolean(loadingTarget)}
-              aria-pressed={currency === "RUB"}
-              onClick={() => setCurrency("RUB")}
-              type="button"
-              className={`px-6 md:px-8 py-2 rounded-xl text-[10px] font-black uppercase transition-all cursor-pointer ${
-                currency === "RUB" ? "bg-white dark:bg-behance-blue shadow-md text-behance-black dark:text-white" : "opacity-40 hover:opacity-80"
-              }`}
-            >
-              RUB
-            </button>
-            <button
-              disabled={Boolean(loadingTarget)}
-              aria-pressed={currency === "USD"}
-              onClick={() => setCurrency("USD")}
-              type="button"
-              className={`px-6 md:px-8 py-2 rounded-xl text-[10px] font-black uppercase transition-all cursor-pointer ${
-                currency === "USD" ? "bg-white dark:bg-behance-blue shadow-md text-behance-black dark:text-white" : "opacity-40 hover:opacity-80"
-              }`}
-            >
-              USD
-            </button>
-          </div>
+          <p id="checkout-currency" className="mb-5 text-sm font-semibold leading-relaxed">
+            {t("plans.checkout.currencyNotice")}
+            {usdSelected && (
+              <Link to="#fuel" className="ml-2 underline underline-offset-4">{t("plans.checkout.switchHint")}</Link>
+            )}
+          </p>
 
-          <p className="text-[11px] opacity-40 font-bold uppercase tracking-[0.25em]">
+          <p className="text-[11px] opacity-70 font-bold uppercase tracking-[0.25em]">
             {t("plans.header.subtitle")}
           </p>
         </div>
@@ -287,18 +304,6 @@ export const Plans: React.FC<PlansProps> = ({ onBack, onNavigateLegal }) => {
           <p className="mt-3 text-xs leading-relaxed opacity-70">{t("plans.choice.payment")}</p>
         </section>
 
-        {currency === "USD" && (
-          <div className="mb-8 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-amber-500/40 bg-amber-500/10 p-5 text-sm">
-            <p id="usd-plan-notice" role="status" className="max-w-2xl leading-relaxed">
-              {t("plans.checkout.usdNotice")}
-            </p>
-            <button type="button" disabled={Boolean(loadingTarget)} onClick={() => setCurrency("RUB")}
-              className="rounded-xl bg-behance-blue px-4 py-3 font-bold text-white disabled:opacity-50">
-              {t("plans.checkout.showRub")}
-            </button>
-          </div>
-        )}
-
         {/* PLANS GRID */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-8 mb-20 md:mb-32 items-stretch">
           {PLANS.map((plan, i) => (
@@ -316,16 +321,12 @@ export const Plans: React.FC<PlansProps> = ({ onBack, onNavigateLegal }) => {
                 <h3 className="text-xs font-black uppercase tracking-[0.2em] mb-3 opacity-40">
                   {plan.name}
                 </h3>
-                {plan.price[currency] ? (
-                  <div className="flex items-baseline gap-1">
-                    <span className="text-4xl md:text-5xl font-black tracking-tighter">
-                      {plan.price[currency]}
-                    </span>
-                    {plan.period && <span className="text-sm md:text-base opacity-30 font-bold">{plan.period}</span>}
-                  </div>
-                ) : (
-                  <p className="text-base font-bold">{t("plans.checkout.rubOnly")}</p>
-                )}
+                <div className="flex items-baseline gap-1">
+                  <span className="text-4xl md:text-5xl font-black tracking-tighter">
+                    {plan.priceRub}
+                  </span>
+                  {plan.period && <span className="text-sm md:text-base opacity-30 font-bold">{plan.period}</span>}
+                </div>
                 <p className="mt-4 text-[10px] font-bold leading-relaxed opacity-60 uppercase">
                   {plan.description}
                 </p>
@@ -347,9 +348,11 @@ export const Plans: React.FC<PlansProps> = ({ onBack, onNavigateLegal }) => {
               </ul>
 
               <button
-                onClick={() => handlePurchase(plan.id, "PLAN")}
-                disabled={!!loadingTarget || !plan.price[currency]}
-                aria-describedby={plan.price[currency] ? undefined : "usd-plan-notice"}
+                onClick={(event) => plan.id === "FREE"
+                  ? navigate(isAuthenticated ? "/" : "/auth?mode=register")
+                  : handlePurchase({ type: "PLAN", target: plan.id, currency: "RUB" }, event.currentTarget)}
+                disabled={!!loadingTarget || (usdSelected && plan.id !== "FREE")}
+                aria-describedby={plan.id === "FREE" ? undefined : "checkout-currency"}
                 type="button"
                 className={`w-full py-4 md:py-5 rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
                   loadingTarget === plan.id ? "animate-pulse" : ""
@@ -361,7 +364,7 @@ export const Plans: React.FC<PlansProps> = ({ onBack, onNavigateLegal }) => {
                       : "bg-black text-white hover:bg-behance-blue dark:bg-white/10 dark:hover:bg-behance-blue"
                 }`}
               >
-                {plan.buttonText}
+                {usdSelected && plan.id !== "FREE" ? t("plans.checkout.rubOnly") : plan.buttonText}
               </button>
             </div>
           ))}
@@ -372,48 +375,74 @@ export const Plans: React.FC<PlansProps> = ({ onBack, onNavigateLegal }) => {
           id="fuel"
           ref={fuelSection}
           aria-labelledby="fuel-title"
-          className={`scroll-mt-8 p-8 md:p-16 rounded-[3rem] md:rounded-[4rem] border transition-all ${
+          className={`scroll-mt-8 p-4 sm:p-8 lg:p-10 rounded-[3rem] md:rounded-[4rem] border transition-all ${
             isDark ? "bg-[#0d0d0d] border-white/5 shadow-inner" : "bg-white border-behance-border shadow-2xl"
           }`}
         >
-          <div className="flex flex-col lg:flex-row justify-between items-center gap-8 md:gap-12 text-center lg:text-left">
-            <div className="max-w-md">
-              <h2 id="fuel-title" className="text-3xl md:text-4xl font-black uppercase tracking-tighter mb-3 italic">
+          <div className="grid gap-6 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-10">
+            <div className="min-w-0">
+              <h2 id="fuel-title" className="text-3xl md:text-4xl font-black uppercase tracking-tighter mb-3">
                 {t("plans.fuel.title")}
               </h2>
-              <p className="text-[11px] font-bold uppercase opacity-40 tracking-widest leading-loose">
-                {t("plans.fuel.desc")}
+              <p className="text-sm leading-relaxed">{t("plans.fuel.desc")}</p>
+              <div role="group" aria-label={t("plans.fuel.currency")} className="mt-5 inline-flex gap-1 rounded-2xl bg-zinc-200 p-1 dark:bg-white/10">
+                {(["RUB", "USD"] as const).map(code => (
+                  <button
+                    key={code}
+                    type="button"
+                    disabled={!!loadingTarget || (code === "USD" && !usdPacks.length)}
+                    aria-pressed={fuelCurrency === code}
+                    aria-describedby="fuel-options"
+                    onClick={() => setFuelCurrency(code)}
+                    className={`rounded-xl px-6 py-3 text-xs font-black transition-colors disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 ${
+                      code === fuelCurrency ? "bg-behance-blue text-white" : "hover:bg-white/30"
+                    }`}
+                  >{code}</button>
+                ))}
+              </div>
+              <p id="fuel-options" role="status" className="mt-3 text-sm leading-relaxed">
+                {t(availability === "loading" ? "plans.fuel.loading" : availability === "error"
+                  ? "plans.fuel.error" : usdPacks.length ? "plans.fuel.currencies" : "plans.fuel.noUsd")}
               </p>
-              <p className="mt-3 text-sm leading-relaxed opacity-75">{t("plans.fuel.usage")}</p>
-              <p className="mt-2 text-xs leading-relaxed opacity-60">{t("plans.fuel.scheduling")}</p>
+              {(availability === "error" || (availability === "ready" && !usdPacks.length)) && (
+                <button type="button" disabled={!!loadingTarget} className="py-2 text-sm font-bold underline underline-offset-4"
+                  onClick={() => { setAvailability("loading"); setRefresh(n => n + 1); }}>
+                  {t("plans.fuel.retry")}
+                </button>
+              )}
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 w-full lg:w-auto">
-              {FUEL_PACKS.map((pack, i) => (
+            <div className={`grid gap-4 ${packs.length > 1 ? "sm:grid-cols-2" : ""}`}>
+              {packs.map(pack => (
                 <div
-                  key={i}
-                  className={`p-8 rounded-[2.5rem] border transition-all ${
+                  key={pack.order.target}
+                  className={`flex min-w-0 flex-col justify-center rounded-[2rem] border p-5 sm:p-6 ${
                     isDark ? "bg-white/5 border-white/5" : "bg-behance-grayBg border-transparent"
                   }`}
                 >
-                  <span className="text-3xl mb-4 block">{pack.icon}</span>
-                  <h4 className="text-[10px] font-black uppercase tracking-widest opacity-40 mb-1">
-                    {t("plans.fuel.pack", { amount: pack.amount })}
-                  </h4>
-                  <p className="text-2xl font-black mb-6">
-                    {t("plans.fuel.checks", { count: Number(pack.amount) })}
+                  <h3 className="mb-3 text-xs font-bold tracking-wider">Fuel · {pack.order.currency}</h3>
+                  <p className="mb-3 text-2xl font-black [overflow-wrap:anywhere]">
+                    {t("plans.fuel.checks", { count: pack.checks })}
                   </p>
+                  <p className="mb-5 text-xs leading-relaxed">{t("plans.fuel.oneOff", {
+                    provider: pack.order.currency === "USD" ? "Lava.top" : "Robokassa",
+                  })}</p>
                   <button
-                    onClick={() => handlePurchase(pack.id, "FUEL")}
+                    onClick={(event) => handlePurchase(pack.order, event.currentTarget)}
                     disabled={!!loadingTarget}
+                    aria-describedby="fuel-options"
                     type="button"
-                    className="w-full bg-behance-blue text-white px-8 py-3.5 rounded-2xl text-[10px] font-black uppercase shadow-lg shadow-blue-500/20 hover:scale-105 active:scale-95 disabled:opacity-50 transition-all cursor-pointer"
+                    className="mt-auto w-full rounded-2xl bg-behance-blue px-3 py-3.5 text-sm font-bold text-white disabled:opacity-50"
                   >
-                    {t("plans.fuel.buy", { price: pack.price[currency] })}
+                    {t("plans.fuel.buy", { price: pack.price })}
                   </button>
                 </div>
               ))}
             </div>
+          </div>
+          <div className="mt-7 border-t border-zinc-300 pt-5 dark:border-white/10">
+            <p className="text-sm leading-relaxed opacity-80">{t("plans.fuel.usage")}</p>
+            <p className="mt-2 text-xs leading-relaxed opacity-75">{t("plans.fuel.scheduling")}</p>
           </div>
         </section>
       </main>
