@@ -15,7 +15,9 @@ import { useAuth } from "../hooks/useAuth";
 import { ProjectsSidebar } from "../components/dashboard/ProjectsSidebar";
 import { MetricsGrid } from "../components/dashboard/MetricsGrid";
 import { RankingsChart } from "../components/dashboard/RankingsChart";
-import { TagsMatrix } from "../components/dashboard/TagsMatrix";
+import { additionalTags, measurementDay } from "../utils/scanChecks";
+import { ScanStatus } from "../components/dashboard/ScanStatus";
+import { TagsMatrix, type TagsMatrixHandle } from "../components/dashboard/TagsMatrix";
 import { FirstImportStatus } from "../components/dashboard/FirstImportStatus";
 import { DashboardHeader } from "../components/dashboard/DashboardHeader";
 import { AddProjectView } from "../components/dashboard/AddProjectView";
@@ -86,6 +88,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
   const { pathname } = useLocation();
   const { showToast, confirm, closeConfirm } = useToast();
   const { user: accountId, profile: user, isAuthenticated, isAdmin } = useAuth();
+  const tagsRef = useRef<TagsMatrixHandle>(null);
   const refreshGeneration = useRef(0);
   const pendingRefresh = useRef<number | null>(null);
   const actionGeneration = useRef(0);
@@ -260,15 +263,11 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
   const isSelectedProjectBusy = useMemo(() => {
     if (!selectedProjectInSidebar) return false;
-    return ["PENDING", "PROCESSING"].includes(selectedProjectInSidebar.analysisStatus) || projectData?.status === "PROCESSING";
+    return ["PENDING", "PROCESSING"].includes(selectedProjectInSidebar.analysisStatus) || projectData?.status === "PROCESSING" || projectData?.status === "PENDING";
   }, [selectedProjectInSidebar, projectData?.status]);
 
-  const hasCurrentDetails = !isDemoMode && !detailsLoading && !loading && Boolean(selectedProjectId) &&
+  const hasCurrentDetails = !isDemoMode && !detailsLoading && !loading && !loadError && Boolean(selectedProjectId) &&
     selectedProjectInSidebar?.id === selectedProjectId && projectData?.activeProject?.id === selectedProjectId;
-  const previousScan = hasCurrentDetails && !isSelectedProjectBusy &&
-    projectData?.status === "FAILED" && projectData.lastAnalyzedAt && Number.isFinite(Date.parse(projectData.lastAnalyzedAt))
-    ? projectData.lastAnalyzedAt
-    : null;
 
   const stats = useMemo(() => {
     if (!projectData || !projectData.tagsMatrix) {
@@ -278,7 +277,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
     const top10 = matrix.filter((t) => typeof t.currentRank === "number" && t.currentRank >= 1 && t.currentRank <= 10).length;
     const potential = matrix.filter((t) => typeof t.currentRank === "number" && t.currentRank > 10 && t.currentRank <= 30).length;
     const total = matrix.length;
-    const lost = matrix.filter(t => typeof t.currentRank === "number" && t.currentRank <= 0).length;
+    const lost = matrix.filter(t => t.currentRank === -1).length;
     const visibility = total > 0 ? Math.round((top10 / total) * 100) : 0;
     return { top10, potential, total, lost, visibility };
   }, [projectData]);
@@ -296,12 +295,15 @@ export const Dashboard: React.FC<DashboardProps> = ({
   // Filtered & sorted tags
   const sortedAndFilteredTags = useMemo(() => {
     if (!projectData?.tagsMatrix) return [];
-    return [...projectData.tagsMatrix].sort((a, b) => {
+    return projectData.tagsMatrix.map(item => ({
+      ...item,
+      checkedAt: hasCurrentDetails ? measurementDay(item, history[item.tag]) : undefined,
+    })).sort((a, b) => {
       const rankA = typeof a.currentRank === "number" ? a.currentRank : 9999;
       const rankB = typeof b.currentRank === "number" ? b.currentRank : 9999;
       return rankA - rankB;
     });
-  }, [projectData]);
+  }, [projectData, history, hasCurrentDetails]);
 
   // Dynamic smart suggestions based on active project title and niche
   const suggestedTags = useMemo(() => {
@@ -398,7 +400,8 @@ export const Dashboard: React.FC<DashboardProps> = ({
         const [detailsRes, historyRes, listRes] = [details.value, history.value, list.value];
         setLoadError(null);
         const prevStatus = projectData?.activeProject?.id === targetId ? projectData.status : undefined;
-        if (prevStatus === "PROCESSING" && detailsRes.status === "IDLE" && detailsRes.lastAnalyzedAt) {
+        if ((prevStatus === "PROCESSING" || prevStatus === "PENDING") && detailsRes.status === "IDLE" &&
+          detailsRes.lastAnalyzedAt && detailsRes.lastAnalyzedAt !== projectData?.lastAnalyzedAt) {
           fireConfetti();
           showToast(t("dashboard.toasts.updateSuccess"), "success");
           if (source === "poll" && visibleTags.length === 0) {
@@ -839,48 +842,22 @@ export const Dashboard: React.FC<DashboardProps> = ({
       return;
     }
 
+    if (!hasCurrentDetails || !projectData || isSelectedProjectBusy) return false;
+    const tagsList = additionalTags(projectData.tagsMatrix, tagsString);
+    if (!tagsList.length || tagsList.length + projectData.tagsMatrix.length > projectData.tagBalance) return false;
     invalidateRefresh();
     setActionLoading(true);
     try {
-      const tagsList = tagsString
-        .split(/[\n,;]+/)
-        .map((t) => t.replace(/^#/, "").trim())
-        .filter((t) => t.length > 0);
-
       await analyticsService.analyzeProject(selectedProjectId, tagsList);
       if (!isCurrent()) return;
       setIsPolling(true);
-      showToast(t("dashboard.toasts.customTagsAdded", { count: tagsList.length }), "success");
+      setProjectData(current => current?.activeProject.id === selectedProjectId ? { ...current, status: "PENDING" } : current);
+      showToast(t("dashboard.toasts.refreshSent"), "info");
+      return true;
     } catch (error) {
       if (!isCurrent()) return;
       reportScanError(error, t("dashboard.toasts.customTagsError"));
       return false;
-    } finally {
-      if (isCurrent()) setActionLoading(false);
-    }
-  };
-
-  // ADD SUGGESTED TAG
-  const handleAddSuggestedTag = async (tagName: string) => {
-    const isCurrent = captureAction();
-    if (!isCurrent()) return;
-    if (!selectedProjectId) return;
-
-    if (isDemoMode) {
-      showToast(t("dashboard.demo.tagActionNotice"), "info");
-      return;
-    }
-
-    invalidateRefresh();
-    setActionLoading(true);
-    try {
-      await analyticsService.analyzeProject(selectedProjectId, [tagName]);
-      if (!isCurrent()) return;
-      setIsPolling(true);
-      showToast(t("dashboard.toasts.tagAdded", { tag: tagName }), "success");
-    } catch (error) {
-      if (!isCurrent()) return;
-      reportScanError(error, t("dashboard.toasts.tagAddError"));
     } finally {
       if (isCurrent()) setActionLoading(false);
     }
@@ -904,6 +881,9 @@ export const Dashboard: React.FC<DashboardProps> = ({
       return;
     }
 
+    if (actionLoading || loadError || isSelectedProjectBusy || !hasCurrentDetails) return;
+    invalidateRefresh();
+    setActionLoading(true);
     try {
       await analyticsService.removeTagFromProject(selectedProjectId, tagName);
       if (!isCurrent()) return;
@@ -918,6 +898,8 @@ export const Dashboard: React.FC<DashboardProps> = ({
     } catch (error) {
       if (!isCurrent()) return;
       showToast(getNetworkMessage(error, i18n.language) ?? t("dashboard.toasts.tagRemoveError"), "error");
+    } finally {
+      if (isCurrent()) setActionLoading(false);
     }
   };
 
@@ -1153,7 +1135,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                   scheduledTagCount={hasCurrentDetails ? projectData.tagsMatrix.length : null}
                   isDemoMode={isDemoMode}
                   isBusy={isSelectedProjectBusy}
-                  actionLoading={actionLoading || Boolean(loadError)}
+                  actionLoading={actionLoading || Boolean(loadError) || !hasCurrentDetails}
                   status={projectData.status}
                   userPlan={userPlan}
                   onRefreshRankings={handleRefreshRankings}
@@ -1167,15 +1149,19 @@ export const Dashboard: React.FC<DashboardProps> = ({
                   onDeleteProject={handleDeleteProject}
                 />
 
-                {previousScan && (
-                  <p role="status" className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm leading-relaxed text-amber-800 dark:text-amber-300">
-                    {t("dashboard.status.previousResult")}{" "}
-                    <time dateTime={previousScan}>
-                      {new Date(previousScan).toLocaleString(i18n.language.startsWith("en") ? "en-US" : "ru-RU", {
-                        year: "numeric", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", timeZoneName: "shortOffset",
-                      })}
-                    </time>
-                  </p>
+                {hasCurrentDetails && projectData.tagsMatrix.length > 0 && (
+                  <ScanStatus
+                    lastAnalyzedAt={projectData.lastAnalyzedAt}
+                    hasMeasurements={projectData.tagsMatrix.some(({ currentRank }) => currentRank === -1 || (currentRank ?? 0) > 0)}
+                    intervalHours={planLimits.intervalHours}
+                    busy={isSelectedProjectBusy}
+                    failed={projectData.status === "FAILED"}
+                    scheduled={Boolean(selectedProjectInSidebar?.isScheduled)}
+                    needed={projectData.tagsMatrix.length}
+                    available={projectData.tagBalance}
+                    onManageTags={() => tagsRef.current?.showAll()}
+                    onNavigateFuel={onNavigateFuel ?? onNavigatePricing}
+                  />
                 )}
 
                 {/* 2. VERDICT STATUS & TRAFFIC LIGHT */}
@@ -1194,6 +1180,9 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
                 {/* 3. CRYSTAL CLEAR TAGS LIST */}
                 <TagsMatrix
+                  ref={tagsRef}
+                  tagBalance={hasCurrentDetails ? projectData.tagBalance : undefined}
+                  onFilterChange={setActiveFilter}
                   tags={sortedAndFilteredTags}
                   visibleTags={visibleTags}
                   suggestedTags={suggestedTags}
@@ -1202,14 +1191,14 @@ export const Dashboard: React.FC<DashboardProps> = ({
                   hasCustomTags={planLimits.hasCustomTags}
                   isDemoMode={isDemoMode}
                   isBusy={isSelectedProjectBusy}
-                  isResultLoading={detailsLoading || actionLoading || loading || Boolean(loadError)}
+                  isResultLoading={detailsLoading || actionLoading || loading || Boolean(loadError) || (!isDemoMode && !hasCurrentDetails)}
                   analysisStatus={projectData.status}
                   analysisError={projectData.analysisError}
                   lastAnalyzedAt={projectData.lastAnalyzedAt}
                   onToggleTag={handleToggleTag}
                   onToggleAllTags={() => void handleToggleAllTags(visibleTags.length === 0)}
                   onAddCustomTags={handleAddCustomTags}
-                  onAddSuggestedTag={handleAddSuggestedTag}
+                  onAddSuggestedTag={handleAddCustomTags}
                   onRemoveTag={handleRemoveTag}
                   onFocusTag={(t) => setFocusedTag((prev) => (prev === t ? null : t))}
                 />

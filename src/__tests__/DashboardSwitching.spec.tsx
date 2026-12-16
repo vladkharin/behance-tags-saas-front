@@ -3,6 +3,7 @@ import type { Mock } from 'vitest';
 import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { i18n } from '../test/setup';
+import { ConfirmModal } from '../components/ui/ConfirmModal';
 import { Dashboard } from '../pages/Dashboard';
 import { AuthContext } from '../context/AuthContextInstance';
 import { ToastProvider } from '../context/ToastContext';
@@ -16,6 +17,7 @@ vi.mock('../services/analyticsService', () => ({
     getUserProjects: vi.fn(),
     importCase: vi.fn(),
     analyzeProject: vi.fn(),
+    removeTagFromProject: vi.fn().mockResolvedValue({ success: true }),
     getProjectDetails: vi.fn(),
     getProjectHistory: vi.fn(),
     toggleAutoUpdate: vi.fn().mockResolvedValue({}),
@@ -255,7 +257,7 @@ describe('Dashboard Demo to Real Project Switching', () => {
 
   describe('automatic scan availability', () => {
     function showSchedule(balance: number, options: {
-      scheduled?: boolean; empty?: boolean; stale?: boolean; status?: 'IDLE' | 'FAILED' | 'PROCESSING'; date?: string;
+      scheduled?: boolean; count?: number; empty?: boolean; stale?: boolean; status?: 'IDLE' | 'FAILED' | 'PROCESSING'; date?: string;
     } = {}) {
       const status = options.status ?? 'IDLE';
       const project = { ...mockProjectA, isScheduled: options.scheduled ?? true, analysisStatus: status };
@@ -263,13 +265,16 @@ describe('Dashboard Demo to Real Project Switching', () => {
       (analyticsService.getProjectDetails as Mock).mockResolvedValue({
         ...mockDetailsA, status, activeProject: options.stale ? mockProjectB : project, tagBalance: balance,
         lastAnalyzedAt: options.date ?? mockDetailsA.lastAnalyzedAt,
-        tagsMatrix: options.empty ? [] : mockDetailsA.tagsMatrix.map((row, i) => ({ ...row, onChart: i === 0 })),
+        tagsMatrix: options.empty ? [] : options.count ? Array.from({ length: options.count }, (_, i) => ({
+          tag: 'tag-' + i, currentRank: i + 1, onChart: i === 0,
+        })) : mockDetailsA.tagsMatrix.map((row, i) => ({ ...row, onChart: i === 0 })),
       });
       render(
         <MemoryRouter>
           <ThemeContext.Provider value={{ theme: 'dark', toggleTheme: vi.fn() }}>
             <AuthContext.Provider value={mockAuthContextValue}>
               <ToastProvider>
+                <ConfirmModal />
                 <Dashboard onNavigatePricing={vi.fn()} onNavigateLegal={vi.fn()} logout={vi.fn()} />
               </ToastProvider>
             </AuthContext.Provider>
@@ -277,6 +282,84 @@ describe('Dashboard Demo to Real Project Switching', () => {
         </MemoryRouter>
       );
     }
+
+    it('shows a real project time and a 34/10 shortfall before any manual scan, even without a schedule', async () => {
+      const date = '2024-10-19T13:35:00.000Z';
+      showSchedule(10, { scheduled: false, date, count: 34 });
+      const heading = await screen.findByText(/Последняя успешная проверка проекта/);
+      expect(heading.querySelector('time')).toHaveAttribute('datetime', date);
+      expect(screen.getByText(/Данные старше интервала/)).toHaveTextContent('24 ч');
+      const scan = screen.getByRole('button', { name: 'ОБНОВИТЬ ПОЗИЦИИ' });
+      expect(scan).toBeDisabled();
+      expect(scan).toHaveAccessibleDescription(/нужно 34, доступно 10.*24/);
+      fireEvent.click(scan);
+      expect(screen.getByText('Загрузить теги проекта')).toBeDisabled();
+      expect(analyticsService.analyzeProject).not.toHaveBeenCalled();
+      expect(analyticsService.importCase).not.toHaveBeenCalled();
+    });
+
+    it('restores a filtered list, allows cancellation and only scans after a separate click', async () => {
+      showSchedule(1);
+      const search = await screen.findByRole('textbox', { name: 'Поиск по тегам...' });
+      fireEvent.change(search, { target: { value: 'nothing' } });
+      expect(screen.queryByText('#perfume')).toBeNull();
+      fireEvent.click(screen.getByRole('button', { name: 'Выбрать теги для мониторинга' }));
+      expect(screen.getByRole('heading', { name: /Список тегов кейса/ })).toHaveFocus();
+      expect(search).toHaveValue('');
+      expect(analyticsService.toggleAllTagsOnChart).not.toHaveBeenCalled();
+      const stop = screen.getByRole('button', { name: 'Исключить #perfume из мониторинга' });
+      fireEvent.click(stop);
+      expect(screen.getByText(/История сохранится/)).toHaveTextContent('Останется активных тегов — 1');
+      fireEvent.click(screen.getByRole('button', { name: 'Отмена' }));
+      expect(analyticsService.removeTagFromProject).not.toHaveBeenCalled();
+      fireEvent.click(stop);
+      fireEvent.click(screen.getByRole('button', { name: 'Исключить' }));
+      await waitFor(() => expect(stop).not.toBeInTheDocument());
+      expect(analyticsService.removeTagFromProject).toHaveBeenCalledExactlyOnceWith(mockProjectA.id, 'perfume');
+      expect(analyticsService.analyzeProject).not.toHaveBeenCalled();
+      expect(analyticsService.toggleAutoUpdate).not.toHaveBeenCalled();
+      const scan = screen.getByRole('button', { name: 'ОБНОВИТЬ ПОЗИЦИИ' });
+      expect(scan).toHaveAccessibleDescription(/нужно 1, доступно 1/);
+      fireEvent.click(scan);
+      expect(analyticsService.analyzeProject).toHaveBeenCalledExactlyOnceWith(mockProjectA.id);
+      expect(await screen.findByText(/ещё не завершена/)).toBeInTheDocument();
+    });
+
+    it('offers top-up at zero without suggesting removal of every tag', async () => {
+      await i18n.changeLanguage('en');
+      try {
+        showSchedule(0);
+        const scan = await screen.findByRole('button', { name: 'UPDATE RANKINGS' });
+        expect(scan).toBeDisabled();
+        expect(scan).toHaveAccessibleDescription(/needs 2 checks.*You have 0.*need 2 more/);
+        expect(screen.queryByText('Review tracked tags')).toBeNull();
+        expect(screen.getByText(i18n.t('dashboard.dialogs.fuelConfirm'))).toBeInTheDocument();
+        expect(screen.getByText(/Last successful project scan/)).toBeInTheDocument();
+      } finally {
+        await act(() => i18n.changeLanguage('ru'));
+      }
+    });
+
+    it('uses the preview parser for costs, ignores duplicates and retains text until a valid request', async () => {
+      showSchedule(3);
+      fireEvent.click(await screen.findByText(/Добавить тег/));
+      const input = screen.getByPlaceholderText(i18n.t('modals.addProject.hybridTagPlaceholder'));
+      const submit = screen.getByRole('button', { name: 'Проверить' });
+      fireEvent.change(input, { target: { value: '#Perfume, packaging   DESIGN' } });
+      expect(submit).toBeDisabled();
+      const over = '1. Poster\t#Packaging design|2. Textile';
+      fireEvent.change(input, { target: { value: over } });
+      expect(submit).toHaveAccessibleDescription(/нужно 4, доступно 3.*ещё 1/);
+      expect(submit).toBeDisabled();
+      fireEvent.submit(input.closest('form')!);
+      expect(input).toHaveValue(over);
+      expect(analyticsService.analyzeProject).not.toHaveBeenCalled();
+      fireEvent.change(input, { target: { value: '1. Poster|#POSTER; #Perfume' } });
+      expect(submit).toHaveAccessibleDescription(/нужно 3, доступно 3/);
+      fireEvent.click(submit);
+      expect(analyticsService.analyzeProject).toHaveBeenCalledExactlyOnceWith(mockProjectA.id, ['poster']);
+      expect(await screen.findByText(/ещё не завершена/)).toBeInTheDocument();
+    });
 
     it('counts hidden active tags and leaves the schedule on until the owner toggles it', async () => {
       showSchedule(1);

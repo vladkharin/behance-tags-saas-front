@@ -110,6 +110,10 @@ export const GUIDES_ARTICLES: GuideArticle[] = [
         <li><strong>Проверьте фразы в поиске Behance:</strong> похожи ли первые проекты на вашу работу? Нерелевантная выдача — повод выбрать более точный вариант.</li>
         <li><strong>Уберите повторы и случайные трендовые слова.</strong> Универсальной пропорции широких и нишевых тегов нет.</li>
       </ol>
+      <h3>Как подобрать теги по описанию проекта</h3>
+      <p>Откройте <a href="/behance-tag-generator#tg-description">подборщик тегов для Behance</a>. Введите «Айдентика бренда уличной одежды. Логотип» и нажмите «Подобрать теги». Среди шести предложений будут <code>streetwear</code> и <code>logo design</code>.</p>
+      <p>Допишите «и лукбук» и повторите подбор. Теперь тегов семь. Слово <code>lookbook</code> появилось потому, что вы упомянули лукбук в описании. А что увидит читатель, который ищет примеры вёрстки?</p>
+      <p>Если в кейсе видны сетка и развороты лукбука, оставьте тег. Если вы показали только логотип на мокапе обложки, нажмите на <code>lookbook</code>, чтобы убрать его из списка. Проверьте остальные теги так же и нажмите «Скопировать теги».</p>
       <h2 id="strategy-pyramid">Примеры тегов по направлениям</h2>
       <p>Эти наборы — отправная точка для подбора, а не список популярных запросов или гарантия трафика. Оставляйте только те фразы, которые подходят вашему кейсу.</p>
       <table><thead><tr><th>Проект</th><th>Возможные теги</th><th>Что проверить</th></tr></thead><tbody>
@@ -193,6 +197,10 @@ export const GUIDES_ARTICLES: GuideArticle[] = [
       <h2 id="rule-of-10">Choosing up to 10 tags</h2>
       <p>You can add up to 10 Project Tags. This is a maximum, not a reason to fill every slot with unrelated words. Describe the deliverable, its industry and any relevant technique or tool.</p>
       <ol><li>Name the actual output: logo, packaging, mobile application or 3D animation.</li><li>Specify its context, such as cosmetics packaging or banking app.</li><li>Add tools only when they were used and help describe the work.</li><li>Search each candidate phrase on Behance. Do the results resemble your project?</li><li>Remove duplicates and unrelated trends. There is no universal broad-to-niche ratio.</li></ol>
+      <h3>How to choose tags from a project description</h3>
+      <p>Open the <a href="/behance-tag-generator#tg-description">Behance tag generator</a>. Enter “Visual identity for a streetwear brand. Logo” and click “Generate tags”. The six suggestions include <code>streetwear</code> and <code>logo design</code>.</p>
+      <p>Add “and lookbook” and generate the tags again. You now have seven. The generator picked up <code>lookbook</code> from your description. What would someone looking for layout examples see in your project?</p>
+      <p>Keep the tag if you show the grid and spreads from the lookbook. If you only show the logo on a cover mockup, click <code>lookbook</code> to remove it. Review the other tags the same way, then click “Copy tags”.</p>
       <h2 id="strategy-pyramid">Example tag sets by discipline</h2>
       <p>These are ideas, not measured popular queries or guaranteed traffic sources. Keep only the relevant phrases.</p>
       <table><thead><tr><th>Project</th><th>Possible tags</th><th>Check</th></tr></thead><tbody><tr><td>Coffee shop identity</td><td>branding, brand identity, logo design, coffee branding, packaging design</td><td>Does the project actually include packaging and a wider identity?</td></tr><tr><td>Banking application</td><td>ui ux, mobile app, banking app, fintech, interface design</td><td>Are mobile banking workflows shown?</td></tr><tr><td>Product animation</td><td>3d animation, product visualization, motion design, cosmetics, blender</td><td>Was Blender used, and is the product a cosmetic?</td></tr></tbody></table>

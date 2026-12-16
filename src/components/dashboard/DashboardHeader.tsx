@@ -47,10 +47,11 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
   const isDark = theme === "dark";
 
   // The scheduler checks all active tags before enqueueing, including those hidden from the chart.
-  const canCheckSchedule = project?.isScheduled && !isDemoMode && scheduledTagCount !== null &&
+  const ready = !isDemoMode && scheduledTagCount !== null &&
     !isBusy && status !== "PENDING" && status !== "PROCESSING";
-  const needsChecks = canCheckSchedule && scheduledTagCount > 0 && tagBalance < scheduledTagCount;
-  const needsTags = canCheckSchedule && scheduledTagCount === 0 && Boolean(project?.lastAnalyzedAt);
+  const lowBalance = ready && scheduledTagCount > 0 && tagBalance < scheduledTagCount;
+  const needsChecks = project?.isScheduled && lowBalance;
+  const needsTags = project?.isScheduled && ready && scheduledTagCount === 0 && Boolean(project?.lastAnalyzedAt);
   const blocked = needsChecks || needsTags;
 
   const getRobotStatusText = () => {
@@ -108,7 +109,7 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
             type="button"
             disabled={isDemoMode}
             aria-pressed={Boolean(project?.isScheduled)}
-            aria-describedby={blocked ? "schedule-warning" : undefined}
+            aria-describedby={needsChecks ? "scan-cost" : needsTags ? "schedule-warning" : undefined}
             className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase transition-all cursor-pointer ${
               blocked
                 ? "bg-amber-500/10 text-amber-800 dark:text-amber-300 border border-amber-500/30"
@@ -133,25 +134,21 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
               onClick={onNavigateFuel ?? onNavigatePricing}
               type="button"
               className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase border transition-all cursor-pointer ${
-                tagBalance < 50
-                  ? "bg-red-500/10 text-red-500 border-red-500/30 animate-pulse"
-                  : tagBalance < 150
-                    ? "bg-amber-500/10 text-amber-500 border-amber-500/30"
-                    : isDark
-                      ? "bg-white/5 border-white/5 text-zinc-300 hover:bg-white/10"
-                      : "bg-zinc-100 border-zinc-200 text-zinc-600 hover:bg-zinc-200"
+                lowBalance || tagBalance === 0
+                  ? "bg-amber-500/10 text-amber-800 dark:text-amber-300 border-amber-500/30"
+                  : isDark
+                    ? "bg-white/5 border-white/5 text-zinc-300 hover:bg-white/10"
+                    : "bg-zinc-100 border-zinc-200 text-zinc-600 hover:bg-zinc-200"
               }`}
             >
               <span>{t("dashboard.header.fuel", { count: tagBalance })}</span>
-              {tagBalance < 150 && <span>{t("dashboard.header.topUp")}</span>}
+              {(lowBalance || tagBalance === 0) && <span>{t("dashboard.header.topUp")}</span>}
             </button>
           )}
         </div>
-        {blocked && (
+        {needsTags && (
           <p id="schedule-warning" role="status" className="text-xs leading-relaxed text-amber-800 dark:text-amber-300">
-            {needsTags
-              ? t("dashboard.header.scheduleNoTags")
-              : t("dashboard.header.scheduleBalance", { needed: scheduledTagCount, available: tagBalance })}
+            {t("dashboard.header.scheduleNoTags")}
           </p>
         )}
       </div>
@@ -193,7 +190,7 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
         )}
 
         {!isDemoMode && onReimportTags && (
-          <button type="button" onClick={onReimportTags} disabled={actionLoading || isBusy}
+          <button type="button" onClick={onReimportTags} disabled={actionLoading || isBusy || lowBalance}
             title={t("dashboard.header.reimportTagsHint")}
             className="px-3 py-2 rounded-xl bg-zinc-100 dark:bg-white/5 text-xs font-bold disabled:opacity-40 cursor-pointer">
             {t("dashboard.header.reimportTags")}
@@ -201,10 +198,11 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
         )}
         <button
           onClick={onRefreshRankings}
-          disabled={actionLoading || isBusy || isDemoMode}
+          disabled={actionLoading || isBusy || isDemoMode || lowBalance}
+          aria-describedby={ready && scheduledTagCount > 0 ? "scan-cost" : undefined}
           type="button"
           className={`flex-1 lg:flex-initial px-5 py-2 rounded-xl text-xs font-black uppercase tracking-wider transition-all shadow-sm cursor-pointer ${
-            isDemoMode
+            isDemoMode || lowBalance
               ? "opacity-30 cursor-not-allowed bg-zinc-500 text-white"
               : isBusy
                 ? "bg-behance-blue text-white animate-pulse"

@@ -1,3 +1,4 @@
+import { additionalTags } from "../../utils/scanChecks";
 import { copyText } from "../../utils/clipboard";
 import React, { useState, useMemo, useCallback } from "react";
 import { useTranslation } from "react-i18next";
@@ -8,7 +9,13 @@ import { HybridTagInput } from "../ui/HybridTagInput";
 import { getNotFoundHelp } from "../../utils/notFoundHelp";
 import { NotFoundHelp } from "./NotFoundHelp";
 
+export interface TagsMatrixHandle {
+  showAll: () => void;
+}
+
 interface TagsMatrixProps {
+  ref?: React.Ref<TagsMatrixHandle>;
+  tagBalance?: number;
   tags: TagMatrixItem[];
   visibleTags: string[];
   suggestedTags?: string[];
@@ -27,12 +34,14 @@ interface TagsMatrixProps {
   onToggleTag: (tagName: string) => void;
   onToggleAllTags: () => void;
   onAddCustomTags: (tags: string) => Promise<boolean | void>;
-  onAddSuggestedTag?: (tagName: string) => Promise<void>;
+  onAddSuggestedTag?: (tagName: string) => Promise<boolean | void>;
   onRemoveTag?: (tagName: string) => Promise<void>;
   onFocusTag: (tag: string | null) => void;
 }
 
 export const TagsMatrix: React.FC<TagsMatrixProps> = ({
+  ref,
+  tagBalance,
   tags,
   visibleTags,
   onToggleTag,
@@ -52,7 +61,7 @@ export const TagsMatrix: React.FC<TagsMatrixProps> = ({
   onAddSuggestedTag,
   onRemoveTag,
 }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { theme } = useTheme();
   const { showToast, confirm } = useToast();
   const isDark = theme === "dark";
@@ -65,6 +74,26 @@ export const TagsMatrix: React.FC<TagsMatrixProps> = ({
   const [showAddForm, setShowAddForm] = useState(false);
   const [showCopyMenu, setShowCopyMenu] = useState(false);
   const [onlyRising, setOnlyRising] = useState(false);
+
+  const titleRef = React.useRef<HTMLHeadingElement>(null);
+  React.useImperativeHandle(ref, () => ({
+    showAll: () => {
+      onFilterChange?.("all");
+      setSearchQuery("");
+      setOnlyRising(false);
+      titleRef.current?.focus();
+    },
+  }), [onFilterChange]);
+
+  const dateFormat = useMemo(() => new Intl.DateTimeFormat(
+    i18n.language.startsWith("en") ? "en-US" : "ru-RU",
+    { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" },
+  ), [i18n.language]);
+  const additions = useMemo(() => additionalTags(tags, newTagsInput), [tags, newTagsInput]);
+  const needed = tags.length + additions.length;
+  const overBudget = tagBalance !== undefined && needed > tagBalance;
+  const inputInvalid = !additions.length || additions.length > 500 || additions.some(tag => [...tag].length > 120);
+  const suggestedCost = tags.length + (suggestedTags?.length ?? 0);
 
   const handleAddAllSuggestedTags = async () => {
     if (!suggestedTags || suggestedTags.length === 0 || isAddingAll || isBusy) return;
@@ -103,7 +132,7 @@ export const TagsMatrix: React.FC<TagsMatrixProps> = ({
   );
 
   const lostCount = useMemo(
-    () => tags.filter((t) => typeof t.currentRank === "number" && t.currentRank <= 0).length,
+    () => tags.filter((t) => t.currentRank === -1).length,
     [tags]
   );
   const risingCount = useMemo(
@@ -120,7 +149,7 @@ export const TagsMatrix: React.FC<TagsMatrixProps> = ({
     } else if (activeFilter === "potential") {
       list = list.filter((t) => typeof t.currentRank === "number" && t.currentRank > 10 && t.currentRank <= 30);
     } else if (activeFilter === "lost") {
-      list = list.filter((t) => typeof t.currentRank === "number" && t.currentRank <= 0);
+      list = list.filter((t) => t.currentRank === -1);
     }
 
     if (onlyRising) {
@@ -203,7 +232,7 @@ export const TagsMatrix: React.FC<TagsMatrixProps> = ({
 
   const handleAddTagsSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newTagsInput.trim() || isSubmittingTags || isResultLoading || isBusy) return;
+    if (inputInvalid || overBudget || isSubmittingTags || isResultLoading || isBusy) return;
 
     setIsSubmittingTags(true);
     try {
@@ -219,7 +248,9 @@ export const TagsMatrix: React.FC<TagsMatrixProps> = ({
     if (!onRemoveTag) return;
     confirm({
       title: t("dashboard.matrix.deleteConfirmTitle", { tag: tagName }),
-      message: t("dashboard.matrix.deleteConfirmMsg", { tag: tagName }),
+      message: isDemoMode
+        ? t("dashboard.matrix.deleteConfirmMsg", { tag: tagName })
+        : t("dashboard.matrix.stopTracking", { tag: tagName, remaining: tags.length - 1 }),
       confirmText: t("dashboard.matrix.deleteConfirmBtn"),
       cancelText: t("dashboard.matrix.deleteCancelBtn"),
       onConfirm: async () => {
@@ -237,19 +268,21 @@ export const TagsMatrix: React.FC<TagsMatrixProps> = ({
       {/* 1. HEADER & ACTIONS */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 pb-3 border-b border-zinc-200 dark:border-white/10">
         <div>
-          <h3 className="text-base font-black">
+          <h3 ref={titleRef} tabIndex={-1} aria-describedby="tracking-help" className="scroll-mt-24 text-base font-black focus-visible:outline-2 focus-visible:outline-offset-2">
             {t("dashboard.matrix.tagListTitle", { count: processedTags.length })}
           </h3>
-          <p className="text-xs opacity-50 font-medium">
+          <p id="tracking-help" className="text-xs leading-relaxed opacity-80 font-medium">
             {t("dashboard.matrix.tagListSubtitle")}
+            {!isDemoMode && " " + t("dashboard.matrix.chartOnly")}
           </p>
         </div>
 
-        <div className="flex items-center gap-2 w-full sm:w-auto flex-wrap">
+        <div className="flex min-w-0 items-center gap-2 w-full sm:w-auto flex-wrap">
           {/* SEARCH */}
-          <div className="relative flex-1 sm:w-44">
+          <div className="relative flex-1 min-w-28 sm:w-44">
             <input
               type="text"
+              aria-label={t("dashboard.matrix.searchPlaceholder")}
               placeholder={t("dashboard.matrix.searchPlaceholder")}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
@@ -483,7 +516,15 @@ export const TagsMatrix: React.FC<TagsMatrixProps> = ({
             isDark={isDark}
           />
 
-          <div className="flex justify-end gap-2">
+          {tagBalance !== undefined && (
+            <p role="status" id="custom-tag-cost" className="text-xs leading-relaxed">
+              {!additions.length ? t("dashboard.matrix.addNew")
+                : inputInvalid ? t("dashboard.matrix.inputLimit")
+                : t("dashboard.matrix.combinedCost", { added: additions.length, needed, available: tagBalance })}
+              {!inputInvalid && overBudget && " " + t("dashboard.header.shortfall", { missing: needed - tagBalance })}
+            </p>
+          )}
+          <div className="flex flex-wrap justify-end gap-2">
             <button
               type="button"
               onClick={() => setShowAddForm(false)}
@@ -493,7 +534,8 @@ export const TagsMatrix: React.FC<TagsMatrixProps> = ({
             </button>
             <button
               type="submit"
-              disabled={isBusy || isResultLoading || isSubmittingTags || !newTagsInput.trim()}
+              disabled={isBusy || isResultLoading || isSubmittingTags || inputInvalid || overBudget}
+              aria-describedby={tagBalance !== undefined ? "custom-tag-cost" : undefined}
               className="px-5 py-2 rounded-xl bg-behance-blue text-white text-xs font-black uppercase tracking-wider disabled:opacity-50 cursor-pointer shadow-sm shadow-blue-500/20"
             >
               {isSubmittingTags ? t("dashboard.matrix.checkingBtn") : t("dashboard.matrix.checkBtn")}
@@ -522,7 +564,7 @@ export const TagsMatrix: React.FC<TagsMatrixProps> = ({
               </span>
             </div>
 
-            <div className="flex items-center gap-2.5">
+            <div className="flex flex-wrap items-center gap-2.5">
               <span className="text-[10px] text-zinc-500 dark:text-zinc-400 font-medium hidden md:inline">
                 {t("dashboard.matrix.smartTagsSubtitle")}
               </span>
@@ -530,7 +572,8 @@ export const TagsMatrix: React.FC<TagsMatrixProps> = ({
               <button
                 type="button"
                 onClick={handleAddAllSuggestedTags}
-                disabled={isBusy || isResultLoading || isAddingAll}
+                disabled={isBusy || isResultLoading || isAddingAll || (tagBalance !== undefined && suggestedCost > tagBalance)}
+                aria-describedby={tagBalance !== undefined ? "suggested-tag-cost" : undefined}
                 className="px-3.5 py-1.5 rounded-xl bg-behance-blue hover:bg-behance-darkBlue text-white text-xs font-bold shadow-sm cursor-pointer flex items-center gap-1.5 shrink-0 disabled:opacity-50 transition-all hover:scale-[1.02] active:scale-95"
               >
                 <span>{isAddingAll ? t("dashboard.matrix.addingAll") : t("dashboard.matrix.addAllBtn", { count: suggestedTags.length })}</span>
@@ -538,13 +581,19 @@ export const TagsMatrix: React.FC<TagsMatrixProps> = ({
             </div>
           </div>
 
+          {tagBalance !== undefined && (
+            <p className="mb-3 text-xs leading-relaxed" id="suggested-tag-cost">
+              {t("dashboard.matrix.suggestedCost", { single: tags.length + 1, all: suggestedCost, available: tagBalance })}
+            </p>
+          )}
           <div className="flex flex-wrap gap-1.5 max-h-48 overflow-y-auto pr-1.5 scrollbar-thin scrollbar-thumb-behance-blue/20">
             {suggestedTags.map((tag) => (
               <button
                 key={tag}
                 type="button"
                 onClick={() => onAddSuggestedTag(tag)}
-                disabled={isBusy || isResultLoading || isAddingAll}
+                disabled={isBusy || isResultLoading || isAddingAll || (tagBalance !== undefined && tags.length + 1 > tagBalance)}
+                aria-describedby={tagBalance !== undefined ? "suggested-tag-cost" : undefined}
                 className="px-2.5 py-1 rounded-xl bg-white dark:bg-white/10 hover:bg-behance-blue hover:text-white dark:hover:bg-behance-blue border border-zinc-200 dark:border-white/10 text-xs font-medium transition-all shadow-xs cursor-pointer flex items-center gap-1 shrink-0 disabled:opacity-50"
               >
                 <span className="font-bold text-behance-blue">＋</span>
@@ -572,7 +621,7 @@ export const TagsMatrix: React.FC<TagsMatrixProps> = ({
             const rank = item.currentRank;
             const isTop = rank !== null && rank >= 1 && rank <= 10;
             const isPotential = rank !== null && rank > 10 && rank <= 30;
-            const isUnchecked = rank === null || rank === undefined;
+            const isUnchecked = rank !== -1 && !(typeof rank === "number" && rank > 0);
             const isChecking = isBusy && isUnchecked;
             const trend = getTagTrend(item);
 
@@ -623,10 +672,15 @@ export const TagsMatrix: React.FC<TagsMatrixProps> = ({
                     <div className="text-[11px] font-medium opacity-60 mt-0.5">
                       {isTop && `🔥 ${t("dashboard.matrix.statusTop")}`}
                       {isPotential && `🟡 ${t("dashboard.matrix.statusPotential")}`}
-                      {!isTop && !isPotential && rank && rank > 0 && `#${rank}`}
+                      {!isTop && !isPotential && typeof rank === "number" && rank > 0 && `#${rank}`}
                       {isUnchecked && t("dashboard.matrix.statusUnchecked")}
-                      {typeof rank === "number" && rank <= 0 && t("dashboard.matrix.statusLost")}
+                      {rank === -1 && t("dashboard.matrix.statusLost")}
                     </div>
+                    {!isDemoMode && !isUnchecked && item.checkedAt && (
+                      <time className="mt-1 block text-[11px] opacity-80" dateTime={item.checkedAt}>
+                        {dateFormat.format(new Date(item.checkedAt))} UTC
+                      </time>
+                    )}
                   </div>
                 </div>
 
@@ -659,7 +713,7 @@ export const TagsMatrix: React.FC<TagsMatrixProps> = ({
                       ? `⏳ ${t("dashboard.matrix.statusChecking")}`
                       : isUnchecked
                         ? "—"
-                        : rank > 0 ? `#${rank}` : ">100"}
+                        : rank === -1 ? ">100" : `#${rank}`}
                   </div>
 
                   {/* REMOVE TAG */}
@@ -667,8 +721,10 @@ export const TagsMatrix: React.FC<TagsMatrixProps> = ({
                     <button
                       onClick={() => handleDeleteTagClick(item.tag)}
                       type="button"
-                      className="text-xs opacity-30 hover:opacity-100 hover:text-red-500 transition-all p-1 cursor-pointer"
-                      title="Delete tag"
+                      disabled={isBusy || isResultLoading}
+                      className="min-h-8 min-w-8 text-xs opacity-70 hover:opacity-100 hover:text-red-500 transition-all p-1 cursor-pointer disabled:opacity-40"
+                      aria-label={t("dashboard.matrix.deleteTagTooltip", { tag: item.tag })}
+                      title={t("dashboard.matrix.deleteTagTooltip", { tag: item.tag })}
                     >
                       ✕
                     </button>
