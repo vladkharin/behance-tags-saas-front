@@ -1,32 +1,44 @@
 import { readLocalStorage, removeLocalStorage } from "../utils/browserStorage";
-import axios from "axios";
+import axios, { AxiosError } from "axios";
 import { beginRequest, finishRequest, requestTimeout } from "../services/networkMetrics";
 
-const getBaseUrl = () => {
-  if (import.meta.env.VITE_API_URL) {
-    return import.meta.env.VITE_API_URL;
-  }
-  if (
-    typeof window !== "undefined" &&
-    window.location.hostname !== "localhost" &&
-    window.location.hostname !== "127.0.0.1"
-  ) {
-    return "https://behance-api.domcraft.digital";
-  }
-  return "http://localhost:3000";
-};
+// Production is pinned to the page origin, even for bundles built with the
+// legacy VITE_API_URL. Dev, preview builds and SSR keep their configured host.
+const site = typeof window !== "undefined" ? window.location : undefined;
+const production = site?.hostname === "beranked.domcraft.digital";
+const baseURL = production
+  ? site.origin + "/api"
+  : import.meta.env.VITE_API_URL || (site && !["localhost", "127.0.0.1", "[::1]"].includes(site.hostname)
+    ? "https://behance-api.domcraft.digital" : "http://localhost:3000");
 
-// Создаем инстанс с динамическим базовым URL
 const api = axios.create({
-  baseURL: getBaseUrl(),
+  baseURL,
+  allowAbsoluteUrls: false,
+  // XHR follows redirects automatically, including 307/308 with a POST body.
+  // Never send cookies or repeat a write on the old API host.
+  ...(production && {
+    adapter: "fetch",
+    withCredentials: false,
+    withXSRFToken: false,
+    fetchOptions: {
+      mode: "same-origin", redirect: "error", cache: "no-store", referrerPolicy: "origin",
+    },
+  }),
   headers: {
     "Content-Type": "application/json",
+    "User-Agent": false, // Keep the browser's own user agent in the fetch adapter.
   },
 });
 
 // Перехватчик запросов: автоматически добавляем JWT-токен
 api.interceptors.request.use(
   (config) => {
+    const path = config.url ?? "";
+    if (config.baseURL !== baseURL || !path.startsWith("/") || path.startsWith("//") ||
+        /[\\\r\n\t]/.test(path) ||
+        (production && (site.protocol !== "https:" || !new URL(baseURL + path).pathname.startsWith("/api/")))) {
+      throw new AxiosError("Invalid API destination", AxiosError.ERR_INVALID_URL);
+    }
     if (!config.timeout) config.timeout = requestTimeout(config);
     beginRequest(config);
     const token = readLocalStorage("token");
@@ -43,6 +55,11 @@ api.interceptors.request.use(
 // Перехватчик ответов: при 401 сбрасываем авторизацию
 api.interceptors.response.use(
   (response) => {
+    // A misrouted HTML page must not be accepted as a successful API result.
+    if (/^text\/html\b/i.test(String(response.headers["content-type"] ?? ""))) {
+      finishRequest(response.config, undefined, AxiosError.ERR_NETWORK);
+      throw new AxiosError("Unexpected HTML instead of API data", AxiosError.ERR_NETWORK, response.config);
+    }
     finishRequest(response.config, response.status);
     return response;
   },

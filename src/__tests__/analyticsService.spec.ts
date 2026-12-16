@@ -144,7 +144,42 @@ describe('analyticsService', () => {
   });
 
   describe("public Fuel availability", () => {
-    afterEach(() => { vi.unstubAllGlobals(); });
+    afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers(); });
+    it("retries one transient network failure, then accepts the freshly confirmed offer", async () => {
+      const read = vi.fn().mockRejectedValueOnce(new TypeError("Failed to fetch"))
+        .mockResolvedValueOnce(new Response(JSON.stringify({ usdFuel: ["FUEL_USD_4000"] })));
+      vi.stubGlobal("fetch", read);
+      await expect(analyticsService.getUsdFuel()).resolves.toEqual(["FUEL_USD_4000"]);
+      expect(read).toHaveBeenCalledTimes(2);
+      expect(read.mock.calls[0][0]).toBe(read.mock.calls[1][0]);
+    });
+    it("limits both attempts to 8 and 12 seconds and schedules no further work", async () => {
+      vi.useFakeTimers();
+      const read = vi.fn((_url: string, { signal }: RequestInit) => new Promise((_resolve, reject) => {
+        signal?.addEventListener("abort", () => reject(new DOMException("Aborted", "AbortError")));
+      }));
+      vi.stubGlobal("fetch", read);
+      const result = expect(analyticsService.getUsdFuel()).rejects.toThrow("Cannot reach");
+      await vi.advanceTimersByTimeAsync(7999);
+      expect(read).toHaveBeenCalledTimes(1);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(read).toHaveBeenCalledTimes(2);
+      expect(read.mock.calls[1][1].signal?.aborted).toBe(false);
+      await vi.advanceTimersByTimeAsync(12_000);
+      await result;
+      await vi.advanceTimersByTimeAsync(30_000);
+      expect(read).toHaveBeenCalledTimes(2);
+      expect(vi.getTimerCount()).toBe(0);
+    });
+    it("never retries an empty catalogue or a malformed JSON response", async () => {
+      const read = vi.fn().mockResolvedValueOnce(new Response('{"usdFuel":[]}'))
+        .mockResolvedValueOnce(new Response("<html/>"));
+      vi.stubGlobal("fetch", read);
+      await expect(analyticsService.getUsdFuel()).resolves.toEqual([]);
+      expect(read).toHaveBeenCalledTimes(1);
+      await expect(analyticsService.getUsdFuel()).rejects.toThrow();
+      expect(read).toHaveBeenCalledTimes(2);
+    });
     it("only accepts exact supported identifiers from a fresh public response", async () => {
       const read = vi.fn().mockResolvedValue(new Response(JSON.stringify({
         usdFuel: ["2000", "FUEL_USD_2000", "DAILY_FRESH", "FUEL_USD_4000", 4000, "FUEL_USD_500"],
@@ -157,10 +192,11 @@ describe('analyticsService', () => {
       expect(read.mock.calls[0][1].headers).toBeUndefined();
     });
     it.each([
-      [503, { usdFuel: ["FUEL_USD_2000"] }], [200, { usdFuel: "FUEL_USD_2000" }], [200, {}],
+      [403, {}], [429, {}], [503, { usdFuel: ["FUEL_USD_2000"] }], [200, { usdFuel: "FUEL_USD_2000" }], [200, {}],
     ] as const)("fails closed on an invalid %i response", async (status, data) => {
       vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify(data), {status})));
       await expect(analyticsService.getUsdFuel()).rejects.toThrow();
+      expect(fetch).toHaveBeenCalledTimes(1);
     });
   });
 
