@@ -19,21 +19,12 @@ describe("Axios API Client & Interceptors", () => {
     expect(localStorage.getItem('token')).toBe('new-token');
   });
 
-  it("adds Authorization Bearer header when token exists in localStorage", async () => {
-    localStorage.setItem("token", "fake-jwt-token-123");
-
-    // Test the request interceptor directly
-    const interceptor = (api.interceptors.request as unknown as { handlers: { fulfilled: (config: { headers: Record<string, string> }) => Promise<{ headers: Record<string, string> }>; rejected: (error: unknown) => Promise<never> }[] }).handlers[0];
-    const config = await interceptor.fulfilled({ headers: {} });
-
-    expect(config.headers.Authorization).toBe("Bearer fake-jwt-token-123");
-  });
-
-  it("does not add Authorization header when token is missing", async () => {
-    const interceptor = (api.interceptors.request as unknown as { handlers: { fulfilled: (config: { headers: Record<string, string> }) => Promise<{ headers: Record<string, string> }>; rejected: (error: unknown) => Promise<never> }[] }).handlers[0];
-    const config = await interceptor.fulfilled({ headers: {} });
-
-    expect(config.headers.Authorization).toBeUndefined();
+  it.each([null, "fake-jwt-token-123"])("sets Bearer only for an active session (%s)", async token => {
+    if (token) localStorage.setItem("token", token);
+    const result = await api.get("/auth/me", { adapter: async config => ({
+      status: 200, statusText: "OK", data: {}, config, headers: {},
+    }) });
+    expect(result.config.headers.Authorization).toBe(token ? "Bearer " + token : undefined);
   });
 
   it("removes token and dispatches auth:unauthorized event on 401 response", async () => {
