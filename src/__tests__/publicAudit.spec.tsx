@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { i18n } from "../test/setup";
+import { PrivacyPage } from "../pages/PrivacyPage";
 import { OfferPage } from "../pages/OfferPage";
 import { RefundPage } from "../pages/RefundPage";
 import { NicheTagDetailPage } from "../pages/NicheTagDetailPage";
@@ -35,6 +36,21 @@ describe("Public audit regressions", () => {
       expect(choice).toHaveAttribute("href", `/behance-tag-generator?niche=${slug}`);
       niche.unmount();
     }
+  });
+
+  it.each(["ru", "en"])("explains Workshop storage, price, expiry and support in %s", async (language) => {
+    await i18n.changeLanguage(language);
+    const ru = language === "ru";
+    const terms = renderPublic(<OfferPage onBack={vi.fn()} />);
+    expect(screen.getByText(ru ? /249 ₽.*5 долларов США/ : /249 RUB.*5 USD/)).toBeInTheDocument();
+    expect(screen.getByText(ru ? /100 текстовых версий/ : /100 text versions/)).toBeInTheDocument();
+    expect(screen.getByText(ru ? /Автопродления нет.*копировать и удалять/ : /No automatic renewal.*copy or delete/)).toBeInTheDocument();
+    terms.unmount();
+    const privacy = renderPublic(<PrivacyPage onBack={vi.fn()} />);
+    expect(screen.getByText(ru ? /текст версий не попадают в события/ : /version text stay out of analytics/)).toBeInTheDocument();
+    privacy.unmount();
+    renderPublic(<RefundPage onBack={vi.fn()} />);
+    expect(screen.getByText(ru ? /оплатили заказ дважды/ : /paid twice/)).toBeInTheDocument();
   });
 
   it("renders the English offer and links to the shared refund policy", async () => {

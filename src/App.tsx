@@ -42,6 +42,13 @@ const AuthRoute: React.FC = () => {
   const { comparison } = useContext(CaseWorkspace);
 
   if (isAuthenticated) {
+    if (searchParams.get("workshop") === "history") {
+      return <Navigate to="/behance-title-generator#workshop" replace />;
+    }
+    // A guest may return to a price review, never to an automatic payment.
+    if (state?.workshopCurrency === "RUB" || state?.workshopCurrency === "USD") {
+      return <Navigate to="/plans#workshop" replace state={{ workshopCurrency: state.workshopCurrency }} />;
+    }
     // Only the in-memory comparison can opt in. Never accept a redirect URL.
     const { checked, draft } = comparison;
     if (state?.returnToComparison === true && checked && checked === draft &&

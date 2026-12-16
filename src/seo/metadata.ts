@@ -55,8 +55,8 @@ const STATIC_PAGES: Record<string, { ru: [string, string]; en: [string, string] 
     en: ["Behance Tags & Portfolio Promotion Guides — BeRanked", "Guides for designers on choosing Behance tags, checking rankings and improving project visibility in search."],
   },
   "/plans": {
-    ru: ["Тарифы BeRanked — мониторинг позиций на Behance", "Сравните бесплатный тариф, Daily Fresh и Pro Stream: проекты, частота проверок, лимиты тегов и история позиций."],
-    en: ["BeRanked Pricing — Behance Rank Monitoring Plans", "Compare Free, Daily Fresh and Pro Stream plans: project slots, update frequency, keyword limits and ranking history."],
+    ru: ["Тарифы BeRanked — мониторинг Behance и Мастерская", "Сравните Free, Daily Fresh и Pro Stream для мониторинга позиций на Behance. Пополняйте проверки с Fuel или сохраняйте версии кейсов в Мастерской."],
+    en: ["BeRanked Pricing — Behance Rank Tracking and Workshop", "Compare Free, Daily Fresh and Pro Stream for Behance rank tracking. Get more checks with Fuel or save and compare case versions in Workshop."],
   },
   "/help": {
     ru: ["Как пользоваться BeRanked — инструкция и помощь", "Как добавить проект Behance, проверить теги, читать отчёты и настроить автоматический мониторинг позиций в BeRanked."],
@@ -125,9 +125,8 @@ export function getSitemapEntries(): SitemapEntry[] {
   return [
     ...Object.keys(STATIC_PAGES).map(path => ({
       path,
-      ...(["/", "/behance-description-generator", "/behance-cover-checker", "/behance-project-audit", "/behance-competitor-analysis"].includes(path) ? { lastmod: "2026-12-16" } : {}),
-      ...(["/tags", "/behance-tag-generator", "/behance-title-generator"].includes(path) ? { lastmod: "2026-12-15" } : {}),
-      ...(path === "/plans" ? { lastmod: "2026-12-13" } : {}),
+      ...(["/", "/plans", "/behance-title-generator", "/behance-description-generator", "/behance-cover-checker", "/behance-project-audit", "/behance-competitor-analysis"].includes(path) ? { lastmod: "2026-12-16" } : {}),
+      ...(["/tags", "/behance-tag-generator"].includes(path) ? { lastmod: "2026-12-15" } : {}),
       ...(path === "/guides" ? { lastmod: GUIDES_ARTICLES.reduce((latest, article) => article.updatedAt > latest ? article.updatedAt : latest, "") } : {}),
     })),
     ...NICHE_TAGS_DATA.map(niche => ({ path: `/tags/${niche.slug}`, ...(niche.updatedAt ? { lastmod: niche.updatedAt } : {}) })),

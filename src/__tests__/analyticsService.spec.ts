@@ -149,7 +149,7 @@ describe('analyticsService', () => {
       const read = vi.fn().mockRejectedValueOnce(new TypeError("Failed to fetch"))
         .mockResolvedValueOnce(new Response(JSON.stringify({ usdFuel: ["FUEL_USD_4000"] })));
       vi.stubGlobal("fetch", read);
-      await expect(analyticsService.getUsdFuel()).resolves.toEqual(["FUEL_USD_4000"]);
+      await expect(analyticsService.getBillingAvailability()).resolves.toEqual({ usdFuel: ["FUEL_USD_4000"] });
       expect(read).toHaveBeenCalledTimes(2);
       expect(read.mock.calls[0][0]).toBe(read.mock.calls[1][0]);
     });
@@ -159,7 +159,7 @@ describe('analyticsService', () => {
         signal?.addEventListener("abort", () => reject(new DOMException("Aborted", "AbortError")));
       }));
       vi.stubGlobal("fetch", read);
-      const result = expect(analyticsService.getUsdFuel()).rejects.toThrow("Cannot reach");
+      const result = expect(analyticsService.getBillingAvailability()).rejects.toThrow("Cannot reach");
       await vi.advanceTimersByTimeAsync(7999);
       expect(read).toHaveBeenCalledTimes(1);
       await vi.advanceTimersByTimeAsync(1);
@@ -175,17 +175,30 @@ describe('analyticsService', () => {
       const read = vi.fn().mockResolvedValueOnce(new Response('{"usdFuel":[]}'))
         .mockResolvedValueOnce(new Response("<html/>"));
       vi.stubGlobal("fetch", read);
-      await expect(analyticsService.getUsdFuel()).resolves.toEqual([]);
+      await expect(analyticsService.getBillingAvailability()).resolves.toEqual({ usdFuel: [] });
       expect(read).toHaveBeenCalledTimes(1);
-      await expect(analyticsService.getUsdFuel()).rejects.toThrow();
+      await expect(analyticsService.getBillingAvailability()).rejects.toThrow();
       expect(read).toHaveBeenCalledTimes(2);
+    });
+    it.each([
+      [{ rub: 249, usd: 5, days: 30 }, { rub: 249, usd: 5, days: 30 }],
+      [{ rub: "249", usd: 5, days: 30 }, { rub: null, usd: 5, days: 30 }],
+      [{ rub: 249, usd: 4.99, days: 30 }, { rub: 249, usd: null, days: 30 }],
+      [{ rub: 249, usd: 5, days: 31 }, undefined],
+    ])("accepts only exact Workshop terms without changing Fuel %j", async (workshop, expected) => {
+      vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(new Response(JSON.stringify({
+        usdFuel: ["FUEL_USD_2000"], workshop,
+      }))));
+      const offer = await analyticsService.getBillingAvailability();
+      expect(offer.usdFuel).toEqual(["FUEL_USD_2000"]);
+      expect(offer.workshop).toEqual(expected);
     });
     it("only accepts exact supported identifiers from a fresh public response", async () => {
       const read = vi.fn().mockResolvedValue(new Response(JSON.stringify({
         usdFuel: ["2000", "FUEL_USD_2000", "DAILY_FRESH", "FUEL_USD_4000", 4000, "FUEL_USD_500"],
       })));
       vi.stubGlobal("fetch", read);
-      expect(await analyticsService.getUsdFuel()).toEqual(["FUEL_USD_2000", "FUEL_USD_4000"]);
+      expect(await analyticsService.getBillingAvailability()).toEqual({ usdFuel: ["FUEL_USD_2000", "FUEL_USD_4000"] });
       expect(read).toHaveBeenCalledExactlyOnceWith("/billing/availability", expect.objectContaining({
         credentials: "omit", cache: "no-store",
       }));
@@ -195,7 +208,7 @@ describe('analyticsService', () => {
       [403, {}], [429, {}], [503, { usdFuel: ["FUEL_USD_2000"] }], [200, { usdFuel: "FUEL_USD_2000" }], [200, {}],
     ] as const)("fails closed on an invalid %i response", async (status, data) => {
       vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify(data), {status})));
-      await expect(analyticsService.getUsdFuel()).rejects.toThrow();
+      await expect(analyticsService.getBillingAvailability()).rejects.toThrow();
       expect(fetch).toHaveBeenCalledTimes(1);
     });
   });

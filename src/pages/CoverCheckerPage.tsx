@@ -1,3 +1,4 @@
+import { Workshop } from "../components/Workshop";
 import { useAuditTransfer } from "../context/useAuditTransfer";
 import { useEffect, useRef, useState, type PointerEvent, type DragEvent } from "react";
 import { Link } from "react-router-dom";
@@ -300,6 +301,7 @@ export function CoverCheckerPage() {
         </div>
         {prior && checked && <Compare before={prior} after={checked} en={en}/>}
       </div>
+      <Workshop en={en} tool="cover" content={snapshot && !snapshot.example && !busy && !issue && !pending ? text : ""}/>
       <section id="cc-examples" className="tg-cases">
         <h2>{en?"How cropping changes a cover":"Что меняется при кадрировании"}</h2>
         <div className="tg-case-grid">

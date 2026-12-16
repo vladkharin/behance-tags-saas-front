@@ -1,3 +1,4 @@
+import { browserCredentials } from "../api/browserCredentials";
 import api from "../api/axios";
 import type {
   BehanceProject,
@@ -11,6 +12,7 @@ import type {
   ProjectOverviewItem,
   TagAnalytics,
   UsdFuelTarget,
+  BillingAvailability,
 } from "../types/analytics.types";
 
 export type {
@@ -151,7 +153,7 @@ export const analyticsService = {
   },
 
   // This public read must not attach an account token or log the user out on a 401.
-  getUsdFuel: async (): Promise<UsdFuelTarget[]> => {
+  getBillingAvailability: async (): Promise<BillingAvailability> => {
     const url = api.getUri({ url: "/billing/availability" });
     // This public GET alone may retry once. Never retry a refusal, an empty
     // catalogue, a malformed response or a checkout POST.
@@ -160,7 +162,7 @@ export const analyticsService = {
       const timeout = setTimeout(() => controller.abort(), limit);
       try {
         const response = await fetch(url, {
-          credentials: "omit", cache: "no-store", redirect: "manual", referrerPolicy: "origin",
+          credentials: browserCredentials(url), cache: "no-store", redirect: "manual", referrerPolicy: "origin",
           signal: controller.signal,
         });
         if (!response.ok) throw new Error("Cannot verify Fuel availability");
@@ -168,16 +170,25 @@ export const analyticsService = {
         if (!data || typeof data !== "object" || !("usdFuel" in data) || !Array.isArray(data.usdFuel)) {
           throw new Error("Invalid Fuel availability");
         }
-        return data.usdFuel.filter((id): id is UsdFuelTarget =>
+        const usdFuel = data.usdFuel.filter((id): id is UsdFuelTarget =>
           id === "FUEL_USD_2000" || id === "FUEL_USD_4000"
         );
+        // Each currency has a separate, fixed price. An older server may
+        // supply Fuel alone, or withdraw one Workshop currency independently.
+        const offer = "workshop" in data && data.workshop;
+        if (!offer || typeof offer !== "object" || !("days" in offer) || offer.days !== 30) return { usdFuel };
+        return { usdFuel, workshop: {
+          days: 30,
+          rub: "rub" in offer && offer.rub === 249 ? 249 : null,
+          usd: "usd" in offer && offer.usd === 5 ? 5 : null,
+        } };
       } catch (error) {
         if (!controller.signal.aborted && !(error instanceof TypeError)) throw error;
       } finally {
         clearTimeout(timeout);
       }
     }
-    throw new Error("Cannot reach Fuel availability");
+    throw new Error("Cannot reach billing availability");
   },
 
   // 11. Создание ссылки на оплату

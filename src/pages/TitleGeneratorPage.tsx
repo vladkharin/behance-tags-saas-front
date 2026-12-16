@@ -1,3 +1,4 @@
+import { Workshop } from "../components/Workshop";
 import { useTabDraft } from "../context/caseOwner";
 import { useAuditTransfer } from "../context/useAuditTransfer";
 import { useContext, useRef, useState, type FormEvent } from "react";
@@ -234,7 +235,7 @@ export function TitleGeneratorPage() {
             ? "Some terms are still in Russian. Translate them manually if needed."
             : "Часть фраз осталась на русском. При необходимости переведите их вручную."}</p>}
           <button type="submit" className="tg-primary"><Icon name="spark"/>{en ? "Generate titles" : "Предложить названия"}</button>
-          <div className="ct-under"><Icon name="lock"/>{en ? "Your text stays in this browser" : "Текст остаётся в этом браузере"}
+          <div className="ct-under"><Icon name="lock"/>{en ? "Cloud saving requires your confirmation." : "В облако сохраняем только с вашего подтверждения."}
             <button type="button" onClick={clearForm}>{en ? "Clear" : "Очистить"}</button></div>
         </form>
 
@@ -316,6 +317,7 @@ export function TitleGeneratorPage() {
           </div>}
         </section>
       </div>
+      <Workshop en={en} tool="title" content={current && !example && !stale ? finalTitle : ""}/>
       <section id="ct-examples" className="tg-cases">
         <h2>{en ? "Examples of Behance project titles" : "Примеры названий проектов на Behance"}</h2>
         <div className="tg-case-grid">

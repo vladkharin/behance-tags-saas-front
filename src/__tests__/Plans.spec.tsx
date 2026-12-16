@@ -37,7 +37,7 @@ vi.mock("../hooks/useAuth", () => ({
 vi.mock("../services/analyticsService", () => ({
   analyticsService: {
     createPayment: vi.fn(),
-    getUsdFuel: vi.fn(() => new Promise(() => {})),
+    getBillingAvailability: vi.fn(() => new Promise(() => {})),
   },
 }));
 
@@ -106,7 +106,7 @@ describe("Plans Page Component", () => {
     ["FUEL_USD_2000", "2000", "$5.96", "$7.98"],
     ["FUEL_USD_4000", "4000", "$7.98", "$5.96"],
   ] as const)("only sells the available pack %s, after an explicit switch and confirmation", async (target, amount, price, absent) => {
-    vi.mocked(analyticsService.getUsdFuel).mockResolvedValueOnce([target]).mockResolvedValueOnce([target]);
+    vi.mocked(analyticsService.getBillingAvailability).mockResolvedValueOnce({ usdFuel: [target] }).mockResolvedValueOnce({ usdFuel: [target] });
     vi.mocked(analyticsService.createPayment).mockResolvedValueOnce({ url: "#payment-test" });
     renderPlans();
     const usd = screen.getByRole("button", { name: "USD" });
@@ -129,16 +129,16 @@ describe("Plans Page Component", () => {
     expect(mockConfirm.mock.calls[0][0].message).toBe(`owner@example.com: Fuel ${amount}, ${price} USD Lava.top`);
     expect(analyticsService.createPayment).not.toHaveBeenCalled();
     await act(async () => mockConfirm.mock.calls[0][0].onConfirm());
-    expect(analyticsService.getUsdFuel).toHaveBeenCalledTimes(2);
+    expect(analyticsService.getBillingAvailability).toHaveBeenCalledTimes(2);
     expect(analyticsService.createPayment).toHaveBeenCalledExactlyOnceWith({
       expectedUserId: "confirmed-owner", target, type: "FUEL", currency: "USD",
     });
   });
 
   it.each(["withdrawn", "offline"])("does not substitute RUB if USD becomes %s before confirmation", async reason => {
-    vi.mocked(analyticsService.getUsdFuel).mockResolvedValueOnce(["FUEL_USD_4000"]);
-    if (reason === "offline") vi.mocked(analyticsService.getUsdFuel).mockRejectedValueOnce(new Error("offline"));
-    else vi.mocked(analyticsService.getUsdFuel).mockResolvedValueOnce([]);
+    vi.mocked(analyticsService.getBillingAvailability).mockResolvedValueOnce({ usdFuel: ["FUEL_USD_4000"] });
+    if (reason === "offline") vi.mocked(analyticsService.getBillingAvailability).mockRejectedValueOnce(new Error("offline"));
+    else vi.mocked(analyticsService.getBillingAvailability).mockResolvedValueOnce({ usdFuel: [] });
     renderPlans();
     const usd = screen.getByRole("button", { name: "USD" });
     await waitFor(() => expect(usd).toBeEnabled());
@@ -157,7 +157,7 @@ describe("Plans Page Component", () => {
   });
 
   it("keeps paid RUB orders available after an unavailable public API and can retry the read", async () => {
-    vi.mocked(analyticsService.getUsdFuel).mockRejectedValueOnce(new Error("unavailable")).mockResolvedValueOnce(["FUEL_USD_2000"]);
+    vi.mocked(analyticsService.getBillingAvailability).mockRejectedValueOnce(new Error("unavailable")).mockResolvedValueOnce({ usdFuel: ["FUEL_USD_2000"] });
     renderPlans();
     const retry = await screen.findByText("plans.fuel.retry");
     expect(screen.getByText("USD")).toBeDisabled();
@@ -166,6 +166,43 @@ describe("Plans Page Component", () => {
     fireEvent.click(retry);
     await waitFor(() => expect(screen.getByText("USD")).toBeEnabled());
     expect(screen.getByText("RUB")).toHaveAttribute("aria-pressed", "true");
+    expect(analyticsService.createPayment).not.toHaveBeenCalled();
+  });
+
+  const workshop = { usdFuel: [], workshop: { days: 30, rub: 249, usd: 5 } } as const;
+  it.each([["RUB", "249 ₽", "Robokassa"], ["USD", "$5", "Lava.top"]] as const)(
+    "rechecks the Workshop offer and confirms a single %s payment to the verified owner", async (currency, price, provider) => {
+      const offer = { ...workshop, usdFuel: [] };
+      vi.mocked(analyticsService.getBillingAvailability).mockResolvedValueOnce(offer).mockResolvedValueOnce(offer);
+      vi.mocked(analyticsService.createPayment).mockResolvedValueOnce({url:"#safe"});
+      renderPlans();
+      const usd = screen.getByRole("button", {name:"Мастерская · USD"});
+      await waitFor(() => expect(usd).toBeEnabled());
+      if (currency === "USD") fireEvent.click(usd);
+      fireEvent.click(screen.getByRole("button", {name:"Добавить 30 суток · " + currency}));
+      await waitFor(() => expect(mockConfirm).toHaveBeenCalledOnce());
+      const prompt = mockConfirm.mock.calls[0][0];
+      expect(prompt.message).toContain(price + " " + currency + " " + provider);
+      expect(prompt.message).toContain("owner@example.com");
+      expect(prompt.message).toContain("100 текстовых версий");
+      expect(analyticsService.createPayment).not.toHaveBeenCalled();
+      await act(async () => { await prompt.onConfirm(); await prompt.onConfirm(); });
+      expect(analyticsService.getBillingAvailability).toHaveBeenCalledTimes(2);
+      expect(analyticsService.createPayment).toHaveBeenCalledExactlyOnceWith({
+        type:"WORKSHOP", target:"WORKSHOP_30D", currency, expectedUserId:"confirmed-owner",
+      });
+    });
+
+  it("never substitutes another currency when Workshop access is withdrawn", async () => {
+    vi.mocked(analyticsService.getBillingAvailability)
+      .mockResolvedValueOnce({ ...workshop, usdFuel: [] })
+      .mockResolvedValueOnce({ usdFuel: [], workshop: {days:30, rub:null, usd:5} });
+    renderPlans();
+    fireEvent.click(await screen.findByRole("button", {name:"Добавить 30 суток · RUB"}));
+    await waitFor(() => expect(mockConfirm).toHaveBeenCalledOnce());
+    await act(async () => mockConfirm.mock.calls[0][0].onConfirm());
+    expect(screen.getByRole("button", {name:"Мастерская · RUB"})).toBeDisabled();
+    expect(screen.queryByRole("button", {name:/Добавить 30 суток/})).toBeNull();
     expect(analyticsService.createPayment).not.toHaveBeenCalled();
   });
 

@@ -572,7 +572,7 @@
   },
   "privacy": {
     "title": "Privacy Policy",
-    "updated": "Effective date: December 15, 2026",
+    "updated": "Effective date — December 16, 2026",
     "back": "← Back to Home",
     "requisites": {
       "title": "Operator information",
@@ -621,14 +621,18 @@
       {
         "h": "Service usage events",
         "p": "To improve onboarding, we record account-linked timestamps for registration, email verification, adding a project, successful scans, viewing a completed report and payment. Events do not contain verification codes or passwords and are accessible to the service owner. Public-page visits use a random browser identifier stored in localStorage for up to 30 days, the first landing-page path without parameters and the first source category. Registration links that identifier to account activity. These events do not store full referrer URLs, search terms, URL parameters or UTM values. Predefined markers for the Dsgners article and the BeRanked UI/UX case on Behance and Dprofile have separate source categories; the original link parameters are not stored. Internal checks are excluded from the measured funnel. We also record clicks on buttons leading to the demo and registration: the page, button type and random browser identifier; repeated clicks are grouped together. The tag preparation helper records only preparation of a non-empty list and successful copying, the page and the same random browser identifier. Entered tags and the result are processed locally and are not included in these events."
+      },
+      {
+        "h": "Workshop versions",
+        "p": "When you confirm a save, we associate the case name, selected text, tool and timestamp with the account shown. This enables access and comparison across devices. Workshop does not upload cover files. Case names and version text stay out of analytics events. Your history remains after expiry. You can delete individual versions in Workshop. Keep confidential client information out of saved text."
       }
     ]
   },
   "refund": {
     "title": "Refund Policy",
-    "updated": "Effective Date: July 15, 2026",
+    "updated": "Effective date — December 16, 2026",
     "back": "← Back",
-    "intro": "You may stop using a paid plan or credit pack at any time.",
+    "intro": "You can stop using a plan, credit pack or Workshop at any time.",
     "stepsTitle": "2. How to Request a Refund",
     "stepsDesc": "If you made an accidental payment or experienced service issues, follow these steps:",
     "footer": {
@@ -639,6 +643,10 @@
       {
         "h": "1. Withdrawing from services",
         "p": "Users may withdraw before access has actually been provided (credits added to the balance). BeRanked provides digital access immediately; used credits are not refundable."
+      },
+      {
+        "h": "Workshop",
+        "p": "Workshop is a one-time purchase. If saving was not activated, you paid twice or you want to request a refund, contact support with your order number, date and account email. Do not send passwords, codes or card details."
       }
     ],
     "steps": [
@@ -658,7 +666,7 @@
   },
   "offer": {
     "title": "Public Offer & Terms of Service",
-    "updated": "Effective Date: July 15, 2026",
+    "updated": "Effective date — December 16, 2026",
     "back": "← Back",
     "warning": "Please read these Terms carefully. Registering an account or purchasing subscription services constitutes your unconditional acceptance of this Agreement.",
     "requisites": {
@@ -670,23 +678,24 @@
     "sections": [
       {
         "h": "1. Service description and features",
-        "p": "1.1. The Contractor provides access to BeRanked, a SaaS service for analyzing public Behance data.",
+        "p": "1.1. BeRanked helps users prepare a Behance case study and track project positions by tag.",
         "italic": "Service features include automated monitoring of project search positions by specified tags, position history charts and management of check credits in the account, subject to the selected plan.",
         "list": [
           "A slot is a place for monitoring one project.",
-          "A credit is consumed when one tag is checked."
+          "A credit is consumed when one tag is checked.",
+          "Workshop stores up to 100 text versions in total across all cases and all five tools. Titles, descriptions, cover checks, case audits and competitor comparisons are free to use."
         ]
       },
       {
         "h": "2. Agreement and ordering",
         "p": "2.1. The Contractor grants a license to use the Service, and the User pays for access under the selected plan.",
-        "p2": "2.2. Users order access by registering an account and paying through an integrated payment system."
+        "p2": "2.2. Users order access by registering an account and paying through an integrated payment system. Check the account and amount before paying. Access goes to the BeRanked account that placed the order."
       },
       {
         "h": "3. Prices and payments",
         "p": "3.1. Service prices are listed in the Plans section.",
-        "p2": "3.2. Payments for plans and Fuel packs in RUB are processed through Robokassa. Selected Fuel packs can be paid for in USD through Lava.top when listed on the site. Available payment methods are shown on the payment provider page.",
-        "p3": "3.3. The service is considered provided when credits are added or the plan is activated in the User account."
+        "p2": "3.2. Payments for plans and Fuel packs in RUB are processed through Robokassa. Selected Fuel packs can be paid for in USD through Lava.top when listed on the site. Available payment methods are shown on the payment provider page. Workshop has separate one-time prices for 30 days of saving — 249 RUB through Robokassa or 5 USD through Lava.top. Choose an available currency before checkout.",
+        "p3": "3.3. The service is considered provided when credits are added or the plan is activated in the User account. In Workshop, saving is enabled for 30 days after payment confirmation. A repeat purchase adds 30 days to any remaining time. No automatic renewal. Monitoring plans and tag credits stay unchanged. Saved versions remain available to read, copy or delete after expiry."
       },
       {
         "h": "4. Refund terms",
