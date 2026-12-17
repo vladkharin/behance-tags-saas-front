@@ -27,6 +27,9 @@ beforeEach(() => {
 });
 describe("Admin browser exclusions", () => {
   it.each([
+    ["dsgners-slot", "Dsgners · название кейса Slot"],
+    ["dprofile-slot", "Dprofile · название кейса Slot"],
+    ["behance-slot", "Behance · название кейса Slot"],
     ["dsgners-lookbook", "Dsgners · лукбук"],
     ["dprofile-lookbook", "Dprofile · лукбук"],
     ["behance-lookbook", "Behance · лукбук"],
