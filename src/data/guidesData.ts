@@ -549,7 +549,7 @@ export const GUIDES_ARTICLES: GuideArticle[] = [
     readTime: "7 мин",
     readTimeEn: "7 min",
     publishedAt: "2026-08-26",
-    updatedAt: "2026-12-16",
+    updatedAt: "2026-12-17",
     author: {
       name: "Влад Харин",
       nameEn: "Vlad Kharin",
@@ -632,6 +632,8 @@ export const GUIDES_ARTICLES: GuideArticle[] = [
         <li>Не располагайте важные детали вплотную к краям; проверьте фактический кроп перед сохранением.</li>
         <li>Обложка должна соответствовать содержанию проекта. Красивый, но посторонний кадр создаёт неверное ожидание.</li>
       </ul>
+      <p>Закройте обложку и прочитайте первые слова названия. Для вымышленной школы «Такт» <a href="/behance-title-generator">генератор названий</a> предлагает «Такт — дизайн сайта · Запись на уроки музыки». По началу «Такт — дизайн сайта» понятно, что сделал дизайнер. А что может сделать ученик?</p>
+      <p>Перепишите заголовок вручную. Например, <strong>«Запись на уроки музыки — сайт школы „Такт“»</strong>. Сравните оба варианта в узкой карточке. В каком из них сразу видно, на что можно записаться?</p>
       <h2 id="export">Размеры изображений и экспорт из Figma</h2>
       <p>Размер обложки и ширина контента — разные параметры. В <a href="https://help.behance.net/hc/en-us/articles/204484614-Guide-Formatting-Images-For-Display-On-Behance" target="_blank" rel="noopener noreferrer">справке по форматам изображений</a> Behance указывает отображение контента шириной 1400 px и до 2800 px при раскрытии. Рекомендация сервиса — JPEG/PNG шириной до 2800 px и размером до 10 МБ на изображение; цветовое пространство RGB. PDF напрямую в проект не загружается.</p>
       <ol>
@@ -729,6 +731,8 @@ export const GUIDES_ARTICLES: GuideArticle[] = [
       <p>The <a href="https://help.behance.net/hc/en-us/articles/360033998134-Guide-Cover-Images" target="_blank" rel="noopener noreferrer">official cover guide</a> specifies a minimum upload of <strong>808 × 632 px</strong>. This is a cover minimum, not the size for every project image. Check the crop in the Behance editor.</p>
       <p><a href="/behance-cover-checker">Preview the cover crop</a> before publishing. Without extra zoom, the frame shows about 72% of the width of a 16:9 image or 78% of the height of a square image. Check the <a href="https://help.behance.net/hc/en-us/articles/204483484-Guide-Cover-Image-Project-Title" target="_blank" rel="noopener noreferrer">202 × 158 px thumbnail</a>. If the café name gets cut off, move it closer to the centre in your layout and compare both versions.</p>
       <ul><li>Use one clear subject rather than many tiny details.</li><li>Review the cover at thumbnail size; keep any text short.</li><li>Keep important details away from crop boundaries.</li><li>Make the cover representative of the actual work.</li></ul>
+      <p>Hide the cover and read the first few words. For a fictional pottery studio, the <a href="/behance-title-generator">title generator</a> suggests “Kiln — Website Design · Pottery Class Booking”. “Kiln — Website Design” tells you what the designer made. What can a visitor do?</p>
+      <p>Try a manual edit. <strong>“Book a Pottery Class — Kiln Studio Website”</strong>. Compare both versions in the narrow card preview. Which one makes the booking task clear at a glance?</p>
       <h2 id="export">Image dimensions and Figma export</h2>
       <p>Cover dimensions differ from content width. The <a href="https://help.behance.net/hc/en-us/articles/204484614-Guide-Formatting-Images-For-Display-On-Behance" target="_blank" rel="noopener noreferrer">official image guide</a> describes 1400 px project display and up to 2800 px in lightbox view. It suggests JPEG/PNG images up to 2800 px wide and 10 MB, using RGB. Direct PDF uploads are unsupported.</p>
       <ol>

@@ -182,6 +182,24 @@ describe("Search metadata", () => {
     }
   });
 
+  it("distinguishes generated titles from manual edits in the cover section", () => {
+    const guide = GUIDES_ARTICLES.find(article => article.slug === "kak-oformit-kejs-chtoby-ego-zametili-klienty")!;
+    for (const [brief, edit] of [
+      [{ brand: "Такт", work: "Дизайн сайта", subject: "Запись на уроки музыки", detail: "", language: "ru" }, "Запись на уроки музыки — сайт школы „Такт“"],
+      [{ brand: "Kiln", work: "Website Design", subject: "Pottery Class Booking", detail: "", language: "en" }, "Book a Pottery Class — Kiln Studio Website"],
+    ] as const) {
+      const { contentHtml } = getLocalizedArticle(guide, brief.language);
+      const cover = contentHtml.split('id="cover"')[1].split('id="export"')[0];
+      const titles = buildCaseTitles(brief);
+      const generated = titles.find(title => title.angle === "brand")!;
+      expect(cover).toContain(generated.text);
+      expect(cover).toContain(brief.language === "ru" ? "вручную" : "manual edit");
+      expect(cover).toContain(edit);
+      expect(titles.map(title => title.text)).not.toContain(edit);
+      expect(cover).toContain('href="/behance-title-generator"');
+    }
+  });
+
   it("uses actual guide and niche content in both languages", () => {
     const guide = GUIDES_ARTICLES[0]; const niche = NICHE_TAGS_DATA[0];
     expect(getPageMetadata(`/guides/${guide.slug}`).description).toBe(guide.excerpt);

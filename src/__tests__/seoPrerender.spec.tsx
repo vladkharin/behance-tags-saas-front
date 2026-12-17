@@ -164,6 +164,15 @@ describe("Public HTML without browser APIs", () => {
     }
   });
 
+  it("serves the title revision and current article date before JavaScript loads", async () => {
+    const slug = "kak-oformit-kejs-chtoby-ego-zametili-klienty";
+    const guide = GUIDES_ARTICLES.find(article => article.slug === slug)!;
+    const html = await renderPage(`/guides/${slug}`);
+    expect(html).toContain("Такт — дизайн сайта · Запись на уроки музыки");
+    expect(html).toContain("«Запись на уроки музыки — сайт школы „Такт“»");
+    expect(html).toContain(`"dateModified":"${guide.updatedAt}"`);
+  });
+
   it("renders the guide body and crawlable article links", async () => {
     const article = GUIDES_ARTICLES[0];
     const detail = await renderPage(`/guides/${article.slug}`);
