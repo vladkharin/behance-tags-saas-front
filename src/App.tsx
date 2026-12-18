@@ -17,7 +17,7 @@ import { ToastContainer } from "./components/ui/ToastContainer";
 import { ConfirmModal } from "./components/ui/ConfirmModal";
 import { AuthForm } from "./components/AuthForm";
 import { useAuth } from "./hooks/useAuth";
-import { Dashboard } from "./pages/Dashboard";
+import { deferRoute } from "./components/deferRoute";
 import { Plans } from "./pages/Plans";
 import { LandingPage } from "./pages/LandingPage";
 import { PrivacyPage } from "./pages/PrivacyPage";
@@ -29,11 +29,13 @@ import { GuideDetailPage } from "./pages/GuideDetailPage";
 import { TagsCatalogPage } from "./pages/TagsCatalogPage";
 import { NicheTagDetailPage } from "./pages/NicheTagDetailPage";
 import { TagGeneratorPage } from "./pages/TagGeneratorPage";
-import { AdminDashboard } from "./pages/AdminDashboard";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 import { PageMetadata } from "./components/PageMetadata";
 import { NotFoundPage } from "./pages/NotFoundPage";
 import { getLegacyGuideRedirect } from "./seo/legacyGuides";
+
+const Dashboard = deferRoute(() => import("./pages/Dashboard").then(module => module.Dashboard));
+const AdminDashboard = deferRoute(() => import("./pages/AdminDashboard").then(module => module.AdminDashboard));
 
 const AuthRoute: React.FC = () => {
   const { isAuthenticated } = useAuth();

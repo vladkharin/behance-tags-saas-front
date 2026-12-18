@@ -80,7 +80,7 @@ describe('Public prerender after the real client tree mounts', () => {
     vi.mocked(api.get).mockClear();
     vi.mocked(api.post).mockClear();
     await mountClient();
-    expect(screen.getByRole('heading', { level: 1, name: MOCK_DEMO_PROJECT.title })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: MOCK_DEMO_PROJECT.title })).toBeInTheDocument();
     expect(screen.getByText(i18n.t('dashboard.demo.sampleNotice'))).toBeInTheDocument();
     expect(screen.getByText(i18n.t('common.rankMethod.title'))).toBeInTheDocument();
     for (const tag of MOCK_DEMO_DETAILS.tagsMatrix) {
