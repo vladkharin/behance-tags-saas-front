@@ -1,3 +1,4 @@
+import { notesToFacts } from "../utils/briefNotes";
 import { Workshop } from "../components/Workshop";
 import { useTabDraft } from "../context/caseOwner";
 import { useAuditTransfer } from "../context/useAuditTransfer";
@@ -89,6 +90,8 @@ export function DescriptionGeneratorPage() {
   const hasWork = !!entry && (!!draft || Object.values(facts).some(Boolean));
   const [previous, setPrevious] = useState<Entry | null>(null);
   const [stored, setStored, saveInTab] = useTabDraft(readDescription, saveDescription);
+  const [notes,setNotes] = useState("");
+  const [notesError,setNotesError]=useState<ReturnType<typeof descriptionIssue>>();
   const [issue, setIssue] = useState<ReturnType<typeof descriptionIssue>>();
   const [notice, setNotice] = useState<Notice>();
   const sequence = useRef(0);
@@ -134,7 +137,27 @@ export function DescriptionGeneratorPage() {
     }
     document.getElementById("cd-title")?.focus();
   }
+  function draftNotes() {
+    const next=notesToFacts(notes,language);
+    if(!next.title && !draft && !paragraphs.some(k=>facts[k])) next.title=facts.title;
+    const error=descriptionIssue(next);
+    if(error && error.reason!=="task" && error.reason!=="detail"){
+      setNotesError(error);
+      return;
+    }
+    const ready=error?null:composeDescription(next,language);
+    replace({facts:next,language,draft:ready});
+    setNotes("");setNotesError(undefined);
+    if(error){
+      setIssue(error);
+      document.getElementById("cd-"+error.field)?.focus();
+    }else{
+      observe("generate",isExample(next));
+      scrollResult();
+    }
+  }
   function clearForm() {
+    setNotes("");setNotesError(undefined);
     resetNotice();
     setCurrentEntry(null);
     setPrevious(null);
@@ -240,6 +263,21 @@ export function DescriptionGeneratorPage() {
                 onClick={()=>{ resetNotice(); setEntry({facts,draft,language:item}); }}>{item.toUpperCase()}</button>)}
             </div>
           </div>
+          {!pendingTitle && <div className="case-note">
+            <div className="ct-field">
+              <label htmlFor="cd-notes">{en?"Draft from notes":"Черновик из заметок"}</label>
+              <textarea rows={4} id="cd-notes" className="ym-disable-keys" autoComplete="off"
+                value={notes} onChange={event=>{setNotes(event.target.value);setNotesError(undefined);}}
+                placeholder={en?"Simplify shift swaps for nurses. I merged two screens. In the prototype, three screens replaced seven.":"Упростить обмен сменами между медсёстрами. Объединил выбор даты и поиск коллеги. В прототипе осталось три экрана вместо семи."}/>
+            </div>
+            <p>{en?"Paste sentences or a list. We sort the facts locally. Check each section before copying.":"Вставьте текст или список. Разложим факты по разделам в браузере. Проверьте их перед копированием."}</p>
+            {notes.trim() && <>
+              {(draft||paragraphs.some(k=>facts[k])) && <p>{en?"Replaces the form. You can undo this.":"Данные в форме заменятся. Можно отменить."}</p>}
+              {notesError && <p role="alert">{messages[notesError.reason][l]}</p>}
+              <button type="button" className="ct-transfer" onClick={draftNotes}>{en?"Organize notes":"Разобрать заметки"}<Icon name="arrow"/></button>
+              <button type="button" className="ct-reset" onClick={()=>{setNotes("");setNotesError(undefined);}}>{en?"Discard notes":"Удалить заметки"}</button>
+            </>}
+          </div>}
           <p className="ct-caption">{en ? "Start with the task and one more detail. Use the language you want to publish in. Your answers are not translated."
             : "Начните с задачи и ещё одного факта. Пишите на языке публикации. Автоматического перевода нет."}</p>
           <div className="tg-examples ct-samples">
