@@ -1,3 +1,5 @@
+import { CaseWorkspace } from "../context/caseWorkspace";
+import { useAuditTransfer } from "../context/useAuditTransfer";
 import { copyText } from "../utils/clipboard";
 import React, { useEffect, useMemo } from "react";
 import { Link, Navigate, useParams, useNavigate, useLocation } from "react-router-dom";
@@ -15,6 +17,9 @@ import { RELATED_GUIDES } from "../seo/relatedGuides";
 export const GuideDetailPage: React.FC = () => {
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
+  const toAudit = useAuditTransfer();
+  const { guideTags, keepGuideTags } = React.useContext(CaseWorkspace);
+  const [manualLink, setManualLink] = React.useState("");
   const { hash, pathname, search } = useLocation();
   const { theme, toggleTheme } = useTheme();
   const { t, i18n } = useTranslation();
@@ -126,8 +131,12 @@ export const GuideDetailPage: React.FC = () => {
     "keywords": article.keywords.join(", "),
   };
 
+  const anchor = article.tableOfContents?.some(item => "#" + item.id === hash) ? hash : "";
+  const shareUrl = getPageMetadata("/guides/" + article.slug, language).canonical + anchor;
   const handleCopyLink = async () => {
-    if (!(await copyText(window.location.href))) {
+    const copied = await copyText(shareUrl);
+    setManualLink(copied ? "" : shareUrl);
+    if (!copied) {
       showToast(t("common.copyFailed"), "warning");
       return;
     }
@@ -191,6 +200,11 @@ export const GuideDetailPage: React.FC = () => {
             </button>
           </div>
         </div>
+        {manualLink === shareUrl &&
+          <label className="block mx-auto max-w-4xl px-4 pb-3 text-sm">
+            {language === "en" ? "Select and copy the link" : "Выделите и скопируйте ссылку"}
+            <input className="w-full border rounded p-2" readOnly value={manualLink} onFocus={e => e.currentTarget.select()} />
+          </label>}
       </header>
 
       {/* 2. ARTICLE HERO & BREADCRUMBS */}
@@ -289,6 +303,12 @@ export const GuideDetailPage: React.FC = () => {
         {pathname === TAG_HELPER_PATH && (
           <div onClick={handleArticleLink}>
             <ProjectTagHelper
+              initialDraft={guideTags}
+              onEdit={() => { if (guideTags) keepGuideTags(null); }}
+              onAudit={(draft, example) => {
+                keepGuideTags(draft);
+                toAudit({ tags: draft.selected.join("\n"), example });
+              }}
               language={language}
               onAction={(action) => { void recordTagHelperAction(pathname, action); }}
             />
