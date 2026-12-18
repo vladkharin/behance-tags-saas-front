@@ -1,0 +1,20 @@
+.publication-example, .publication-editor {
+  display: grid; grid-template-columns: minmax(0,1fr); gap: 12px; min-width: 0;
+  overflow-wrap: anywhere; font-size: 14px; line-height: 1.55;
+}
+.publication-example {
+  padding: clamp(14px, 3vw, 22px); border-radius: 16px; margin-block: 12px;
+  background: var(--tg-soft, #edf3ff); color: var(--tg-ink, #131923);
+}
+.dark .publication-example { background: var(--tg-soft, #1c2a48); color: #f7f9ff; }
+.publication-switch { display:flex; flex-wrap:wrap; gap:6px; }
+.publication-example .publication-switch button {
+  min-height:44px; width:auto; padding: 8px 14px; border-radius:12px;
+  font-weight:700; color:inherit; background:transparent; cursor:pointer;
+}
+.publication-example .publication-switch button[aria-pressed=true] { color:white; background:#0758df; }
+.publication-switch button:focus-visible { outline:2px solid currentColor; outline-offset:3px; }
+.publication-example p { margin: 6px 0 0; color:inherit; }
+.publication-example .publication-note { border-inline-start:3px solid var(--tg-blue,#5882da); padding-inline-start:10px; margin-top:14px; }
+.publication-editor label { display:grid; grid-template-columns:minmax(0,1fr); }
+.publication-editor pre { margin:0; }

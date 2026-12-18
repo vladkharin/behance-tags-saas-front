@@ -1,3 +1,5 @@
+import { recordCtaClick } from "../services/acquisition";
+import { PublicationExample } from "./PublicationCopy";
 import { useContext, useEffect, useRef } from "react";
 import { AuthContext } from "../context/AuthContextInstance";
 import { CaseOwner } from "../context/caseOwner";
@@ -27,12 +29,13 @@ export function Workshop(props: Props) {
       owner={{ id: account.id, email: account.email }} {...props}/> :
       <section className="tg-card workshop" aria-labelledby="ws-title">
         <h2 id="ws-title">{en ? "Workshop" : "Мастерская"}</h2>
-        <p>{en ? "This tool is free. Workshop lets you save and compare up to 100 text versions across five tools in your account."
-          : "Помощник бесплатный. В Мастерской можно хранить и сравнивать до 100 текстовых версий из пяти помощников в своём аккаунте."}</p>
-        <p>{en ? "Saving is purchased for 30 days. Files stay on your device. Copy your work before signing in."
-          : "Сохранение оплачивается на 30 суток. Файлы остаются на устройстве. Перед входом скопируйте свою работу."}</p>
+        <p>{en ? "All five tools are free. Save drafts under one case name in Workshop, then pair your best title with the right description. Check them together and export clean text for Behance."
+          : "Все пять помощников бесплатны. В Мастерской сохраните варианты под одним именем кейса. Выберите название и описание, проверьте их вместе и заберите текст для Behance без служебных пометок."}</p>
+        <PublicationExample en={en} track/>
+        <p>{en ? "Save up to 100 text versions per account. Saving is purchased for 30 days. Files stay on your device. Copy your work before signing in."
+          : "До 100 текстовых версий на аккаунт. Сохранение оплачивается на 30 суток. Файлы остаются на устройстве. Перед входом скопируйте свою работу."}</p>
         <div className="ws-buttons">
-          <a href="/plans#workshop" target="_blank" rel="noopener noreferrer">{en ? "Workshop pricing ↗" : "Стоимость Мастерской ↗"}</a>
+          <a onClick={() => void recordCtaClick(window.location.pathname, "workshop_pricing")} href="/plans#workshop" target="_blank" rel="noopener noreferrer">{en ? "Workshop pricing ↗" : "Стоимость Мастерской ↗"}</a>
           {auth?.isAuthenticated
             ? <p role="status">{en ? "Verify your account to see saved versions." : "Для просмотра версий нужна проверка аккаунта."}</p>
             : <a href="/auth?workshop=history">{en ? "Sign in to view versions" : "Войти и посмотреть версии"}</a>}

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { downloadDescription } from "../utils/descriptionSession";
 import { Workshop } from "../components/Workshop";
 import WorkshopPanel from "../components/WorkshopPanel";
 import { AuthContext, type AuthContextType } from "../context/AuthContextInstance";
@@ -7,6 +8,7 @@ import { CaseOwner } from "../context/caseOwner";
 import { copyText } from "../utils/clipboard";
 import type { Version, WorkshopData } from "../api/workshop";
 
+vi.mock("../utils/descriptionSession", () => ({downloadDescription:vi.fn()}));
 vi.mock("../api/axios", () => ({ default: { defaults: { baseURL: "https://api.example.test" } } }));
 vi.mock("../utils/clipboard", () => ({ copyText: vi.fn().mockResolvedValue(true) }));
 
@@ -182,5 +184,65 @@ describe("Workshop versions", () => {
     click(content ? "Review & save" : "My versions");
     await screen.findByText("No saved versions yet.");
     expect(screen.queryByLabelText("Case name")).toBeNull();
+  });
+});
+
+describe("publication copy", () => {
+  const title = { ...first, content:"Linea — coffee packaging" };
+  const draft: Version = { ...title, tool:"description", id:"draft", content:"I redesigned a mobile banking app." };
+  const final = { ...draft, id:"final", content:"I designed three coffee bags for Linea." };
+  const notes: Version = { ...title, id:"audit", tool:"audit", content:"Private audit notes" };
+
+  async function assemble() {
+    load({activeUntil:null,versions:[title,draft,final,next,notes]});
+    render(<WorkshopPanel owner={owner} tool="audit" content="" en/>);
+    click("My versions");
+    fireEvent.click(await screen.findByText("Assemble your Behance copy"));
+    const titles = await screen.findByLabelText("Saved title");
+    expect(titles.querySelectorAll("option")).toHaveLength(2);
+    fireEvent.change(titles, {target:{value:title.id}});
+    expect(screen.queryByText("Copy both parts")).toBeNull();
+    fireEvent.change(screen.getByLabelText("Saved description"), {target:{value:draft.id}});
+  }
+  it("checks the selected pair, switches versions and only copies the reviewed text after expiry",async () => {
+    await assemble();
+    expect(screen.getByText("Review or choose another version")).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Saved description"), {target:{value:final.id}});
+    expect(screen.queryByText("Review or choose another version")).toBeNull();
+    click("Download text · TXT");
+    expect(downloadDescription).toHaveBeenCalledWith(title.content + "\n\n" + final.content, "behance-publication.txt");
+    click("Copy both parts");
+    await screen.findByText("Text copied.");
+    expect(copyText).toHaveBeenCalledWith(title.content + "\n\n" + final.content);
+    expect(api).toHaveBeenCalledTimes(2);
+    load({activeUntil:null,versions:[title,draft]});
+    click("Refresh");
+    await waitFor(()=>expect(screen.queryByText("Copy both parts")).toBeNull());
+    expect(screen.getByLabelText("Saved description")).toHaveValue("");
+  });
+  it("closes private results on session change instead of exporting", async () => {
+    await assemble();
+    localStorage.setItem("token","other");
+    click("Copy both parts");
+    expect(copyText).not.toHaveBeenCalled();
+    expect(screen.queryByText("Copy both parts")).toBeNull();
+    expect(screen.getByRole("alert")).toHaveTextContent("Check your account");
+  });
+  it("offers a manual fallback and clears it on a new selection", async () => {
+    await assemble();
+    vi.mocked(copyText).mockResolvedValueOnce(false);
+    click("Copy both parts");
+    expect(await screen.findByLabelText("Publication text")).toHaveValue(title.content+"\n\n"+draft.content);
+    fireEvent.change(screen.getByLabelText("Saved description"), {target:{value:final.id}});
+    expect(screen.queryByLabelText("Publication text")).toBeNull();
+  });
+  it.each([true,false])("shows a real warning on the sample and allows a correction in either language %s", en => {
+    render(<Workshop en={en} tool="title" content="private"/>);
+    const note = () => document.querySelector(".publication-note")?.textContent;
+    expect(note()?.length).toBeGreaterThan(40);
+    expect(note()).not.toContain(en ? "now explains" : "Теперь понятно");
+    click(en ? "Revision 2" : "Версия 2");
+    expect(note()).toContain(en ? "now explains" : "Теперь понятно");
+    expect(document.body.textContent).not.toContain("private");
   });
 });
