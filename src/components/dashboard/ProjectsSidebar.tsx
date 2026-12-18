@@ -149,6 +149,19 @@ export const ProjectsSidebar: React.FC<ProjectsSidebarProps> = ({
           </span>
         </button>
 
+        <nav className="grid grid-cols-2 gap-1.5" aria-label={i18n.language === "ru" ? "Подготовка кейса" : "Project preparation"}>
+          {[
+            ["/behance-project-audit", i18n.language === "ru" ? "Аудит кейса" : "Project audit"],
+            ["/behance-project-audit#workshop", i18n.language === "ru" ? "Мастерская" : "Workshop"],
+          ].map(([href, label]) => (
+            <a key={href} href={href} target="_blank" rel="noopener noreferrer"
+              aria-label={label + (i18n.language === "ru" ? " (новая вкладка)" : " (new tab)")}
+              className="flex items-center justify-center gap-1 min-h-11 rounded-xl bg-zinc-100 dark:bg-white/5 text-xs font-semibold hover:text-behance-blue dark:hover:text-blue-300 focus-visible:outline-2 focus-visible:outline-offset-2">
+              {label}<span aria-hidden="true">↗</span>
+            </a>
+          ))}
+        </nav>
+
         <div className="pt-2">
           <span className="text-[9px] font-black uppercase tracking-widest opacity-40 px-2 block mb-1.5">
             {t("sidebar.monitoredCases", { current: projects.length, max: maxProjects })}

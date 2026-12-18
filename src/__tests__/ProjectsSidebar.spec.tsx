@@ -50,6 +50,14 @@ describe('ProjectsSidebar Component', () => {
       </ThemeContext.Provider>
     );
 
+    for (const [label, href] of [["Аудит кейса", "/behance-project-audit"], ["Мастерская","/behance-project-audit#workshop"]]) {
+      const links = screen.getAllByRole("link", {name:label + " (новая вкладка)"});
+      for (const link of links) {
+        expect(link).toHaveAttribute("href",href);
+        expect(link).toHaveAttribute("target","_blank");
+        expect(link).toHaveAttribute("rel","noopener noreferrer");
+      }
+    }
     expect(screen.getAllByText(/Awesome 3D Animation Case/i).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/демо-проект/i).length).toBeGreaterThan(0);
   });

@@ -1,3 +1,4 @@
+import { workshopPaths, workshopPath } from "./data/workshopPaths";
 import { CompetitorAnalysisPage } from "./pages/CompetitorAnalysisPage";
 import { ProjectAuditPage } from "./pages/ProjectAuditPage";
 import { useContext, useEffect } from "react";
@@ -39,11 +40,14 @@ const AuthRoute: React.FC = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { state } = useLocation();
-  const { comparison } = useContext(CaseWorkspace);
+  const { comparison, carry } = useContext(CaseWorkspace);
 
   if (isAuthenticated) {
+    if (state?.workshopLogin === true && carry) {
+      return <Navigate to={workshopPaths[carry.tool] + "#workshop"} replace state={{ workshopReturn:true }}/>;
+    }
     if (searchParams.get("workshop") === "history") {
-      return <Navigate to="/behance-title-generator#workshop" replace />;
+      return <Navigate to={workshopPath(searchParams.get("tool")) + "#workshop"} replace />;
     }
     // A guest may return to a price review, never to an automatic payment.
     if (state?.workshopCurrency === "RUB" || state?.workshopCurrency === "USD") {
@@ -61,8 +65,8 @@ const AuthRoute: React.FC = () => {
   return (
     <AuthForm
       initialMode={searchParams.get("mode") === "register" ? "register" : "login"}
-      onNavigatePrivacy={() => navigate("/privacy")}
-      onNavigateTerms={() => navigate("/terms")}
+      onNavigatePrivacy={() => carry ? window.open("/privacy", "_blank", "noopener,noreferrer") : navigate("/privacy")}
+      onNavigateTerms={() => carry ? window.open("/terms", "_blank", "noopener,noreferrer") : navigate("/terms")}
     />
   );
 };
