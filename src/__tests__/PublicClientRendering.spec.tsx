@@ -54,6 +54,16 @@ async function mountClient() {
   root = createRoot(document.getElementById('root')!);
   await act(async () => { root!.render(<StrictMode><ThemeProvider><App /></ThemeProvider></StrictMode>); });
 }
+function expectGuidePreview(language: 'en' | 'ru') {
+  const page = getPageMetadata(pathname, language);
+  expect(schema().image).toBe(page.image);
+  for (const field of ['og:image', 'twitter:image']) {
+    const attr = field === 'og:image' ? 'property' : 'name';
+    expect(document.querySelectorAll(`meta[${attr}="${field}"]`)).toHaveLength(1);
+    expect(document.querySelector(`meta[${attr}="${field}"]`)).toHaveAttribute('content', page.image);
+    expect(document.querySelector(`meta[${attr}="${field}:alt"]`)).toHaveAttribute('content', page.imageAlt);
+  }
+}
 function schema() {
   return JSON.parse(document.querySelector('script[type="application/ld+json"]')!.textContent!);
 }
@@ -111,11 +121,13 @@ describe('Public prerender after the real client tree mounts', () => {
     expect(document.title).toBe(`${article.titleEn} — BeRanked`);
     expect(document.documentElement.lang).toBe('en');
     expect(schema()).toMatchObject({ headline: article.titleEn, inLanguage: 'en' });
+    expectGuidePreview('en');
     expect(localStorage.getItem('i18nextLng')).toBe('en');
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'EN' })));
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(article.title);
     expect(document.title).toBe(`${article.title} — BeRanked`);
     expect(schema().inLanguage).toBe('ru');
+    expectGuidePreview('ru');
     expect(localStorage.getItem('i18nextLng')).toBe('ru');
   });
 

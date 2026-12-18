@@ -47,6 +47,15 @@ function inspectPage(html, expected, route) {
       assert.equal(one(`head meta[property="og:${field}"]`).content, value, `${route}: wrong og:${field}`);
     }
 
+    for (const [field, value] of Object.entries({
+      "og:image": expected.image, "og:image:alt": expected.imageAlt, "og:image:type": "image/png",
+      "og:image:width": "1200", "og:image:height": "630", "twitter:card": "summary_large_image",
+      "twitter:image": expected.image, "twitter:image:alt": expected.imageAlt,
+    })) {
+      const attr = field.startsWith("og:") ? "property" : "name";
+      assert.equal(one(`head meta[${attr}="${field}"]`).content, value, route + ": wrong " + field);
+    }
+
     const links = new Set();
     for (const link of doc.querySelectorAll("body a[href]")) {
       if (link.relList.contains("nofollow") || link.closest("[hidden], [aria-hidden=true]")) continue;
@@ -180,7 +189,21 @@ function sectionById(html, id) {
   }
   return "";
 }
+// Inspect the binaries copied by Vite, including the English cards used in the SPA.
+const previews = new Set();
 for (const entry of entries) {
+  for (const lang of ["ru", "en"]) {
+    const { image, imageAlt } = getPageMetadata(entry.path, lang);
+    assert.ok(imageAlt.trim(), entry.path + ": missing alternative text");
+    assert.match(image, /^https:\/\/beranked\.domcraft\.digital\/images\/share\/v2\/[a-z]+-(ru|en)\.png$/);
+    if (previews.has(image)) continue;
+    const png = await readFile(path.join("dist", new URL(image).pathname));
+    assert.equal(png.subarray(0, 8).toString("hex"), "89504e470d0a1a0a", image);
+    assert.equal(png.readUInt32BE(16), 1200, image);
+    assert.equal(png.readUInt32BE(20), 630, image);
+    if (entry.path === "/" && lang === "ru") assert.deepEqual(await readFile("dist/og-image.png"), png);
+    previews.add(image);
+  }
   const file = path.join("dist", entry.path.slice(1), "index.html");
   const html = await readFile(file, "utf8");
   const expected = getPageMetadata(entry.path);

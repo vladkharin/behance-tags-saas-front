@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { getPageMetadata, SITE_URL } from "../seo/metadata";
+import { getPageMetadata } from "../seo/metadata";
 
 function setMeta(attribute: "name" | "property", key: string, content: string) {
   let element = document.head.querySelector<HTMLMetaElement>(`meta[${attribute}="${key}"]`);
@@ -29,7 +29,14 @@ export function PageMetadata() {
     setMeta("property", "og:description", metadata.description);
     setMeta("property", "og:url", metadata.canonical);
     setMeta("property", "og:type", metadata.type);
-    setMeta("property", "og:image", `${SITE_URL}/og-image.png`);
+    setMeta("property", "og:image", metadata.image);
+    setMeta("property", "og:image:alt", metadata.imageAlt);
+    setMeta("property", "og:image:type", "image/png");
+    setMeta("property", "og:image:width", "1200");
+    setMeta("property", "og:image:height", "630");
+    setMeta("name", "twitter:card", "summary_large_image");
+    setMeta("name", "twitter:image", metadata.image);
+    setMeta("name", "twitter:image:alt", metadata.imageAlt);
     setMeta("name", "twitter:title", metadata.title);
     setMeta("name", "twitter:description", metadata.description);
 

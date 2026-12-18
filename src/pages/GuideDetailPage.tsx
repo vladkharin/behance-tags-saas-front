@@ -9,6 +9,7 @@ import { GUIDE_PROJECT_CTAS, recordCtaClick, recordTagHelperAction, TAG_HELPER_P
 import { ProjectTagHelper } from "../components/guides/ProjectTagHelper";
 import { GuideProjectLinkForm } from "../components/guides/GuideProjectLinkForm";
 import { normalizeLanguage } from "../utils/language";
+import { getPageMetadata } from "../seo/metadata";
 import { RELATED_GUIDES } from "../seo/relatedGuides";
 
 export const GuideDetailPage: React.FC = () => {
@@ -101,7 +102,7 @@ export const GuideDetailPage: React.FC = () => {
     "headline": article.title,
     "description": article.excerpt,
     "inLanguage": language,
-    "image": "https://beranked.domcraft.digital/og-image.png",
+    "image": getPageMetadata(pathname, language).image,
     "datePublished": article.publishedAt,
     "dateModified": article.updatedAt,
     "author": {
