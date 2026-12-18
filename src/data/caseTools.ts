@@ -42,8 +42,8 @@ export const caseTools = [
     id: "competitors", to: "/behance-competitor-analysis", ru: "Сравнение", en: "Compare",
     workshopRu: "Конкуренты", workshopEn: "Competitors",
     actionRu: "Сравнить конкурентов", actionEn: "Compare competitors",
-    detailRu: "Добавьте примеры вручную и найдите общие теги в выборке.",
-    detailEn: "Enter references manually and find tags shared across your sample.",
+    detailRu: "Выберите работы из коллекции или добавьте свои и сравните теги.",
+    detailEn: "Choose from the collection or add your own references to compare tags.",
     terms: "анализ конкуренты конкурентов сравнение референсы competitor analysis",
   },
 ] as const;

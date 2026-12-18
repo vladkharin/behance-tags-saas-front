@@ -1,3 +1,4 @@
+import { containsFocus, inspectDetail } from "../utils/coverFocus";
 import { Workshop } from "../components/Workshop";
 import { useAuditTransfer } from "../context/useAuditTransfer";
 import { useEffect, useRef, useState, type PointerEvent, type DragEvent } from "react";
@@ -58,6 +59,8 @@ export function CoverCheckerPage() {
   const toAudit=useAuditTransfer();
   const {i18n}=useTranslation();
   const en=i18n.language.startsWith("en"), l=en?1:0;
+  const [detail,setDetail]=useState<ReturnType<typeof inspectDetail>>(null);
+  const [restoreFrame,setRestoreFrame]=useState<{frame:Frame;marked:boolean}>();
   const [snapshot,setSnapshot]=useState<Snapshot|null>(null);
   const [checked,setChecked]=useState<Snapshot|null>(null);
   const [prior,setPrior]=useState<Snapshot|null>(null);
@@ -76,6 +79,8 @@ export function CoverCheckerPage() {
   const stage=useRef<HTMLElement>(null);
   const report=snapshot?.report;
   const focus:Frame=report?.frame ?? center;
+  const suggested=focus.light?detail?.light:detail?.dark;
+  const lockedOut=snapshot?.marked && suggested && !containsFocus(snapshot.report.source,suggested.frame,focus);
   const text=snapshot ? coverReportText(snapshot.report,en,snapshot.marked) : "";
   const pending = checked!==snapshot;
   useEffect(()=>()=>{ epoch.current++;revision.current++;image.current?.close();image.current=null; },[]);
@@ -100,7 +105,7 @@ export function CoverCheckerPage() {
   }
   function clear() {
     epoch.current++;invalidate();image.current?.close();image.current=null;
-    setBusy(false);setSnapshot(null);setChecked(null);setPrior(null);picker.current?.focus();
+    setDetail(null);setRestoreFrame(undefined);setBusy(false);setSnapshot(null);setChecked(null);setPrior(null);picker.current?.focus();
   }
   async function load(input: File|"wide"|"square") {
     const id=++epoch.current;
@@ -111,6 +116,8 @@ export function CoverCheckerPage() {
       next=sample ? await sampleBitmap(input==="square") : await decodeCover(input);
       if(id!==epoch.current) return;
       const item=previewCover(next,center,false,sample);
+      try {setDetail(inspectDetail(next));} catch {setDetail(null);}
+      setRestoreFrame(undefined);
       image.current?.close();image.current=next;next=undefined;
       const compare=checked && checked.example===item.example;
       setPrior(compare?checked:null);setChecked(item);setSnapshot(item);
@@ -229,6 +236,20 @@ export function CoverCheckerPage() {
               {focus.fit ? <p className="cc-note">{en?"The whole image is centered. Check the thumbnail and choose a background for the padding and any transparent areas."
                 :"Картинка целиком по центру. Посмотрите на миниатюру и выберите фон для полей и прозрачных участков."}</p> : <>
               <p className="cc-note">{en?"Click the main subject or use the sliders. Shaded areas are outside the crop.":"Нажмите на главный объект или сдвиньте ползунки. Затемнённые части не войдут в кадр."}</p>
+              {(suggested || restoreFrame) && <div className="case-note">
+                <strong>{en?"Crop around detail":"Кадр по деталям"}</strong>
+                {lockedOut && <p role="status">{en?"The automatic crop would put your point at risk. Keep the current crop or fit the full image.":"Автокадр может обрезать отмеченный объект. Оставьте свой кадр или вместите изображение целиком."}</p>}
+                {suggested && !lockedOut && <p>{en?
+                  `Local contrast score at 100% zoom. Center ${suggested.before}/100, suggested crop ${suggested.after}/100. Check the actual subject and text by eye.`:
+                  `Сохранность контрастных границ при масштабе 100%. По центру — ${suggested.before}/100, в предложенном кадре — ${suggested.after}/100. Объект и текст проверьте глазами.`}</p>}
+                {restoreFrame?<button type="button" className="ct-reset" disabled={busy} onClick={()=>{
+                  adjust(restoreFrame.frame,restoreFrame.marked);setRestoreFrame(undefined);
+                }}>{en?"Restore previous framing":"Вернуть свой кадр"}</button>:
+                suggested && !lockedOut && <button type="button" className="ct-reset" disabled={busy} onClick={()=>{
+                  setRestoreFrame({frame:focus,marked:snapshot.marked});adjust(suggested.frame,false);
+                }}>{en?"Try suggested crop":"Примерить кадр"}</button>}
+              </div>}
+              {restoreFrame && <p className="cc-note">{en?"Check lettering and logos along the edges. This crop follows contrast and cannot read text.":"Проверьте надписи и логотипы по краям. Этот кадр подобран по контрасту, текст не распознаётся."}</p>}
               <div className="cc-controls">
                 {(["x","y","zoom"] as const).map(k=><label key={k}>
                   <span>{modes[k][l]}</span>

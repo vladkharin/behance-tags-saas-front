@@ -1,3 +1,4 @@
+import { MonitoredCase } from "../components/MonitoredCase";
 import { Workshop } from "../components/Workshop";
 import { useMemo, useState, useRef, useContext, useEffect, type FormEvent } from "react";
 import { Link } from "react-router-dom";
@@ -12,7 +13,7 @@ import { previewCover } from "../utils/coverCanvas";
 import { center, formatSize } from "../utils/coverAnalysis";
 import { copyText } from "../utils/clipboard";
 import { downloadDescription } from "../utils/descriptionSession";
-import { acceptAudit, auditExample, auditSources, auditText, changesSince, emptySession, filled, inspectTags, labels, levels, runAudit,
+import { acceptAudit, auditExample, auditSources, auditText, topicSummary, changesSince, emptySession, filled, inspectTags, labels, levels, runAudit,
   type AuditData, type AuditKey, type AuditSession, type Finding } from "../utils/projectAudit";
 import "../styles/title-generator.css";
 import "../styles/project-audit.css";
@@ -195,6 +196,7 @@ export function ProjectAuditPage() {
               {(filled(data) || backup || checked) && <button className="tg-link" type="button" onClick={()=>{replace(emptySession,false);inspectFocus("title");}}>
                 {en?"Clear all":"Очистить всё"}</button>}
             </div>
+            <MonitoredCase en={en} disabled={busy||!!offer} replacing={filled(data)} onSelectCase={next=>{replace({data:next});inspectFocus("title");}}/>
             {backup && <button type="button" className="ct-transfer" onClick={()=>replace(backup,false)}><Icon name="undo"/>
               {en?"Restore previous entries":"Вернуть предыдущие данные"}</button>}
             {data.example && <p className="pa-example-note">{en?"Contains sample data. Clear the form before starting your project.":"Есть учебные данные. Для своего кейса очистите форму."}</p>}
@@ -236,6 +238,11 @@ export function ProjectAuditPage() {
                 {findings.length?(en?"Items to review":"Пунктов для проверки")+" · "+findings.length
                   : en?"No triggers in these checks. Review the project before publishing.":"По этим правилам замечаний нет. Просмотрите кейс перед публикацией."}
               </p>
+              <aside className="case-note" data-warn={findings.some(i=>i.id==="topic-description"||i.id==="topic-title")}>
+                <strong>{en?"Title and description":"Название и описание"}</strong>
+                <p>{topicSummary(checked,findings,en)}</p>
+                <small>{en?"Local word matching · No AI or fact checking":"Сверка слов в браузере · Без ИИ и проверки фактов"}</small>
+              </aside>
               <ol className="pa-findings">
                 {findings.map((item,i)=><li data-level={item.level} key={item.id}>
                   <span>{i+1}</span><div>

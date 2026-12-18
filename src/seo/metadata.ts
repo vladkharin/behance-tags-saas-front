@@ -35,8 +35,8 @@ const STATIC_PAGES: Record<string, { ru: [string, string]; en: [string, string] 
     en: ["Behance project title generator — BeRanked", "Turn your project name, type of work and a key detail into Behance title ideas. Compare the explanations, edit your favorite and use it to pick tags."],
   },
   "/behance-description-generator": {
-    ru: ["Описание проекта на Behance — генератор текста | BeRanked", "Укажите задачу, свою роль и результат. Получите короткое описание проекта для Behance и развёрнутый текст кейса. Отредактируйте оба варианта перед публикацией."],
-    en: ["Behance project description generator — BeRanked", "Turn the brief, your role and the outcome into a short Behance project description and a full case study. Edit both drafts before publishing."],
+    ru: ["Описание проекта на Behance — генератор текста | BeRanked", "Вставьте заметки или укажите задачу, роль и результат. Получите короткое описание проекта для Behance и развёрнутый текст кейса. Отредактируйте оба варианта перед публикацией."],
+    en: ["Behance project description generator — BeRanked", "Turn your notes, role and the outcome into a short Behance project description and a full case study. Edit both drafts before publishing."],
   },
   "/behance-cover-checker": {
     ru: ["Проверка обложки Behance — размер и кадрирование | BeRanked", "Проверьте размер обложки для Behance, настройте кадр 808 × 632 и сравните два варианта в миниатюре 202 × 158. Изображение остаётся в браузере."],
@@ -47,8 +47,8 @@ const STATIC_PAGES: Record<string, { ru: [string, string]; en: [string, string] 
     en: ["Behance project audit before publishing — BeRanked", "Check your title, creative field, cover size and duplicate tags. Get a list of fixes for your Behance project. The image stays in your browser."],
   },
   "/behance-competitor-analysis": {
-    ru: ["Анализ конкурентов на Behance — сравнение проектов | BeRanked", "Внесите вручную данные 1–3 похожих работ со ссылками и датами. Сравните названия, направления и теги, затем выберите одну правку для своего кейса."],
-    en: ["Behance competitor analysis — compare projects | BeRanked", "Manually add 1–3 similar projects with links and dates. Compare titles, creative fields and tags, then choose one change for your Behance case study."],
+    ru: ["Анализ конкурентов на Behance — сравнение проектов | BeRanked", "Возьмите из коллекции или добавьте вручную 1–3 работы со ссылками и датами. Сравните названия, направления и теги, затем выберите одну правку для своего кейса."],
+    en: ["Behance competitor analysis — compare projects | BeRanked", "Manually add or select 1–3 projects with links and dates from our collection. Compare titles, creative fields and tags, then choose one change for your Behance case study."],
   },
   "/guides": {
     ru: ["Гайды по продвижению проектов и тегам Behance — BeRanked", "Руководства для дизайнеров: подбор тегов, проверка позиций и работа над видимостью проектов в поиске Behance."],
@@ -126,7 +126,8 @@ export function getSitemapEntries(): SitemapEntry[] {
     ...Object.keys(STATIC_PAGES).map(path => ({
       path,
       ...(path === "/plans" ? { lastmod: "2026-12-18" } : {}),
-      ...(["/", "/behance-title-generator", "/behance-description-generator", "/behance-cover-checker", "/behance-project-audit", "/behance-competitor-analysis"].includes(path) ? { lastmod: "2026-12-16" } : {}),
+      ...(path === "/" ? { lastmod: "2026-12-16" } : {}),
+      ...(["/behance-title-generator", "/behance-description-generator", "/behance-cover-checker", "/behance-project-audit", "/behance-competitor-analysis"].includes(path) ? { lastmod: "2026-12-18" } : {}),
       ...(["/tags", "/behance-tag-generator"].includes(path) ? { lastmod: "2026-12-15" } : {}),
       ...(path === "/guides" ? { lastmod: GUIDES_ARTICLES.reduce((latest, article) => article.updatedAt > latest ? article.updatedAt : latest, "") } : {}),
     })),

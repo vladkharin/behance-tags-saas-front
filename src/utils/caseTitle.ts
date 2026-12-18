@@ -6,7 +6,7 @@ export type TitleBrief = {
   detail: string;
   language: TitleLanguage;
 };
-export type TitleVariant = { angle: "brand" | "work" | "detail" | "subject" | "short"; text: string };
+export type TitleVariant = { angle: "purpose" | "brand" | "work" | "detail" | "subject" | "short"; text: string };
 export type TitleSelection = { brief: TitleBrief; text: string; example: boolean; active?: number };
 
 export const titleTypes = [
@@ -36,6 +36,10 @@ const subjects = [
   ["Студия дизайна", "Design Studio", "студии дизайна"],
 ] as const;
 const details = [
+  ["Поиск врача", "Doctor Search"], ["Запись на приём", "Appointment Booking"],
+  ["Обмен сменами", "Shift Swapping"], ["График дежурств", "Shift Scheduling"],
+  ["Отслеживание позиций", "Rank Tracking"], ["Поиск по тегам", "Tag Search"],
+  ["Доставка еды", "Food Delivery"], ["Сравнение цен", "Price Comparison"],
   ["Ботаническая иллюстрация", "Botanical Illustration"],
   ["Логотип и лукбук", "Logo and Lookbook"], ["Лукбук", "Lookbook"],
   ["Логотип и меню", "Logo and Menu"], ["Этикетки", "Labels"],
@@ -111,7 +115,7 @@ function focusPhrase(brief: TitleBrief) {
     if (["Одежда", "Уличная одежда"].includes(subject) && ["Айдентика", "Логотип"].includes(work)) {
       return work + " бренда " + item[2];
     }
-    if (subject === "Аналитика" && work === "Дашборд") return "Дашборд аналитики";
+    if (subject === "Аналитика" && work === "Дашборд") return "Дашборд";
     return work + (direct.includes(work) ? " " : " для ") + item[2];
   }
   return work + " · " + subject;
@@ -132,8 +136,23 @@ export function buildCaseTitles(raw: TitleBrief): TitleVariant[] {
   const add = (angle: TitleVariant["angle"], text: string) => {
     if (!out.some(row => key(row.text) === key(text))) out.push({ angle, text });
   };
-  if (b.brand) add("brand", withBrand(compact));
-  if (b.detail) {
+  // Give a concrete workflow priority over the broad industry. Only transform
+  // recognized noun phrases; never guess verbs for arbitrary names or acronyms.
+  const digital = ["Мобильное приложение","Дашборд","Веб-приложение","Дизайн сайта","Интернет-магазин"];
+  const work = match(titleTypes,b.work)?.[0];
+  const workflow = /^(?:обмен|позиц(?:ия|ии)|отслеживание|управление|запись|график|подбор|поиск|покупка|доставка|сравнение|анализ|бронирование|оплата|заказ|учёт|учет|расчёт|расчет|проверка|планирование|история|проверить|найти|отследить|упростить|сократить)(?:\s|$)/iu;
+  const specific = work && digital.includes(work) && b.detail && (b.language==="ru" ? workflow.test(b.detail)
+    : /\b(?:booking|tracking|search|delivery|scheduling|swapping|management|checkout|payments?|analytics|planner|comparison|reporting|monitoring)\b/i.test(b.detail));
+  if (specific) {
+    const phrase=b.language==="ru" ? lower(b.detail) : b.detail;
+    const lead = b.brand ? b.brand+" — "+phrase : b.detail+" · "+b.work;
+    if(titleLength(lead)<=80) add("purpose",lead);
+  }
+  if (b.brand && !(specific && compact.includes(" · "))) add("brand", withBrand(compact));
+  if (specific) {
+    add("work",(compact.includes(" · ") || b.subject==="Аналитика" ? b.work : compact)+" — "+b.detail);
+    if(b.subject && b.subject!=="Аналитика") add("subject",b.subject+" · "+b.detail);
+  } else if (b.detail) {
     add("work", compact + " — " + b.detail);
     add("detail", b.detail + " · " + (b.brand ? b.brand + " / " + b.work : b.work));
   } else if (b.brand) {

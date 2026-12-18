@@ -3,7 +3,8 @@ import { reviewDescription, emptyFacts } from "./caseDescription";
 import { prepareProjectTags, BEHANCE_PROJECT_TAG_LIMIT as tagLimit } from "./projectTagHelper";
 import { recommendation, formatSize, cropCover, center, type CoverReport } from "./coverAnalysis";
 import type { Snapshot } from "./coverCanvas";
-import { auditTopics } from "./auditTopics";
+import { topics, subjectPair } from "./caseSubjects";
+import { auditTopics, formatHint } from "./auditTopics";
 
 export const auditSources = {
   publish: "https://help.behance.net/hc/en-us/articles/204483684-Guide-Create-Publish-A-Project",
@@ -109,6 +110,8 @@ export function runAudit(data:AuditData,en:boolean) {
   if(!useful(data.caption)) add("caption","caption","missing","Опишите главный объект на обложке, чтобы сопоставить его с названием. Изображение не распознаётся.","Describe the subject shown on the cover to compare it to the title. No image recognition is used.");
   if(!useful(data.description)) add("description","description","missing","Для читателя добавьте задачу, свою роль и результат. Внутренний поиск Behance не использует описание.","Tell readers about the task, your role and the outcome. Behance search does not use this description.","search");
   else {
+    if (data.description.trim().toLowerCase()!==title.toLowerCase() && (data.description.match(/[\p{L}\p{N}]+/gu)?.length ?? 0)<3)
+      add("thin","description","review","Описание слишком короткое для проверки. Укажите, кому помогаете и что изменили в проекте.","Too little text to check. Say who this is for and what changed.");
     const review=reviewDescription({facts:{...emptyFacts,result:data.description},language:en?"en":"ru",edited:{result:data.description},compact:true});
     if(review.includes("evidence")) add("evidence","description","review","Если заявлен рост, приведите источник цифр и период сравнения. Если замеров нет, укажите, что передали заказчику.","If you claim an improvement, cite the source and comparison period. Without measurements, describe what you delivered.");
     if(review.includes("generic")) add("vague","description","review","Замените общую оценку на решение. Например, объясните, как цвет этикетки помогает отличать сорта кофе.","Replace broad claims with a decision. For example, explain how label colors distinguish the roasts.");
@@ -139,6 +142,20 @@ export function auditExample(en:boolean,after=false):AuditData {
     cover:{report,fixture:true,marked:false,thumbnail:""},
   };
 }
+export function topicSummary(data:AuditData,items:Finding[],en:boolean) {
+  if(items.some(i=>i.id==="topic-description"||i.id==="topic-title"))
+    return en?"Possible mismatch. Compare the quoted words before publishing.":"Возможно, здесь смешаны два проекта. Сверьте выделенные фрагменты перед публикацией.";
+  const pair=subjectPair(topics(data.title),topics(data.description));
+  if(pair?.kind==="shared" && pair.left.toLowerCase()===pair.right.toLowerCase()) return en
+    ? `Both mention “${pair.left}”. Check the outcome against the actual work.`
+    : `В обоих полях встречается «${pair.left}». Сверьте результат с тем, что показано в кейсе.`;
+  if(pair?.kind==="shared") return en
+    ? `Common topic in “${pair.left}” and “${pair.right}”. Check the actual claim yourself.`
+    : `Общая тема у слов «${pair.left}» и «${pair.right}». Сверьте сами, верно ли описан результат.`;
+  const format=formatHint(data.title,data.description,en);
+  if(format)return format;
+  return en?"Topic uncertain. Compare the subject and audience in your title and opening sentence.":"Тему сопоставить не удалось. Сверьте, совпадают ли продукт и аудитория в названии и первой фразе.";
+}
 export function auditText(data:AuditData,items:Finding[],en:boolean,old?:Finding[]){
   const l=en?1:0;
   const lines=[en?"BeRanked · Project audit":"BeRanked · Аудит кейса"];
@@ -148,6 +165,7 @@ export function auditText(data:AuditData,items:Finding[],en:boolean,old?:Finding
   }
   if(data.cover) lines.push("",labels.cover[l],formatSize(data.cover.report.source)+" px · "+
     (data.cover.fixture?en?"Sample dimensions":"Учебные размеры":data.cover.report.frame.fit?en?"Full image":"Целиком":(en?"Crop ":"Кадр ")+formatSize(data.cover.report.crop)+" px"));
+  lines.push("",topicSummary(data,items,en));
   lines.push("",en?"Checklist":"Что проверить");
   for(const i of items) lines.push("• "+levels[i.level][l]+" · "+labels[i.field][l]+" — "+i.text);
   if(!items.length)lines.push(en?"No triggers in these checks. Review the project before publishing.":"По этим правилам замечаний нет. Просмотрите кейс перед публикацией.");

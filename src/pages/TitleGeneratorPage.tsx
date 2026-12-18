@@ -20,10 +20,12 @@ import "../styles/title-generator.css";
 const emptyBrief = (language: TitleLanguage): TitleBrief => ({ language, brand: "", work: "", subject: "", detail: "" });
 const sampleLabels = { ru: ["Кофе", "Одежда", "Банк"], en: ["Coffee", "Fashion", "Banking"] };
 const angles = {
+  purpose:["Задача","Use case"],
   brand: ["Бренд", "Brand"], work: ["Работа", "Work"], subject: ["Сфера", "Field"],
   detail: ["Деталь", "Detail"], short: ["Коротко", "Short"],
 };
 const explanations = {
+  purpose:["Покажите, что человек сможет сделать. Этот вариант подходит, если тип продукта виден на обложке.", "Lead with what someone can do. Use this when the cover already shows the product type."],
   brand: ["Знакомое имя видно первым. Дальше читатель видит, что вы сделали.", "Lead with a familiar name, then say what you designed."],
   work: ["Вид работы виден сразу, даже когда конец строки скрыт.", "Keep the deliverable in view even if the ending is clipped."],
   subject: ["Сфера в начале строки поможет читателю узнать свою задачу.", "Put the field first so a client can recognise a relevant project."],

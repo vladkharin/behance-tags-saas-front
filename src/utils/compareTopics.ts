@@ -1,3 +1,4 @@
+import { topics, subjectPair } from "./caseSubjects";
 import { titleTypes } from "./caseTitle";
 import { describeProject } from "./describeProject";
 import { BEHANCE_PROJECT_TAG_LIMIT } from "./projectTagHelper";
@@ -93,6 +94,7 @@ function prepare(input: Study) {
   const { tags } = describeProject(input.title);
   return {
     tags: new Set(input.tags.map(normalize).filter(Boolean)),
+    subjects: topics([input.title,...input.tags].join(". ")),
     fields: creativeFields(input.field),
     evidence: titleEvidence(input.title, tags),
     direct: new Set(tags.map(t => t.tag)),
@@ -107,6 +109,14 @@ function match(own: Prepared, other: Prepared, index: number, en: boolean): Matc
   const tag = overlap.find(specific);
   const type = [...own.evidence.keys()].find(key => other.evidence.has(key));
   const common = { index, fields, overlap };
+  const pair=subjectPair(own.subjects,other.subjects);
+  if (pair?.kind==="different" && type && ["packaging design","label design","bottle design"].includes(type))
+    return {...common,related:true,reason:en
+      ? `Similar format, different products (“${pair.left}” and “${pair.right}”). Compare presentation only.`
+      : `Общий формат, разные продукты («${pair.left}» и «${pair.right}»). Сравнивайте только подачу.`};
+  if (pair?.kind==="different") return { ...common, related:false, reason:en
+    ? `Different subjects (“${pair.left}” and “${pair.right}”). Choose a reference with a similar use case.`
+    : `Разные темы («${pair.left}» и «${pair.right}»). Выберите пример с похожей задачей.` };
   if (field) return { ...common, related: true, reason: en
     ? `Shared creative field “${field}”.` : `Общее направление «${field}».` };
   if (tag) return { ...common, related: true, reason: en

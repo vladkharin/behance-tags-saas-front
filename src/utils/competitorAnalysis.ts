@@ -1,3 +1,4 @@
+import { archived } from "./referenceProjects";
 import { normalizeBehanceProjectUrl } from "../services/pendingProject";
 import { inspectTags } from "./projectAudit";
 import { compareTopics, type Study } from "./compareTopics";
@@ -87,10 +88,13 @@ export function adjustTags(sheet:Sheet,tag:string,replace?:number):Sheet{
 export function comparisonText(view:Comparison,sample:boolean,en:boolean) {
   const l=en?1:0;
   const out=[en?"BeRanked · Project comparison":"BeRanked · Сравнение проектов",
+    !sample && view.others.some(r=>archived({...r,tags:r.tags.join(", ")})) ?
+      en?"Includes archive data. Verify source links.":"Есть данные из архива. Сверьте ссылки на работы.":
     sample?en?"Fictional practice exercise":"Учебные вымышленные работы":en?"Entered manually. Sources have not been independently verified.":"Внесено вручную. Источники не проверялись сервисом."];
   for(const [i,row] of [view.own,...view.others].entries()){
     out.push("",(i?(en?"Reference ":"Работа ")+i:en?"My project":"Мой проект")+" · "+row.title);
     if(!sample){
+      if(i && archived({...row,tags:row.tags.join(", ")}))out.push(en?"BeRanked collection · historical snapshot":"Коллекция BeRanked · архивный срез");
       out.push(row.url|| (en?"My draft":"Мой черновик"));
       if(row.date)out.push(labels.date[l]+" · "+row.date);
     }

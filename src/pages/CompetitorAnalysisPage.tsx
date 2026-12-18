@@ -1,3 +1,4 @@
+import { archived, findReferences } from "../utils/referenceProjects";
 import { Workshop } from "../components/Workshop";
 import { useState, useEffect, useContext, useMemo, useRef, type FormEvent } from "react";
 import { Link } from "react-router-dom";
@@ -88,7 +89,7 @@ function ComparisonGrid({view,sample,en}:{view:Comparison;sample:boolean;en:bool
         <div className="bm-source">
           {sample?en?"Fictional example":"Учебные данные":<>
             {e.url ? <a href={e.url} rel="noreferrer" target="_blank">{!i?en?"My project":"Мой проект":(en?"Source ":"Источник ")+"№"+i} ↗</a>:en?"My draft":"Свой черновик"}
-            <p>{en?"Entered manually":"Внесено вручную"}{e.date && <> · <time dateTime={e.date}>{en?e.date:e.date.split("-").reverse().join(".")}</time></>}</p>
+            <p>{archived({...e,tags:e.tags.join(", ")})?en?"BeRanked collection":"Коллекция BeRanked":en?"Entered manually":"Внесено вручную"}{e.date && <> · <time dateTime={e.date}>{en?e.date:e.date.split("-").reverse().join(".")}</time></>}</p>
           </>}
         </div>
       </article>;
@@ -116,6 +117,8 @@ export function CompetitorAnalysisPage(){
   const {comparison,setComparison,audit}=useContext(CaseWorkspace);
   const {draft,checked,previous,backup}=comparison;
   const current=checked===draft;
+  const references=useMemo(()=>draft.sample?[]:findReferences(draft.own),[draft.own,draft.sample]);
+  const hasReferences=draft.others.some(row=>Object.values(row).some(s=>s.trim()));
   const [note,setNote]=useState<keyof typeof notes>();
   const [error,setError]=useState<ErrorInfo>(null);
   const [swap,setSwap]=useState("");
@@ -193,7 +196,7 @@ export function CompetitorAnalysisPage(){
         <div className="bm-toolbar">
           <div>
             <h2>{draft.sample?en?"Practice dataset":"Учебная выборка":en?"Select your references":"Выберите работы для сравнения"}</h2>
-            <p>{draft.sample?en?"All projects are fictional. Edits stay in practice mode.":"Все проекты вымышлены. При редактировании сохранится учебный режим.":en?"Find a similar type of work on Behance. Enter the facts manually and separate tags with commas. Links are only used as references.":"Найдите на Behance похожие по задаче работы. Внесите данные вручную, разделяя теги запятыми. Ссылки нужны для сверки с источником."}</p>
+            <p>{draft.sample?en?"All projects are fictional. Edits stay in practice mode.":"Все проекты вымышлены. При редактировании сохранится учебный режим.":en?"Use the collection or enter similar projects yourself. Separate tags with commas. Verify each source link.":"Возьмите похожие работы из коллекции или добавьте свои. Разделяйте теги запятыми. Сверьте данные по ссылкам."}</p>
           </div>
           <div>
             {!draft.sample && <button className="bm-action" type="button" onClick={()=>start(sampleSheet(en),true)}>{en?"Compare example":"Сравнить пример"}<Icon name="arrow"/></button>}
@@ -212,6 +215,23 @@ export function CompetitorAnalysisPage(){
         <form onSubmit={submit} noValidate>
           <div className="bm-entries">
             {entry(0,draft.own)}
+            {!draft.sample && <section className="case-note bm-selection" aria-labelledby="archive-title">
+            <strong id="archive-title">{en?"Find references in the BeRanked collection":"Подобрать примеры из коллекции BeRanked"}</strong>
+            <p>{en?"Six projects from 12 Dec 2026. Dashboards, apps and data visualization. No live search.":"Шесть работ от 12 декабря 2026 года. Дашборды, приложения и визуализация данных. Поиск по сохранённой выборке."}</p>
+            {!draft.own.title.trim() && !draft.own.tags.trim() ?
+              <p>{en?"Enter your title or tags to see suggestions.":"Заполните своё название или теги, чтобы увидеть совпадения."}</p> :
+              !references.length ? <p>{en?"No specific matches. Add your own examples below.":"Подходящих работ в выборке нет. Добавьте свои примеры ниже."}</p> :
+              <>
+                {references.map(({entry,matches})=><p key={entry.url}>
+                  <a className="tg-link" target="_blank" rel="noreferrer" href={entry.url}>{entry.title} ↗</a>
+                  {" · "}{matches.join(", ")}
+                </p>)}
+                {hasReferences && <p>{en?"Replaces reference entries. You can restore them.":"Заменит работы для сравнения. Предыдущие данные можно вернуть."}</p>}
+                <button className="ct-transfer" type="button" onClick={()=>start({own:draft.own,others:references.map(r=>({...r.entry})),sample:false})}>
+                  {en?"Fill in titles, links and tags":"Подставить названия, ссылки и теги"} · {references.length}
+                </button>
+              </>}
+          </section>}
             {draft.others.map((row,i)=>entry(i+1,row))}
           </div>
           {note==="changed" && <p className="ct-status" role="status">{notes.changed[l]}</p>}

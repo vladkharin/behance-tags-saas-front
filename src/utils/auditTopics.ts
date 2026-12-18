@@ -1,3 +1,4 @@
+import { topics, subjectPair } from "./caseSubjects";
 import { describeProject } from "./describeProject";
 
 type CaseFacts = { title: string; description: string; tags: string[]; field: string; caption: string };
@@ -56,7 +57,7 @@ function evidenceFor(source: string, tag: string, evidence: string) {
       /(?:^|\s)(?:на|с|для|on|for|visit|from) +(?:(?:the|my|our|their|нашем|наш|вашем) +)?$/i.test(before)) return;
   if (tag === "ui ux design" && /^(?:apps?|applications?|приложени[а-я]*)$/i.test(evidence)) {
     if (/^ +(?:form|к договору|к документу|к отч[её]ту)(?!\p{L})/iu.test(after)) return;
-    const prefix = before.match(/(?:^|[^\p{L}\p{N}])((?:mobile|web|banking|fintech|ios|android|fitness|банковск[а-я]*|дизайн|интерфейс[а-я]*|экран[а-я]*)[ -]+)$/iu);
+    const prefix = before.match(/(?:^|[^\p{L}\p{N}])((?:mobile|web|bank|banking|fintech|ios|android|fitness|банковск[а-я]*|дизайн|интерфейс[а-я]*|экран[а-я]*)[ -]+)$/iu);
     const suffix = after.match(/^[ -]+(?:design|interface|screenshots?|ui|ux|банка|для банка|для ios|для android)(?![\p{L}\p{N}])/iu);
     if (!prefix && !suffix) return;
     evidence = (prefix?.[1] ?? "") + evidence + (suffix?.[0] ?? "");
@@ -95,6 +96,41 @@ function overlap(left: Mention[], right: Mention[]) {
   return left.some(a => right.some(b => a.subject === b.subject));
 }
 
+// Supporting assets are not mutually exclusive. If the only recognized
+// deliverables differ, request a bridge rather than declaring a contradiction.
+const assets = {
+  identity:/rebrand(?:ing)?|brand identity|visual identity|ребрендинг\p{L}*|айдентик\p{L}*/u,
+  presentation:/mock[- ]?up (?:set|pack|kit|collection)|презентаци\p{L}*|(?:серия|набор|комплект) мокап\p{L}*/u,
+  motion:/motion (?:graphics|design)|моушн(?:-дизайн)?|анимаци\p{L}*/u,
+  illustration:/illustrations?|иллюстрац\p{L}*/u,
+  photos:/photo(?:graphy|shoot)|фотосъ[её]мк\p{L}*/u,
+};
+function workTypes(input:string){
+  const words=input.slice(0,10000).replace(/(?:https?:\/\/|www\.)\S+|\S+@\S+/giu," ");
+  const map=new Map<string,string>();
+  for(const item of mentions(input))map.set(item.subject,item.quote);
+  for(const [type,pattern] of Object.entries(assets)){
+    const match=words.match(new RegExp("(?<![\\p{L}\\p{N}])(?:"+pattern.source+")(?![\\p{L}\\p{N}])","iu"));
+    if(match && match.index!==undefined &&
+      !/(?:^|\s)(?:не|без|no|without|not)(?:\s+[\p{L}-]+){0,3}\s+$/iu.test(words.slice(0,match.index)) &&
+      !/^\s+(?:не |was not |wasn['’]t |is not )/iu.test(words.slice(match.index+match[0].length)))
+      map.set(type,match[0]);
+  }
+  return map;
+}
+
+export function formatHint(title:string,description:string,en:boolean) {
+  const titleTypes=workTypes(title),descriptionTypes=workTypes(description);
+  for(const [key] of titleTypes)if(descriptionTypes.has(key))
+    return en?"The work formats overlap. Check the client, audience and outcome separately."
+      :"Формат работы совпадает. Отдельно сверьте клиента, аудиторию и результат.";
+  if(titleTypes.size!==1 || descriptionTypes.size!==1)return;
+  const [a]=titleTypes.values(),[b]=descriptionTypes.values();
+  return en
+    ? `Unclear link between “${a}” and “${b}”. If the second is part of the first, say which part you worked on.`
+    : `Связь между «${a}» и «${b}» неясна. Если второе входит в первое, уточните, какую часть работы вы выполнили.`;
+}
+
 export function auditTopics(data: CaseFacts, en: boolean): Question[] {
   const title = mentions(data.title);
   const description = mentions(data.description);
@@ -111,6 +147,14 @@ export function auditTopics(data: CaseFacts, en: boolean): Question[] {
     questions.push(reviewTitle
       ? question("description", description[0], "title", title[0], en)
       : question("title", title[0], "description", description[0], en));
+  }
+  if (!questions.length && (data.description.match(/[\p{L}\p{N}]+/gu)?.length ?? 0)>=3) {
+    const pair = subjectPair(topics(data.title), topics(data.description));
+    if (pair?.kind === "different") questions.push({
+      id:"description", field:"description", text:en
+        ? `The title mentions “${pair.left}”, the description “${pair.right}”. Check for leftover copy. If both belong, explain how they connect in the first sentence.`
+        : `В названии есть «${pair.left}», в описании — «${pair.right}». Проверьте, не остался ли текст другого проекта. Если обе темы важны, свяжите их в первом предложении.`,
+    });
   }
   const main = [...title, ...description];
   const anchor = main.length ? main : field;
