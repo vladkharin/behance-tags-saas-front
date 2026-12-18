@@ -1,7 +1,11 @@
+import { ToastContainer } from "../components/ui/ToastContainer";
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import type { Mock } from 'vitest';
 import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { CaseOwner } from '../context/caseOwner';
+import { CaseWorkspace, useCaseWorkspace } from '../context/caseWorkspace';
+import { MonitoredCase } from '../components/MonitoredCase';
+import { MemoryRouter, useLocation, useNavigate } from 'react-router-dom';
 import { i18n } from '../test/setup';
 import { ConfirmModal } from '../components/ui/ConfirmModal';
 import { Dashboard } from '../pages/Dashboard';
@@ -10,6 +14,7 @@ import { ToastProvider } from '../context/ToastContext';
 import { ThemeContext } from '../context/ThemeContextInstance';
 import { analyticsService } from '../services/analyticsService';
 
+vi.mock("../services/productEvents", () => ({ recordReportViewed: vi.fn() }));
 vi.mock('../utils/confetti', () => ({ fireConfetti: vi.fn() }));
 
 vi.mock('../services/analyticsService', () => ({
@@ -104,6 +109,95 @@ describe('Dashboard Demo to Real Project Switching', () => {
     (analyticsService.getProjectHistory as Mock).mockResolvedValue({
       perfume: [{ date: '2026-03-01', rank: 1 }],
       'crypto app': [{ date: '2026-03-01', rank: 4 }],
+    });
+  });
+
+  describe('report to case audit', () => {
+    const take = vi.fn();
+    function ReportRoutes() {
+      const workspace = useCaseWorkspace();
+      const location = useLocation();
+      const navigate = useNavigate();
+      return <CaseWorkspace.Provider value={workspace}>
+        {location.pathname === '/' ?
+          <Dashboard onNavigatePricing={vi.fn()} onNavigateLegal={vi.fn()} logout={vi.fn()} /> :
+          <>
+            <output>{JSON.stringify(location)}</output>
+            <MonitoredCase en disabled={false} replacing={!!workspace.reportCase} onSelectCase={take}/>
+          </>}
+        <button onClick={()=>navigate(-1)}>Back</button>
+        <button onClick={()=>navigate(1)}>Forward</button>
+      </CaseWorkspace.Provider>;
+    }
+    function openReport() {
+      localStorage.setItem('token','qa-report');
+      take.mockClear();
+      return render(
+        <MemoryRouter>
+          <CaseOwner.Provider value={{epoch:1,owner:'account:user-123',suspended:false}}>
+            <ThemeContext.Provider value={{ theme:'dark', toggleTheme:vi.fn() }}>
+              <AuthContext.Provider value={mockAuthContextValue}>
+                <ToastProvider><ReportRoutes/><ToastContainer/></ToastProvider>
+              </AuthContext.Provider>
+            </ThemeContext.Provider>
+          </CaseOwner.Provider>
+        </MemoryRouter>
+      );
+    }
+    it('preselects only the open report, requires confirmation, returns to it without replaying on Forward', async () => {
+      const tags = ['crypto app','fintech ui','foreign'].map((name,i)=>({
+        projectId:i===2?mockProjectA.id:mockProjectB.id,tag:{name},
+      }));
+      (analyticsService.getProjectDetails as Mock).mockResolvedValueOnce(mockDetailsA)
+        .mockResolvedValue({...mockDetailsB,activeProject:{...mockProjectB,tags}});
+      openReport();
+      await screen.findByText('#perfume');
+      fireEvent.click(screen.getAllByText(/Fintech Crypto Mobile App/i)[0]);
+      await screen.findByText('#crypto app');
+      const calls = vi.mocked(analyticsService.getUserProjects).mock.calls.length;
+      fireEvent.click(screen.getByText('Проверить этот кейс'));
+      expect(await screen.findByText(mockProjectB.title+' · '+mockProjectB.behanceId)).toHaveFocus();
+      expect(screen.getByText('test@example.com')).toBeInTheDocument();
+      const route = JSON.parse(screen.getByText(/"pathname":/).textContent!);
+      expect(route).toMatchObject({pathname:'/behance-project-audit',search:'',hash:'',state:{reportKey:'default'}});
+      expect(Object.keys(route.state)).toEqual(['reportKey']);
+      expect(screen.queryByText('foreign')).toBeNull();
+      expect(take).not.toHaveBeenCalled();
+      expect(screen.getByText(/Replaces the whole form/)).toBeInTheDocument();
+      fireEvent.click(screen.getByText('fintech ui'));
+      fireEvent.click(screen.getByText(/Use title and selected tags/));
+      expect(take).toHaveBeenCalledWith(expect.objectContaining({title:mockProjectB.title,tags:'fintech ui',example:false}));
+      expect(analyticsService.getUserProjects).toHaveBeenCalledTimes(calls);
+      expect(analyticsService.analyzeProject).not.toHaveBeenCalled();
+      fireEvent.click(screen.getByText('Back'));
+      await screen.findByText('#crypto app');
+      expect(analyticsService.getProjectDetails).toHaveBeenLastCalledWith(mockProjectB.id);
+      fireEvent.click(screen.getByText('Forward'));
+      expect(await screen.findByText('Choose from monitoring')).toBeInTheDocument();
+      expect(screen.getByText(/report preview has expired/)).toBeInTheDocument();
+      expect(screen.getByText('return to monitoring')).toHaveAttribute('href','/');
+    });
+    it('protects unsent tags and rejects a replaced session', async () => {
+      openReport();
+      fireEvent.click(await screen.findByText(/Добавить тег/));
+      const input = screen.getByPlaceholderText(i18n.t('modals.addProject.hybridTagPlaceholder'));
+      fireEvent.change(input,{target:{value:'my draft'}});
+      fireEvent.click(screen.getByText('Проверить этот кейс'));
+      expect(input).toHaveValue('my draft');
+      expect(screen.getByText(/Завершите добавление тегов/)).toBeInTheDocument();
+      fireEvent.change(input,{target:{value:''}});
+      localStorage.setItem('token','qa-other');
+      fireEvent.click(screen.getByText('Проверить этот кейс'));
+      expect(screen.getByText(/Сессия изменилась/)).toBeInTheDocument();
+      expect(take).not.toHaveBeenCalled();
+    });
+    it('rejects project details for a different owner', async () => {
+      (analyticsService.getProjectDetails as Mock).mockResolvedValueOnce({
+        ...mockDetailsA, activeProject:{...mockProjectA,userId:'other'},
+      });
+      openReport();
+      await screen.findByText('#perfume');
+      expect(screen.queryByText('Проверить этот кейс')).toBeNull();
     });
   });
 
