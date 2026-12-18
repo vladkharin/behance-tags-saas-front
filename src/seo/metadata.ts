@@ -126,9 +126,10 @@ export function getSitemapEntries(): SitemapEntry[] {
     ...Object.keys(STATIC_PAGES).map(path => ({
       path,
       ...(path === "/plans" ? { lastmod: "2026-12-18" } : {}),
-      ...(path === "/" ? { lastmod: "2026-12-16" } : {}),
+      ...(path === "/" ? { lastmod: "2026-12-18" } : {}),
       ...(["/behance-title-generator", "/behance-description-generator", "/behance-cover-checker", "/behance-project-audit", "/behance-competitor-analysis"].includes(path) ? { lastmod: "2026-12-18" } : {}),
-      ...(["/tags", "/behance-tag-generator"].includes(path) ? { lastmod: "2026-12-15" } : {}),
+      ...(path === "/tags" ? { lastmod: "2026-12-15" } : {}),
+      ...(path === "/behance-tag-generator" ? { lastmod: "2026-12-18" } : {}),
       ...(path === "/guides" ? { lastmod: GUIDES_ARTICLES.reduce((latest, article) => article.updatedAt > latest ? article.updatedAt : latest, "") } : {}),
     })),
     ...NICHE_TAGS_DATA.map(niche => ({ path: `/tags/${niche.slug}`, ...(niche.updatedAt ? { lastmod: niche.updatedAt } : {}) })),
