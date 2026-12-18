@@ -59,8 +59,9 @@ const GENERATOR_MODES = ["manual", "description", "example"] as const;
 export type GeneratorMode = (typeof GENERATOR_MODES)[number];
 export type TagGeneratorAction = (typeof TAG_GENERATOR_ACTIONS)[number];
 export { CASE_TOOL_PATH, DESCRIPTION_TOOL_PATH, COVER_TOOL_PATH, AUDIT_TOOL_PATH, COMPETITOR_TOOL_PATH };
-const COMMON_CASE_ACTIONS = ["generate", "copy", "save", "to_tags"] as const;
-const CHECK_ACTIONS = ["check", "recheck", "download", "copy"] as const;
+const REVISIONS = ["revision_compare", "revision_copy", "revision_download"] as const;
+const COMMON_CASE_ACTIONS = [...REVISIONS, "generate", "copy", "save", "to_tags"] as const;
+const CHECK_ACTIONS = [...REVISIONS, "check", "recheck", "download", "copy"] as const;
 const CASE_TOOL_ACTIONS = {
   [CASE_TOOL_PATH]: [...COMMON_CASE_ACTIONS, "to_description"],
   [DESCRIPTION_TOOL_PATH]: [...COMMON_CASE_ACTIONS, "download"],

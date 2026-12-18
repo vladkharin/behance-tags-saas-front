@@ -1,14 +1,11 @@
+import { revisionLabels as labels } from "../utils/revisionDiff";
+import { VersionComparison, TrialComparison } from "./RevisionReview";
 import { PublicationCopy, PublicationExample } from "./PublicationCopy";
 import { useEffect, useRef, useState } from "react";
 import { openWorkshop, WorkshopFailure, type Owner, type Version, type VersionInput, type WorkshopData } from "../api/workshop";
 import { copyText } from "../utils/clipboard";
 import "../styles/workshop.css";
 
-const labels = {
-  title: ["Название", "Title"], description: ["Описание", "Description"],
-  cover: ["Проверка обложки", "Cover check"], audit: ["Аудит кейса", "Project audit"],
-  competitor: ["Сравнение проектов", "Project comparison"],
-};
 type Props = Omit<VersionInput, "caseName"> & { en: boolean; owner: Owner; dismissCarry?: () => void };
 type Review = VersionInput & { requestId: string };
 type Session = ReturnType<typeof openWorkshop>;
@@ -31,46 +28,6 @@ function useActive(until: string | null) {
     return () => clearTimeout(timer);
   }, [until]);
   return !!until && until !== expired && remaining(until) > 0;
-}
-
-// Highlight the changed span between a common prefix and suffix. Linear
-// memory and time even for two 12,000-character reports.
-function compareText(left: string, right: string) {
-  const a = Array.from(left);
-  const b = Array.from(right);
-  let start = 0, end = 0;
-  const length = Math.min(a.length, b.length);
-  while (start < length && a[start] === b[start]) start++;
-  while (end < length - start && a[a.length - end - 1] === b[b.length - end - 1]) end++;
-  return [a, b].map(text => <>{text.slice(0, start).join("")}
-    <mark>{text.slice(start, text.length - end).join("")}</mark>{text.slice(text.length - end).join("")}</>);
-}
-
-function VersionComparison({ versions, en }: { versions: Version[]; en: boolean }) {
-  const [selected, setSelected] = useState<[string,string]>([versions[1].id, versions[0].id]);
-  const first = versions.find(v => v.id === selected[0]) ?? versions[1];
-  const second = versions.find(v => v.id === selected[1] && v !== first) ?? versions.find(v => v !== first)!;
-  const pair = [first, second];
-  const same = first.content === second.content;
-  const text = compareText(first.content, second.content);
-  return <details className="ws-comparison">
-    <summary>{en ? "Compare versions" : "Сравнить версии"}</summary>
-    <p>{same ? en ? "The texts are identical." : "Тексты совпадают." : en
-      ? "Highlight runs from the first to the last change." : "Выделен фрагмент от первого до последнего изменения."}</p>
-    <div className="ws-pair">
-      {pair.map((version, side) => <div key={side}>
-        <label>{(en ? "Version " : "Версия ") + (side + 1)}
-          <select value={version.id} onChange={event => setSelected(side
-            ? [first.id, event.target.value] : [event.target.value, second.id])}>
-            {versions.map((v, i) => <option key={v.id} value={v.id} disabled={v === pair[1 - side]}>
-              №{versions.length - i} · {labels[v.tool][en ? 1 : 0]} · {new Date(v.createdAt).toLocaleString(en ? "en-GB" : "ru-RU")}
-            </option>)}
-          </select>
-        </label>
-        <pre tabIndex={0}>{text[side]}</pre>
-      </div>)}
-    </div>
-  </details>;
 }
 
 export default function WorkshopPanel({ en, owner, tool, content: source, dismissCarry }: Props) {
@@ -108,6 +65,11 @@ export default function WorkshopPanel({ en, owner, tool, content: source, dismis
     session.current?.close();
     session.current = null;
     setBusy(false); setEdit(null); setData(null); setName(""); setReview(null); setDeleting(null); clearFeedback();
+  }
+  function verifyOwner() {
+    if (session.current?.current()) return true;
+    lost();
+    return false;
   }
   function lost() {
     close();
@@ -225,6 +187,7 @@ export default function WorkshopPanel({ en, owner, tool, content: source, dismis
       </button>
     </div>}
     {!source && !active && !data?.versions.length && <PublicationExample en={en}/>}
+    <TrialComparison en={en} source={source}/>
     {error && <p role="alert">{error}</p>}
     {status && <p role="status">{status}</p>}
     {data && <>
@@ -232,8 +195,8 @@ export default function WorkshopPanel({ en, owner, tool, content: source, dismis
         <b>{owner.email}</b>
         <p>{active && data.activeUntil
           ? (en ? "Saving available until " : "Можно сохранять до ") + format(data.activeUntil)
-          : en ? "Saving is inactive. You can still read, copy and delete your versions."
-            : "Сохранение недоступно. Вы можете читать, копировать и удалять свои версии."}</p>
+          : en ? "Saving is inactive. You can still read, compare, export and delete your versions."
+            : "Сохранение недоступно. Вы можете читать, сравнивать, выгружать и удалять свои версии."}</p>
         <p>{en ? "Text stays on the server until you delete the version or your account. Images stay on this device."
           : "Текст хранится на сервере до удаления версии или аккаунта. Изображения остаются на устройстве."}</p>
       </div>
@@ -287,12 +250,8 @@ export default function WorkshopPanel({ en, owner, tool, content: source, dismis
         const versions = data.versions.filter(v => v.caseName === n);
         return <div key={n} className="ws-case">
         <h4>{n}</h4>
-        <PublicationCopy versions={versions} en={en} verify={() => {
-          if (session.current?.current()) return true;
-          lost();
-          return false;
-        }}/>
-        {versions.length > 1 && <VersionComparison versions={versions} en={en}/>}
+        <PublicationCopy versions={versions} en={en} verify={verifyOwner}/>
+        {versions.length > 1 && <VersionComparison versions={versions} en={en} verify={verifyOwner}/>}
         {versions.map(v => <details key={v.id}>
           <summary>{labels[v.tool][index]} · {format(v.createdAt)}</summary>
           <pre tabIndex={0}>{v.content}</pre>
