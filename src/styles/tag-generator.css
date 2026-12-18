@@ -192,6 +192,15 @@
 .tg-page summary::-webkit-details-marker { display:none; }
 .tg-page details[open] > summary svg { transform:rotate(180deg); }
 .tg-page details p { margin:10px 0; font-size:14px; color:var(--tg-muted); }
+.tg-audit { margin-top:18px; padding:16px; border:1px solid var(--tg-blue-line); border-radius:15px; background:var(--tg-soft); }
+.tg-audit h3 { font-weight:700; font-size:16px; line-height:1.35; }
+.tg-audit p { color:var(--tg-muted); font-size:14px; margin:6px 0 12px; }
+.tg-audit div { display:flex; flex-wrap:wrap; gap:4px 12px; }
+.tg-audit button { flex:1 1 auto; min-height:44px; padding:9px 10px; white-space:normal; font-size:14px; line-height:1.4; color:var(--tg-blue); border-radius:10px; }
+.tg-audit button:first-child { background:var(--tg-ink); color:var(--tg-panel); gap:8px; }
+.tg-audit button:disabled { opacity:.55; }
+.tg-audit button:enabled:hover { text-decoration:underline; text-underline-offset:3px; }
+.tg-audit svg { flex:none; width:17px; }
 .tg-why { font-size:14px; margin-top:17px; padding-top:14px; border-top:1px solid var(--tg-line); }
 .tg-page .tg-why summary,.tg-page .tg-refine summary { justify-content:space-between; color:var(--tg-blue); }
 .tg-why dl>div { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.3fr); gap:16px; padding:8px 0; border-top:1px solid var(--tg-line); overflow-wrap:anywhere; }

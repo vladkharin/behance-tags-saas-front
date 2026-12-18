@@ -122,6 +122,27 @@ export function TagGeneratorPage() {
   const suggested = !manualMode && result?.type !== undefined ? niche?.projects[result.type] : undefined;
   const hasResult = manualMode || !!result;
   const changedSelection = manualMode ? !!drafts[id] : result && list !== result.tags.slice(0, LIMIT).map(item => item.tag).join(", ");
+  const tagsOnly = en ? "Send tags to audit" : "Перенести теги в аудит";
+  const source = !manualMode && incoming?.text === result?.description ? incoming : null;
+
+  function sendToAudit(includeText: boolean) {
+    if (!tags.length || stale || (!manualMode && !result)) return;
+    if (manualMode) keepTagDraft({ manual: true, slug: direction.slug, type, selected: drafts[id] });
+    else if (result) keepTagDraft({ manual: false, description, result });
+
+    const offer = {
+      tags: list,
+      example: manualMode ? !changedSelection : !!source?.example || result?.mode === "example",
+    };
+    if (!includeText || manualMode || !result) return toAudit(offer);
+    if (source && "draft" in source) {
+      const title = source.draft.facts.title;
+      return toAudit({ ...offer, ...(title ? { title } : {}), description: outputText(source.draft) });
+    }
+    if (source) return toAudit({ ...offer, title: source.text });
+    toAudit({ ...offer, description: result.description });
+  }
+
   function observe(action: TagGeneratorAction, mode: GeneratorMode = manualMode ? "manual" : result?.mode ?? "description") {
     void recordTagGeneratorAction(TAG_GENERATOR_PATH, action, mode).catch(() => undefined);
   }
@@ -420,16 +441,29 @@ export function TagGeneratorPage() {
                   if (requested) observe("csv");
                 }}><Icon name="download" />CSV</button>
             </div>
-            {tags.length>0 && <button className="tg-link pa-transfer" type="button" disabled={!!stale} onClick={()=>{
-              if (manualMode) keepTagDraft({ manual: true, slug: direction.slug, type, selected: drafts[id] });
-              else if (result) keepTagDraft({ manual: false, description, result });
-              const source=!manualMode && incoming?.text===result?.description ? incoming : null;
-              const selected=source && "draft" in source ? {...(source.draft.facts.title ? {title:source.draft.facts.title}:{}),description:outputText(source.draft)}
-                : source ? {title:source.text} : {};
-              toAudit({tags:list,...selected,example:manualMode ? !changedSelection : !!source?.example || result?.mode==="example"});
-            }}>{!manualMode && incoming && incoming.text===result?.description
-              ? en?"Send tags and project text to audit":"В аудит с тегами и текстом проекта"
-              : en?"Send tags to audit":"Перенести теги в аудит"}<Icon name="arrow"/></button>}
+            {tags.length>0 && input.trim() && <p className="tg-stale" role="status">
+              {en ? "Your unadded tag will be left out. Select Add before leaving to include it."
+                : "Текст в поле «Свой тег» не перенесётся. Нажмите «Добавить», если хотите его включить."}
+            </p>}
+            {tags.length>0 && (manualMode ? (
+              <button className="tg-link pa-transfer" type="button" onClick={()=>sendToAudit(false)}>
+                {tagsOnly}<Icon name="arrow"/>
+              </button>
+            ) : (
+              <section className="tg-audit" aria-labelledby="tg-audit-heading">
+                <h3 id="tg-audit-heading">{en ? "Check your case before publishing" : "Проверьте кейс перед публикацией"}</h3>
+                <p>{en ? "Add a title in the audit and see if it fits the description. You can compare two checks free in this tab."
+                  : "В аудите добавьте название и проверьте, совпадает ли оно по теме с описанием. Две проверки можно сравнить бесплатно в этой вкладке."}</p>
+                <div>
+                  <button type="button" disabled={!!stale} onClick={()=>sendToAudit(true)}>
+                    {source ? en ? "Send tags and project text to audit" : "В аудит с тегами и текстом проекта"
+                      : en ? "Send tags and description to audit" : "Перенести теги и описание в аудит"}
+                    <Icon name="arrow"/>
+                  </button>
+                  <button type="button" disabled={!!stale} onClick={()=>sendToAudit(false)}>{tagsOnly}</button>
+                </div>
+              </section>
+            ))}
             {tags.length > 0 && <details className="tg-why" key={manualMode ? id : "generated"}>
                 <summary>{en ? "Why these tags?" : "Почему эти теги?"}<Icon name="down"/></summary>
                 <p>{manualMode ? en ? "These examples follow your choices." : "Эти примеры зависят от выбранных параметров."

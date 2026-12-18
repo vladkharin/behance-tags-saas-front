@@ -160,12 +160,17 @@ describe("ProjectAuditPage", () => {
     expect(screen.getByText(/Показан предыдущий отчёт/)).toBeInTheDocument();
     expect(button("Скопировать отчёт")).toBeDisabled();
     expect(button("Скачать TXT")).toBeDisabled();
+    const pending = vi.spyOn(window, "requestAnimationFrame").mockImplementation(() => 1);
     click("Проверить ещё раз");
     expect(screen.getByText(/Снято 2 · новых 0/)).toBeInTheDocument();
     vi.mocked(copyText).mockResolvedValueOnce(false);
     click("Скопировать отчёт");
     const fallback = await screen.findByRole<HTMLTextAreaElement>("textbox", { name: "Отчёт" });
     await waitFor(() => expect(fallback).toHaveFocus());
+    expect(pending).toHaveBeenCalled();
+    for (const [run] of pending.mock.calls) run(0);
+    pending.mockRestore();
+    expect(fallback).toHaveFocus();
     expect(fallback.selectionEnd).toBe(fallback.value.length);
     expect(fallback.value).toContain(project);
     expect(fallback.value).toContain(description);
