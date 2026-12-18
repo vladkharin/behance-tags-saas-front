@@ -10,6 +10,7 @@ import { getNotFoundHelp } from "../../utils/notFoundHelp";
 import { NotFoundHelp } from "./NotFoundHelp";
 
 export interface TagsMatrixHandle {
+  hasDraft: () => boolean;
   showAll: () => void;
 }
 
@@ -77,13 +78,14 @@ export const TagsMatrix: React.FC<TagsMatrixProps> = ({
 
   const titleRef = React.useRef<HTMLHeadingElement>(null);
   React.useImperativeHandle(ref, () => ({
+    hasDraft: () => !!newTagsInput.trim() || isSubmittingTags || isAddingAll,
     showAll: () => {
       onFilterChange?.("all");
       setSearchQuery("");
       setOnlyRising(false);
       titleRef.current?.focus();
     },
-  }), [onFilterChange]);
+  }), [onFilterChange, newTagsInput, isSubmittingTags, isAddingAll]);
 
   const dateFormat = useMemo(() => new Intl.DateTimeFormat(
     i18n.language.startsWith("en") ? "en-US" : "ru-RU",

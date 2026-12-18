@@ -18,7 +18,13 @@ export type GuideTagDraft = {
   delimiter: import("../utils/projectTagHelper").ProjectTagDelimiter;
   selected: string[];
 };
+export type ReportCase = Pick<import("../types/analytics.types").BehanceProject,
+  "id" | "userId" | "behanceId" | "title" | "tags">;
 type Workspace = {
+  reportCase?: ReportCase;
+  reportExpired?: boolean;
+  reportReturnId?: string;
+  openReportAudit?: (project: ReportCase) => void;
   guideTags: GuideTagDraft | null;
   keepGuideTags: (draft: GuideTagDraft | null) => void;
   carry: Carry | null;
@@ -89,8 +95,23 @@ export function useCaseWorkspace(): Workspace {
   const [title, keepTitle] = useTransfers<TitleSelection>(state?.caseTitleKey);
   const [description, keepDescription] = useTransfers<DescriptionTransfer>(state?.caseDescriptionKey, !!state?.caseTitleKey);
   const [audit,setAudit]=useState<AuditSession>(emptySession);
+  // Keep the source in this account epoch only, for one trip to the audit.
+  // Back remembers the report id, Forward cannot replay a stale selection.
+  const [report, setReport] = useState<{origin:string; destination?:string; project:ReportCase} | null>(null);
+  const [reportReturnId, rememberReport] = useTransfers<string>(undefined, true);
+  const fromReport = pathname === workshopPaths.audit && report && state?.reportKey === report.origin;
+  if (report && fromReport && !report.destination) setReport({...report,destination:key});
+  else if (report && key !== (report.destination ?? report.origin)) setReport(null);
+  function openReportAudit({id,userId,behanceId,title,tags}:ReportCase) {
+    if (pathname !== "/") return;
+    rememberReport(id);
+    setReport({origin:key,project:{id,userId,behanceId,title,tags}});
+    navigate(workshopPaths.audit, {state:{reportKey:key}});
+  }
   const [comparison,setComparison]=useState<SheetSession>(initialSheet);
   const review = useCaseReview();
   const writing = useCaseWriting();
-  return { guideTags, keepGuideTags, carry, carryToLogin, dismissCarry:() => setCarry(null), review, writing, title, keepTitle, description, keepDescription, audit, setAudit, comparison, setComparison };
+  const reportExpired = pathname === workshopPaths.audit && typeof state?.reportKey === "string" && !fromReport;
+  return { reportExpired, reportCase:fromReport ? report.project : undefined, reportReturnId:reportReturnId ?? undefined,
+    openReportAudit, guideTags, keepGuideTags, carry, carryToLogin, dismissCarry:() => setCarry(null), review, writing, title, keepTitle, description, keepDescription, audit, setAudit, comparison, setComparison };
 }

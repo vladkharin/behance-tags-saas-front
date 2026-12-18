@@ -1,3 +1,5 @@
+import { CaseOwner } from "../context/caseOwner";
+import { CaseWorkspace } from "../context/caseWorkspace";
 import { WaitingLabel } from "../components/WaitingLabel";
 import { recordReportViewed } from "../services/productEvents";
 import { recordCtaClick } from "../services/acquisition";
@@ -86,6 +88,9 @@ export const Dashboard: React.FC<DashboardProps> = ({
 }) => {
   const { t, i18n } = useTranslation();
   const { pathname } = useLocation();
+  const scope = React.useContext(CaseOwner);
+  const { openReportAudit, reportReturnId } = React.useContext(CaseWorkspace);
+  const en = i18n.language.startsWith("en");
   const { showToast, confirm, closeConfirm } = useToast();
   const { user: accountId, profile: user, isAuthenticated, isAdmin } = useAuth();
   const tagsRef = useRef<TagsMatrixHandle>(null);
@@ -268,6 +273,12 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
   const hasCurrentDetails = !isDemoMode && !detailsLoading && !loading && !loadError && Boolean(selectedProjectId) &&
     selectedProjectInSidebar?.id === selectedProjectId && projectData?.activeProject?.id === selectedProjectId;
+
+  const report = projectData?.activeProject;
+  const canAudit = hasCurrentDetails && !actionLoading && !isSelectedProjectBusy && isAuthenticated &&
+    sessionToken && user?.email && user.id === accountId && !scope.suspended && scope.owner === "account:" + accountId &&
+    report && report.userId === accountId && report.behanceId && report.behanceId === selectedProjectInSidebar?.behanceId &&
+    selectedProjectInSidebar.userId === accountId && report.title?.trim() && report.title !== "Importing...";
 
   const stats = useMemo(() => {
     if (!projectData || !projectData.tagsMatrix) {
@@ -472,7 +483,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
       const importId = importUrl && normalizeBehanceProjectUrl(importUrl)?.match(/\/gallery\/(\d+)/)?.[1];
       const target = importUrl
         ? list.find(project => importId && project.behanceId === importId)
-        : list[0];
+        : list.find(p => p.id === reportReturnId && p.userId === accountId) ?? list[0];
       if (!target) {
         setIsAddingNew(true);
         if (importUrl) showToast(i18n.language === "ru" ? "Проекта пока нет в списке." : "This project is not in the list yet.", "info");
@@ -1177,6 +1188,26 @@ export const Dashboard: React.FC<DashboardProps> = ({
                     .filter((t) => typeof t.currentRank === "number" && t.currentRank >= 1 && t.currentRank <= 10)
                     .map((t) => t.tag)}
                 />
+
+                {canAudit && openReportAudit && (
+                  <section className="flex flex-col gap-3 rounded-xl border border-blue-500/20 bg-blue-500/5 px-4 py-3 text-sm sm:flex-row sm:items-center sm:justify-between">
+                    <div className="min-w-0 [overflow-wrap:anywhere]">
+                      <p className="font-bold ym-hide-content">{report.title}</p>
+                      <p>{en ? "Check the title against the description and tags. Choose which tags to bring over. No scan credits used."
+                        : "Сверьте название с описанием и тегами. Вы сами выберете теги для аудита. Проверки с баланса не спишутся."}</p>
+                    </div>
+                    <button type="button" className="shrink-0 rounded-lg bg-blue-700 px-4 py-3 font-bold text-white hover:bg-blue-800"
+                      onClick={() => {
+                        if (!captureAction()()) {
+                          showToast(en ? "Session changed. Reload this page." : "Сессия изменилась. Обновите страницу.", "error");
+                        } else if (tagsRef.current?.hasDraft()) {
+                          showToast(en ? "Finish adding tags or clear the tag input before leaving." : "Завершите добавление тегов или очистите поле перед переходом.", "info");
+                        } else openReportAudit(report);
+                      }}>
+                      {en ? "Audit this project" : "Проверить этот кейс"}
+                    </button>
+                  </section>
+                )}
 
                 {/* 3. CRYSTAL CLEAR TAGS LIST */}
                 <TagsMatrix
