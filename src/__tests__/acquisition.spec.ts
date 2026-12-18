@@ -54,6 +54,33 @@ afterEach(() => {
 
 describe("Source classification without service-subdomain inflation", () => {
   it.each([
+    ["dsgners", "article", "dsgners-slot"],
+    ["dprofile", "portfolio", "dprofile-slot"],
+    ["behance", "portfolio", "behance-slot"],
+  ])("retains the exact P05 %s publication across tool visits without saving raw parameters", async (platform, medium, source) => {
+    const path = "/behance-title-generator";
+    const campaign = "beranked-slot-p05-202612";
+    const query = `utm_source=${platform}&utm_medium=${medium}&utm_campaign=${campaign}`;
+    const url = `${base}${path}?`;
+    expect(classifyAcquisition(url + query, "")).toBe(source);
+    for (const invalid of [
+      query.replace(platform, platform.toUpperCase()), query.replace(medium, "other"),
+      query.replace(campaign, campaign + "-other"), query.replace("utm_campaign=" + campaign, ""),
+      query + "&utm_campaign=" + campaign, query + "&utm_medium=" + medium, query + "&utm_source=" + platform,
+    ]) expect(classifyAcquisition(url + invalid, "https://www.google.com/")).toBe("campaign");
+    expect(classifyAcquisition(base + "/plans?" + query, "")).toBe("campaign");
+    const entry = await documentAt(path + "?" + query + "&private=secret", "https://www.google.com/");
+    const first = entry.acquisition();
+    expect(first).toMatchObject({ acquisitionSource: source, acquisitionLandingPath: path });
+    const tool = await documentAt("/behance-title-generator");
+    expect(tool.acquisition()).toEqual(first);
+    await tool.recordCaseToolAction(tool.CASE_TOOL_PATH, "generate", "custom");
+    expect(post).toHaveBeenCalledWith("/events/case-tool?mode=custom", expect.objectContaining({ source, landingPath: path }));
+    const signup = await documentAt("/auth");
+    expect(signup.acquisition()).toEqual(first);
+    expect(localStorage.getItem("beranked:acquisition:v2")).not.toMatch(/utm_|secret|p05-202612/);
+  });
+  it.each([
     ["dsgners", "article", "dsgners-lookbook"],
     ["dprofile", "portfolio", "dprofile-lookbook"],
     ["behance", "portfolio", "behance-lookbook"],

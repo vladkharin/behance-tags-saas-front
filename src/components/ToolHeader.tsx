@@ -6,14 +6,7 @@ import { useAuth } from "../hooks/useAuth";
 import { Icon } from "./toolIcons";
 import "../styles/tag-generator.css";
 
-const tools = [
-  { id: "titles", to: "/behance-title-generator", ru: "Названия", en: "Title generator" },
-  { id: "description", to: "/behance-description-generator", ru: "Описание", en: "Description" },
-  { id: "cover", to: "/behance-cover-checker", ru: "Обложка", en: "Cover" },
-  { id: "tags", to: "/behance-tag-generator", ru: "Подбор тегов", en: "Tag generator" },
-  { id: "audit", to: "/behance-project-audit", ru: "Аудит", en: "Audit" },
-  { id: "competitors", to: "/behance-competitor-analysis", ru: "Сравнение", en: "Compare" },
-] as const;
+import { caseTools as tools } from "../data/caseTools";
 
 export function ToolHeader({ en, current = "tags" }: { en: boolean; current?: typeof tools[number]["id"] }) {
   const { theme, toggleTheme } = useTheme();

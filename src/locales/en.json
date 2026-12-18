@@ -901,7 +901,7 @@
     "badge": "Behance SEO Guides & Knowledge Base",
     "title": "Behance Tags, Search and Project Presentation",
     "subtitle": "Practical guides to choosing tags, presenting case studies and checking search positions.",
-    "searchPlaceholder": "Search articles (e.g., tags, algorithms, ranking)...",
+    "searchPlaceholder": "Search guides and tools",
     "categories": {
       "all": "All Articles",
       "tags": "🏷️ Tags & Keywords",
@@ -910,7 +910,7 @@
       "mistakes": "⚠️ Mistakes",
       "sales": "💼 Inbound Sales"
     },
-    "emptySearch": "No articles found matching your query. Try different keywords.",
+    "emptySearch": "No results. Try a different keyword or choose all articles.",
     "readBtn": "Read Guide ➔",
     "allGuides": "← All Guides",
     "shareBtn": "🔗 Share",

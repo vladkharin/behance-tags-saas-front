@@ -1,3 +1,4 @@
+import { workshopTools } from "../data/caseTools";
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useTheme } from "../context/ThemeContextInstance";
@@ -503,9 +504,17 @@ export const Plans: React.FC<PlansProps> = ({ onBack, onNavigateLegal }) => {
               <li>{en ? "After expiry, you can still read, compare, copy and delete versions."
                 : "После окончания срока можно читать, сравнивать, копировать и удалять версии."}</li>
             </ul>
-            <Link to="/behance-title-generator#workshop" className="text-sm font-bold text-behance-blue dark:text-blue-300 underline underline-offset-4">
-              {en ? "Open Workshop in the title generator" : "Открыть Мастерскую в генераторе названий"}
-            </Link>
+            <nav aria-label={en ? "Workshop tools" : "Помощники Мастерской"}>
+              <p className="text-sm font-bold">{en ? "Open Workshop in a tool" : "Открыть Мастерскую в помощнике"}</p>
+              <div className="mt-1 flex flex-wrap gap-x-4">
+                {workshopTools.map(tool => (
+                  <Link key={tool.id} to={tool.to + "#workshop"}
+                    className="inline-flex min-h-11 items-center rounded text-sm font-bold text-behance-blue underline underline-offset-4 focus-visible:outline-2 dark:text-blue-300">
+                    {en ? tool.workshopEn : tool.workshopRu}
+                  </Link>
+                ))}
+              </div>
+            </nav>
           </div>
           <div className="min-w-0 self-center rounded-3xl bg-zinc-100 p-4 dark:bg-white/5 sm:p-6">
             <div role="group" aria-label={en ? "Workshop currency" : "Валюта Мастерской"} className="flex flex-wrap gap-2">
