@@ -8,6 +8,7 @@ const sourceLabels: Record<string, string> = {
   "dsgners-case-presentation": "Dsgners: оформление SaaS-кейса",
   "dsgners-uiux-query-selection": "Dsgners: подбор UI/UX-фраз",
   "dsgners-coffee-tags": "Dsgners: теги для упаковки кофе",
+  "dsgners-schedule": "Dsgners · описание редизайна расписания",
   "dsgners-slot": "Dsgners · название кейса Slot",
   "dprofile-slot": "Dprofile · название кейса Slot",
   "behance-slot": "Behance · название кейса Slot",

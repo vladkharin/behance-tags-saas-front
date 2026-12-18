@@ -3,6 +3,7 @@ export const paragraphs = ["task","role","process","result"] as const;
 export type Paragraph = typeof paragraphs[number];
 export type Facts = Record<Paragraph | "title",string>;
 export type Description = {
+  sample?: true;
   facts: Facts;
   language: Language;
   edited: Partial<Record<Paragraph,string>>;
@@ -51,8 +52,28 @@ export function normalizeFacts(f: Facts): Facts {
 export function sameFacts(a: Facts, b: Facts) {
   return (Object.keys(emptyFacts) as (keyof Facts)[]).every(k => cleanFact(a[k]) === cleanFact(b[k]));
 }
+export const schedule: Record<Language, Facts> = {
+  ru: {
+    title: "Мобильное школьное расписание",
+    task: "Показать ученику, в какой кабинет идти, если урок перенесли",
+    role: "Я переделал карточку урока в мобильном расписании",
+    process: "Раньше новый номер был только в подробностях урока. Я вынес его в расписание рядом со старым.",
+    result: "В карточке алгебры на 10:20 видны обе подписи — „Было 204“ и „Теперь 312“.",
+  },
+  en: {
+    title: "Mobile school timetable",
+    task: "Show students where to go after a room change",
+    role: "I redesigned the lesson card in the mobile timetable",
+    process: "The new room number was buried in the lesson details. I put it next to the old one in the timetable.",
+    result: "The 10:20 algebra card shows both labels, “Was 204” and “Now 312”.",
+  },
+};
+export const scheduleReason = {
+  ru: "Раньше новый номер был только в подробностях урока. Я вынес его в расписание и оставил старый номер рядом с новым, потому что ученик мог запомнить его утром.",
+  en: "The new room number was buried in the lesson details. In the timetable I kept the old number next to the new one because students might remember it from the morning.",
+};
 export function isExample(f: Facts) {
-  return [...samples.ru,...samples.en].some(example => sameFacts(f, example));
+  return [...samples.ru, ...samples.en, schedule.ru, schedule.en].some(sample => sameFacts(f, sample));
 }
 const meaningful = (value:string) => /[\p{L}]/u.test(value);
 export function descriptionIssue(raw: Facts) {
@@ -113,7 +134,9 @@ export function composeDescription(facts: Facts, language: Language, previous?: 
   const normalized = normalizeFacts(facts);
   const issue = descriptionIssue(facts);
   if (issue) throw new Error(issue.reason);
-  return { facts:normalized, language, edited:{...previous?.edited}, compact:previous?.compact ?? false };
+  // Editing or restoring a walkthrough must never promote it to a customer result.
+  const sample = previous?.sample || isExample(normalized) || (previous && isExample(previous.facts));
+  return { ...(sample ? { sample: true as const } : {}), facts:normalized, language, edited:{...previous?.edited}, compact:previous?.compact ?? false };
 }
 export function visibleParagraphs(d: Description) {
   const present = paragraphs.filter(k => d.facts[k] || d.edited[k] !== undefined);

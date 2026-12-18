@@ -6,7 +6,7 @@ const storageKey = (owner: string) => "beranked:case-description:v2:" + owner;
 
 function parse(raw: string): Description | null {
   if (raw.length > 78000) return null;
-  const { facts, compact, language, edited } = JSON.parse(raw);
+  const { facts, compact, language, edited, sample } = JSON.parse(raw);
   if (!facts || !edited || !["ru","en"].includes(language) || typeof compact !== "boolean") return null;
   const clean = { ...emptyFacts };
   for (const field of Object.keys(clean) as (keyof Facts)[]) {
@@ -15,6 +15,7 @@ function parse(raw: string): Description | null {
   }
   if (descriptionIssue(clean)) return null;
   const draft: Description = { facts:clean, language, compact, edited:{} };
+  if (sample === true) draft.sample = true;
   for (const field of paragraphs) {
     if (edited[field] === undefined) continue;
     if (typeof edited[field] !== "string" || edited[field].length > editLimit) return null;

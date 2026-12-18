@@ -1,3 +1,4 @@
+import { classifyAcquisition } from "../services/sourceAttribution";
 import { notesToFacts } from "../utils/briefNotes";
 import { Workshop } from "../components/Workshop";
 import { useTabDraft } from "../context/caseOwner";
@@ -12,7 +13,7 @@ import type { DescriptionEntry as Entry } from "../context/caseWriting";
 import { recordCaseToolAction, DESCRIPTION_TOOL_PATH, type CaseToolAction } from "../services/acquisition";
 import {
   addedNumbers, descriptionLength, reviewDescription, baseParagraph, composeDescription, descriptionIssue, editLimit, emptyFacts, factLimits, hasText,
-  isExample, outputText, paragraphs, sameFacts, samples, tagTextLimit, textForTags, visibleParagraphs,
+  isExample, outputText, paragraphs, sameFacts, samples, schedule, scheduleReason, tagTextLimit, textForTags, visibleParagraphs,
   type Description, type Facts, type Paragraph,
 } from "../utils/caseDescription";
 import { downloadDescription, readDescription, saveDescription } from "../utils/descriptionSession";
@@ -67,7 +68,8 @@ export function DescriptionGeneratorPage() {
   const en = i18n.language.startsWith("en");
   const lang = en ? "en" : "ru";
   const l = en ? 1 : 0;
-  const { state, key } = useLocation();
+  const { state, key, pathname, search } = useLocation();
+  const fromArticle = classifyAcquisition("https://beranked.domcraft.digital" + pathname + search, "") === "dsgners-schedule";
   const navigate = useNavigate();
   const workspace = useContext(CaseWorkspace);
   const title = state?.caseTitleKey ? workspace.title : null;
@@ -98,12 +100,13 @@ export function DescriptionGeneratorPage() {
   const editor = useRef<HTMLElement>(null);
   const manual = useRef<HTMLTextAreaElement>(null);
   const stale = !!draft && (language !== draft.language || !sameFacts(facts, draft.facts));
-  const example = draft && isExample(draft.facts);
+  const example = draft && (draft.sample || isExample(draft.facts));
   const output = draft ? outputText(draft) : "";
   const transferred = draft ? textForTags(draft) : "";
   const suggestions = draft ? reviewDescription(draft) : [];
   const numbers = draft ? addedNumbers(draft) : [];
-  const preview = samples[lang][0];
+  const preview = fromArticle ? schedule[lang] : samples[lang][0];
+  const walkthrough = draft && sameFacts(draft.facts, schedule[draft.language]);
   const hints = samples[language][0];
   const languageMix = language === "en" && paragraphs.some(k => /[а-яё]/i.test(facts[k]));
   const instruction = en ? "Cloud saving requires your confirmation." : "В облако сохраняем только с вашего подтверждения.";
@@ -194,7 +197,7 @@ export function DescriptionGeneratorPage() {
     }
     const next = composeDescription(facts,language,draft ?? undefined);
     setEntry({facts:next.facts,language,draft:next});
-    observe("generate",isExample(next.facts));
+    observe("generate",!!next.sample);
     scrollResult();
   }
   function loadSample(f:Facts) {
@@ -241,7 +244,7 @@ export function DescriptionGeneratorPage() {
     observe(action);
   }
   const swap = previous && <button className="cd-link" type="button" onClick={()=>{
-    resetNotice(); setEntry(previous); setPrevious(null);
+    resetNotice(); setEntry(previous); setPrevious(hasWork ? entry : null);
   }}><Icon name="undo"/>{en ? "Undo replacement" : "Вернуть предыдущую версию"}</button>;
   return <div className="tg-page ct-page cd-page" lang={lang}>
     <ToolHeader en={en} current="description" />
@@ -263,6 +266,13 @@ export function DescriptionGeneratorPage() {
                 onClick={()=>{ resetNotice(); setEntry({facts,draft,language:item}); }}>{item.toUpperCase()}</button>)}
             </div>
           </div>
+          {fromArticle && !hasWork && !notes && !pendingTitle && <div className="cd-example">
+            <strong>{en ? "The lesson moved from room 204 to 312" : "Урок перенесли из 204-го в 312-й"}</strong>
+            <p>{en ? "Why keep the old number? Try explaining the redesign without inventing metrics." : "Зачем оставлять старый номер? Попробуйте объяснить редизайн без выдуманных метрик."}</p>
+            <button type="button" className="cd-link" onClick={()=>loadSample(schedule[lang])}>
+              {en ? "Try the article example" : "Разобрать пример из статьи"} <Icon name="arrow"/>
+            </button>
+          </div>}
           {!pendingTitle && <div className="case-note">
             <div className="ct-field">
               <label htmlFor="cd-notes">{en?"Draft from notes":"Черновик из заметок"}</label>
@@ -285,6 +295,10 @@ export function DescriptionGeneratorPage() {
             {samples[lang].map((s,i)=><button type="button" key={s.title} onClick={()=>loadSample(s)}>
               <Icon name={i ? "ui-ux-design" : "cup"}/>{(en ? ["Coffee","Banking"] : ["Кофе","Банк"])[i]}
             </button>)}
+            {!hasWork && !notes && !pendingTitle && !fromArticle &&
+              <button type="button" onClick={()=>loadSample(schedule[lang])}>
+                <Icon name="ui-ux-design"/>{en ? "Timetable" : "Расписание"}
+              </button>}
           </div>
           {previous && <div className="cd-undo">{swap}</div>}
           {pendingTitle && <div className="cd-warning" role="group" ref={titleOffer} tabIndex={-1}
@@ -359,6 +373,10 @@ export function DescriptionGeneratorPage() {
                   aria-label={editLabels[k][l]} lang={draft.language} maxLength={editLimit}
                   rows={Math.min(10,Math.max(1,Math.ceil(value.length/50)))} value={value}
                   onChange={event=>changeBlock(k,event.target.value)}/>
+                {k === "process" && walkthrough && !stale && !edited && <button className="cd-link" type="button"
+                  onClick={()=>changeBlock(k, scheduleReason[draft.language])}>
+                  {en ? "Explain why room 204 stayed" : "Объяснить, зачем оставили 204-й"}
+                </button>}
                 {edited && <small>{en ? "Edited by you. Check against the original facts." : "Ваша редакция. Сверьте с исходными фактами."}</small>}
               </div>;
             })}
@@ -371,6 +389,14 @@ export function DescriptionGeneratorPage() {
               <strong>{en ? "Before you publish" : "Перед публикацией"}</strong>
               <ul>{suggestions.map(topic=><li key={topic}>{advice[topic][l]}</li>)}</ul>
             </aside>}
+            {example && <div className="cd-example">
+              <p>{en ? "This stays a practice draft when edited. You can export it for free." : "После правок это всё ещё учебный черновик. Его можно скачать бесплатно."}</p>
+              {!previous && <button className="cd-link" type="button" onClick={()=>{
+                replace(null);
+                workspace.keepDescription(null);
+                document.getElementById("cd-task")?.focus();
+              }}>{en ? "Set example aside and start my project" : "Отложить пример и начать свой проект"}</button>}
+            </div>}
             <details className="cd-summary">
               <summary>{en ? "Final text" : "Итоговый текст"} · {descriptionLength(output)} {en ? "characters" : "зн."}<Icon name="down"/></summary>
               <p lang={draft.language}>{output}</p>
@@ -399,14 +425,16 @@ export function DescriptionGeneratorPage() {
               aria-label={en ? "Text to copy" : "Текст для копирования"} value={output}/>}
           </> : <>
             <div className="cd-example">
-              <div className="cd-masthead"><span>{en ? "Sample project" : "Учебный проект"}</span><b>Tierra</b></div>
+              <div className="cd-masthead"><span>{en ? "Sample project" : "Учебный проект"}</span><b>{fromArticle ? "204 → 312" : "Tierra"}</b></div>
               <h3>{preview.title}</h3>
               {paragraphs.map(k=><p key={k}>{baseParagraph(composeDescription(preview,lang),k)}</p>)}
-              <button className="cd-link" type="button" onClick={()=>loadSample(preview)}>
+              <button className="cd-link" type="button" disabled={fromArticle && (hasWork || !!notes || !!pendingTitle)} onClick={()=>loadSample(preview)}>
                 {en ? "Try this example" : "Разобрать пример"} <Icon name="arrow"/>
               </button>
             </div>
-            <p className="ct-note">{en
+            <p className="ct-note">{fromArticle
+              ? en ? "The card shows a room change. Proving fewer late arrivals would require attendance records." : "На экране видно смену кабинета. Чтобы говорить о снижении числа опозданий, нужны данные о посещаемости."
+              : en
               ? "Show a design decision and its reason. Here the label changed because the names were hard to read at a distance."
               : "Свяжите решение с причиной. В этом примере этикетка изменилась, потому что названия плохо читались с расстояния."}</p>
           </>}
@@ -450,7 +478,7 @@ export function DescriptionGeneratorPage() {
         </details>
         <details><summary>{en ? "How does this work?" : "Как устроен помощник и где хранится текст?"}<Icon name="down"/></summary>
           <p>{en ? "Local rules arrange your facts and add sentence openings. Check the wording and any claims before publishing. Examples are fictional. Use Save in tab to store one draft in this browser session. Delete it on a shared device or take a TXT copy before closing."
-            : "Помощник собирает факты в браузере и подбирает начало предложений по правилам. Проверьте формулировки и цифры перед публикацией. Оба примера учебные. По кнопке сохранения во вкладке останется один черновик. На общем устройстве удалите его после работы. Для долгого хранения скачайте TXT."}</p>
+            : "Помощник собирает факты в браузере и подбирает начало предложений по правилам. Проверьте формулировки и цифры перед публикацией. Все примеры учебные. По кнопке сохранения во вкладке останется один черновик. На общем устройстве удалите его после работы. Для долгого хранения скачайте TXT."}</p>
         </details>
       </section>
     </main>
