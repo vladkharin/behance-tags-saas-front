@@ -7,6 +7,13 @@ import { readDescription, saveDescription } from "../utils/descriptionSession";
 
 describe("Fact-only case descriptions", () => {
   afterEach(()=>sessionStorage.clear());
+  it("preserves sample origin after rewriting, saving and restoring a walkthrough", () => {
+    const original = composeDescription(samples.ru[0],"ru");
+    const facts = {...emptyFacts,task:"Изменить таблицу",role:"Собрал прототип"};
+    expect(saveDescription(composeDescription(facts,"ru",original))).toBe(true);
+    expect(readDescription()?.sample).toBe(true);
+    expect(composeDescription(facts,"ru").sample).toBeUndefined();
+  });
   for (const language of ["ru","en"] as const) {
     for (const example of samples[language]) {
       it("preserves input facts and adds no numbers for " + example.title, () => {

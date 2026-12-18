@@ -54,12 +54,14 @@ afterEach(() => {
 
 describe("Source classification without service-subdomain inflation", () => {
   it.each([
+    ["dsgners", "article", "dsgners-schedule"],
     ["dsgners", "article", "dsgners-slot"],
     ["dprofile", "portfolio", "dprofile-slot"],
     ["behance", "portfolio", "behance-slot"],
-  ])("retains the exact P05 %s publication across tool visits without saving raw parameters", async (platform, medium, source) => {
-    const path = "/behance-title-generator";
-    const campaign = "beranked-slot-p05-202612";
+  ])("retains the exact %s publication across tool visits without saving raw parameters", async (platform, medium, source) => {
+    const schedule = source === "dsgners-schedule";
+    const path = schedule ? "/behance-description-generator" : "/behance-title-generator";
+    const campaign = schedule ? "beranked-schedule-p06-202612" : "beranked-slot-p05-202612";
     const query = `utm_source=${platform}&utm_medium=${medium}&utm_campaign=${campaign}`;
     const url = `${base}${path}?`;
     expect(classifyAcquisition(url + query, "")).toBe(source);
@@ -72,13 +74,13 @@ describe("Source classification without service-subdomain inflation", () => {
     const entry = await documentAt(path + "?" + query + "&private=secret", "https://www.google.com/");
     const first = entry.acquisition();
     expect(first).toMatchObject({ acquisitionSource: source, acquisitionLandingPath: path });
-    const tool = await documentAt("/behance-title-generator");
+    const tool = await documentAt(path);
     expect(tool.acquisition()).toEqual(first);
-    await tool.recordCaseToolAction(tool.CASE_TOOL_PATH, "generate", "custom");
+    await tool.recordCaseToolAction(path, "generate", "custom");
     expect(post).toHaveBeenCalledWith("/events/case-tool?mode=custom", expect.objectContaining({ source, landingPath: path }));
     const signup = await documentAt("/auth");
     expect(signup.acquisition()).toEqual(first);
-    expect(localStorage.getItem("beranked:acquisition:v2")).not.toMatch(/utm_|secret|p05-202612/);
+    expect(localStorage.getItem("beranked:acquisition:v2")).not.toMatch(/utm_|secret|p0[56]-202612/);
   });
   it.each([
     ["dsgners", "article", "dsgners-lookbook"],

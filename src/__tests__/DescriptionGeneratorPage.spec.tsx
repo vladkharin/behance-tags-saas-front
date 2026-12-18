@@ -91,6 +91,54 @@ afterEach(() => {
 });
 
 describe("DescriptionGeneratorPage", () => {
+  const article = descriptions + "?utm_source=dsgners&utm_medium=article&utm_campaign=beranked-schedule-p06-202612";
+  it.each(["ru","en"])("keeps the timetable walkthrough optional and separate from real drafts (%s)", async lang => {
+    await i18n.changeLanguage(lang);
+    const en = lang === "en";
+    view(article + "&beranked_qa=1");
+    const start = en ? "Try the article example" : "Разобрать пример из статьи";
+    const own = en ? "Set example aside and start my project" : "Отложить пример и начать свой проект";
+    const decision = en ? "Explain why room 204 stayed" : "Объяснить, зачем оставили 204-й";
+    const edit = en ? "Process text" : "Текст о процессе";
+    expect(recordCaseToolAction).not.toHaveBeenCalled();
+    click(start);
+    expect(recordCaseToolAction).toHaveBeenLastCalledWith(descriptions,"generate","example");
+    const original = field(edit).value;
+    click(decision);
+    expect(field(edit).value).toContain(en ? "because" : "потому что");
+    click(en ? "Reset paragraph" : "Вернуть абзац");
+    expect(field(edit).value).toBe(original);
+    click(decision);
+    click(en ? "Save in tab" : save);
+    expect(recordCaseToolAction).toHaveBeenLastCalledWith(descriptions,"save","example");
+    click(own);
+    expect(field(en ? /^Task/ : /^Задача/).value).toBe("");
+    enter(en ? /^Task/ : /^Задача/,task);
+    expect(screen.queryByRole("button",{name:start})).toBeNull();
+    expect((button(en ? "Try this example" : "Разобрать пример") as HTMLButtonElement).disabled).toBe(true);
+    expect(field(en ? /^Task/ : /^Задача/).value).toBe(task);
+    const undo = en ? "Undo replacement" : "Вернуть предыдущую версию";
+    click(undo);
+    expect(field(edit).value).toContain(en ? "because" : "потому что");
+    click(undo);
+    expect(field(en ? /^Task/ : /^Задача/).value).toBe(task);
+  });
+  it("keeps personal edits and ignores duplicate campaign markers", () => {
+    view(article + "&utm_source=dsgners");
+    expect(screen.queryByText("Разобрать пример из статьи")).toBeNull();
+    click("Расписание");
+    enter("Текст о процессе",edited);
+    expect(button("Отложить пример и начать свой проект")).toBeTruthy();
+    expect(screen.queryByText("Объяснить, зачем оставили 204-й")).toBeNull();
+    enter(/^Процесс/,process);
+    click(generate);
+    expect(recordCaseToolAction).toHaveBeenLastCalledWith(descriptions,"generate","example");
+    createCustom();
+    expect(recordCaseToolAction).toHaveBeenLastCalledWith(descriptions,"generate","example");
+    click("Отложить пример и начать свой проект");
+    createCustom();
+    expect(recordCaseToolAction).toHaveBeenLastCalledWith(descriptions,"generate","custom");
+  });
   it.each(["ru", "en"])("returns from the title tool with unfinished facts and only a router key (%s)", async language => {
     await i18n.changeLanguage(language);
     const en = language === "en";

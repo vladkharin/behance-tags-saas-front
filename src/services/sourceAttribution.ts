@@ -2,7 +2,7 @@ export const ACQUISITION_SOURCES = [
   "direct", "google", "yandex", "referral", "campaign", "dsgners",
   "dsgners-case-presentation", "dsgners-uiux-query-selection", "dsgners-coffee-tags", "behance", "dprofile",
   "dsgners-lookbook", "dprofile-lookbook", "behance-lookbook", "cyrillicdesign-lookbook",
-  "dsgners-slot", "dprofile-slot", "behance-slot",
+  "dsgners-schedule", "dsgners-slot", "dprofile-slot", "behance-slot",
 ] as const;
 export type AcquisitionSource = (typeof ACQUISITION_SOURCES)[number];
 export const CASE_TOOL_PATH = "/behance-title-generator";
@@ -90,6 +90,9 @@ const DPROFILE_CASE = {
   utm_medium: "portfolio",
   utm_campaign: "beranked-uiux-20261211",
 };
+const SCHEDULE_MARKERS = [
+  ["dsgners-schedule", { utm_source: "dsgners", utm_medium: "article", utm_campaign: "beranked-schedule-p06-202612" }],
+] as const;
 const SLOT_CAMPAIGN = "beranked-slot-p05-202612";
 const SLOT_MARKERS = [
   ["dsgners-slot", { utm_source: "dsgners", utm_medium: "article", utm_campaign: SLOT_CAMPAIGN }],
@@ -121,6 +124,7 @@ export function classifyAcquisition(
       ["behance", BEHANCE_CASE],
       ["dprofile", DPROFILE_CASE],
       ...(entry.pathname === CASE_TOOL_PATH ? SLOT_MARKERS : []),
+      ...(entry.pathname === DESCRIPTION_TOOL_PATH ? SCHEDULE_MARKERS : []),
       ...LOOKBOOK_MARKERS,
     ] as const) {
       if (
