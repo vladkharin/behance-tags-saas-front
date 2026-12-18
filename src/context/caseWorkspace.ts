@@ -13,7 +13,14 @@ import type { DescriptionTransfer } from "../utils/caseDescription";
 // A history entry holds only a router key. Drafts never enter URLs, history
 // state, telemetry, or any shared server store. One map per tool and mounted app.
 type Carry = { tool: WorkshopTool; content: string; origin: string };
+export type GuideTagDraft = {
+  input: string;
+  delimiter: import("../utils/projectTagHelper").ProjectTagDelimiter;
+  selected: string[];
+};
 type Workspace = {
+  guideTags: GuideTagDraft | null;
+  keepGuideTags: (draft: GuideTagDraft | null) => void;
   carry: Carry | null;
   carryToLogin?: (tool: WorkshopTool, content: string) => void;
   dismissCarry: () => void;
@@ -29,6 +36,7 @@ type Workspace = {
   keepDescription: (value: DescriptionTransfer | null) => void;
 };
 export const CaseWorkspace = createContext<Workspace>({
+  guideTags:null, keepGuideTags:()=>undefined,
   carry:null, dismissCarry:()=>undefined,
   review:initialReview, writing:initialWriting,
   comparison:initialSheet, setComparison:()=>undefined,
@@ -76,11 +84,13 @@ export function useCaseWorkspace(): Workspace {
     setCarry({ tool, content, origin:key });
     navigate("/auth", { state:{ workshopLogin:true } });
   }
+  // Back to this exact guide entry only. A new visit must start empty.
+  const [guideTags, keepGuideTags] = useTransfers<GuideTagDraft>(undefined, true);
   const [title, keepTitle] = useTransfers<TitleSelection>(state?.caseTitleKey);
   const [description, keepDescription] = useTransfers<DescriptionTransfer>(state?.caseDescriptionKey, !!state?.caseTitleKey);
   const [audit,setAudit]=useState<AuditSession>(emptySession);
   const [comparison,setComparison]=useState<SheetSession>(initialSheet);
   const review = useCaseReview();
   const writing = useCaseWriting();
-  return { carry, carryToLogin, dismissCarry:() => setCarry(null), review, writing, title, keepTitle, description, keepDescription, audit, setAudit, comparison, setComparison };
+  return { guideTags, keepGuideTags, carry, carryToLogin, dismissCarry:() => setCarry(null), review, writing, title, keepTitle, description, keepDescription, audit, setAudit, comparison, setComparison };
 }

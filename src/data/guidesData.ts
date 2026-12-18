@@ -39,7 +39,7 @@ export const GUIDES_ARTICLES: GuideArticle[] = [
     readTime: "9 мин",
     readTimeEn: "9 min",
     publishedAt: "2026-08-20",
-    updatedAt: "2026-12-16",
+    updatedAt: "2026-12-19",
     author: {
       name: "Влад Харин",
       nameEn: "Vlad Kharin",
@@ -84,6 +84,7 @@ export const GUIDES_ARTICLES: GuideArticle[] = [
     ],
     contentHtml: `
       <p>Уже есть свои фразы? <a href="#tag-list-helper">Подготовьте список к копированию</a>, затем проверьте релевантность тегов по шагам ниже.</p>
+      <p>Например, для лендинга вставьте «web design, landing page, web design» и выберите разделение запятыми. После очистки останутся web design и landing page. Перенесите их в аудит и добавьте название и описание. Если заголовок остался от проекта упаковки, исправьте его и сравните две проверки.</p>
       <h2 id="intro">Что поиск Behance учитывает</h2>
       <p>Теги помогают описать проект короткими поисковыми фразами. По справке Behance поиск сопоставляет запрос с названием проекта, Project Tags и Creative Fields. Поэтому начните с точного названия и подходящего творческого направления, затем заполните теги.</p>
       <p>Удачные ключевые слова не гарантируют просмотры или заказы. Позиция зависит также от запроса, сортировки и реакции аудитории. Отсутствие проекта в первых результатах по слову <code>design</code> ещё не означает, что он нигде не находится.</p>
@@ -177,6 +178,7 @@ export const GUIDES_ARTICLES: GuideArticle[] = [
     ],
     contentHtmlEn: `
       <p>Already have your phrases? <a href="#tag-list-helper">Prepare your list for copying</a>, then check tag relevance using the steps below.</p>
+      <p>For a landing page, try “web design, landing page, web design” with comma separation. Cleanup leaves web design and landing page. Send them to the audit and add a title and description. If the title still describes a packaging project, correct it and compare the two checks.</p>
       <h2 id="intro">What Behance search considers</h2>
       <p>Project tags describe your work with short search phrases. Behance documents matching against project titles, Project Tags and Creative Fields. Start with a clear title and appropriate creative field, then choose tags that accurately describe the work.</p>
       <p>Keywords do not guarantee views or enquiries. Search terms, sorting and audience engagement also affect the result. Missing from a broad query such as design does not mean a project is absent from every search.</p>
