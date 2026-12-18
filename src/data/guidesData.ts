@@ -353,7 +353,7 @@ export const GUIDES_ARTICLES: GuideArticle[] = [
     readTime: "3 мин",
     readTimeEn: "2 min",
     publishedAt: "2026-08-24",
-    updatedAt: "2026-12-11",
+    updatedAt: "2026-12-18",
     author: {
       name: "Влад Харин",
       nameEn: "Vlad Kharin",
@@ -402,6 +402,8 @@ export const GUIDES_ARTICLES: GuideArticle[] = [
         </tbody></table>
       </div>
       <p>Настройки Link Only и Password Protected, исключающие проект из поиска, описаны в <a href="https://help.behance.net/hc/en-us/articles/23707509178011-Guide-Behance-Pro-Features" target="_blank" rel="noopener noreferrer">справке Behance Pro</a>. Для записей используйте <a href="/guides/kak-pravilno-podbirat-tegi-na-behance#rank-check-journal">журнал проверок</a>; заданного срока появления любого проекта в поиске этот чек-лист не обещает.</p>
+      <p><strong>Попробуйте на своём кейсе.</strong> Допустим, приложение банка находится по названию, но теряется по запросу <code>design</code>. В <a href="/behance-tag-generator">подборщике тегов</a> опишите один экран, например «Мобильный банк, перевод денег по номеру телефона». Оставьте фразы, которые можно подтвердить по этому экрану. Сначала проверьте одну фразу в поиске и запишите дату, фильтры и глубину просмотра.</p>
+      <p>Если слова подходят, а в заголовке видно только название банка, <a href="/behance-project-audit">проверьте кейс перед публикацией</a>. Сравните заголовок с описанием и тегами. Аудит работает с тем, что вы вводите. Видимость проекта в поиске он не измеряет.</p>
       <h2 id="error-1">1. Только слишком общие слова</h2><p>Набор <code>design, art, creative</code> мало объясняет содержание банковского приложения. Проверьте более конкретные варианты: <code>mobile app</code>, <code>banking app</code>, <code>interface design</code>. Широкое слово не запрещено; проблема в том, что весь набор может оказаться слишком неопределённым.</p>
       <h2 id="error-2">2. Язык без учёта аудитории</h2><p>Русскоязычный тег сам по себе не является ошибкой. Выбирайте язык, на котором нужная аудитория описывает задачу, и проверяйте реальные результаты поиска. Не заполняйте набор случайным транслитом или дублями ради количества.</p>
       <h2 id="error-3">3. Нерелевантные теги</h2><p>Не добавляйте <code>crypto</code> к проекту обычной мебели только из-за моды на слово. У каждого тега должна быть связь с показанной работой. Удаление нерелевантного слова делает описание точнее; конкретный рост просмотров после этого обещать нельзя.</p>
@@ -440,6 +442,8 @@ export const GUIDES_ARTICLES: GuideArticle[] = [
         </tbody></table>
       </div>
       <p>The <a href="https://help.behance.net/hc/en-us/articles/23707509178011-Guide-Behance-Pro-Features" target="_blank" rel="noopener noreferrer">Behance Pro guide</a> explains Link Only and Password Protected settings, which exclude projects from search. Use the <a href="/guides/kak-pravilno-podbirat-tegi-na-behance#rank-check-journal">check journal</a> to keep records; this checklist promises no fixed time for a project to appear in search.</p>
+      <p><strong>Try this with your project.</strong> Suppose a banking app appears for its name but is hard to find for <code>design</code>. Describe one screen in the <a href="/behance-tag-generator">tag generator</a>, for example “Mobile banking app, transferring money by phone number”. Keep only phrases the screen supports. Search for one phrase and note the date, filters and how far you looked.</p>
+      <p>If the title only names the bank, <a href="/behance-project-audit">run a project audit</a> and compare the title with the description and tags. The audit checks your inputs. It cannot measure search visibility.</p>
       <h2 id="error-1">1. Only broad words</h2><p>The set design, art, creative says little about a banking application. Consider relevant phrases such as mobile app, banking app and interface design. Broad words are not forbidden; an entirely vague set provides little context.</p>
       <h2 id="error-2">2. Ignoring audience language</h2><p>A non-English tag is not automatically wrong. Use language your audience uses and inspect actual search results. Avoid arbitrary transliteration and duplicates added only to fill slots.</p>
       <h2 id="error-3">3. Irrelevant tags</h2><p>Do not add crypto to an unrelated furniture project because the word seems fashionable. Each phrase should describe the work. More accurate wording does not guarantee a particular increase in views.</p>
@@ -454,7 +458,7 @@ export const GUIDES_ARTICLES: GuideArticle[] = [
     readTime: "3 мин",
     readTimeEn: "2 min",
     publishedAt: "2026-08-25",
-    updatedAt: "2026-12-11",
+    updatedAt: "2026-12-18",
     author: {
       name: "Влад Харин",
       nameEn: "Vlad Kharin",
@@ -506,6 +510,8 @@ export const GUIDES_ARTICLES: GuideArticle[] = [
       <h2 id="measurement">Как проверять гипотезы</h2><p>Перед сравнением запишите запрос, сортировку, фильтры и время. Измените один понятный элемент и соберите несколько последующих измерений. Отмечайте публикации и внешние переходы: одновременные изменения затрудняют объяснение результата.</p>
       <p>Проверка первых 100 результатов по методу BeRanked не является гарантированным снимком ручного Recommended. Для ручной проверки отдельно фиксируйте состояние входа и параметры выдачи. Не смешивайте два источника в один ряд позиций; порядок записи показан в <a href="/guides/kak-pravilno-podbirat-tegi-na-behance#rank-check-journal">журнале проверок</a>.</p>
       <p>Позиция в поиске и переход из него — разные показатели. Чтобы выбрать подходящий источник данных, посмотрите <a href="/guides/statistika-behance-i-pozicii-po-tegam">сравнение статистики Behance Pro и мониторинга позиций по тегам</a>: в нём есть матрица задач и разбор демонстрационного отчёта.</p>
+      <p><strong>Как проверить первое впечатление.</strong> Допустим, вы опубликовали серию чайных упаковок под названием «Ocha». В <a href="/behance-title-generator">генераторе названий</a> сравните начало двух вариантов — «Ocha» и «Tea Packaging — Ocha». В каком из них понятен предмет работы, если видны только первые слова?</p>
+      <p>Затем <a href="/behance-cover-checker">проверьте кадрирование обложки</a>. Если при обрезке виден только логотип, попробуйте сдвинуть рамку так, чтобы осталось видно и коробку. Сохраните исходный вариант. Если хотите оценить эффект по статистике, меняйте заголовок и обложку в разные дни и отмечайте даты.</p>
       <p>BeRanked показывает позицию в пределах проверяемых первых 100 результатов, а не внутреннюю оценку алгоритма. Колебание позиции не доказывает наличие скрытого штрафа. При отсутствии проекта начните с <a href="/guides/5-oshibok-v-tegakh-iz-za-kotorykh-kejs-ne-vidyat">диагностики поиска</a>.</p><h2 id="sources">Официальные источники</h2><ul><li><a href="https://help.behance.net/hc/en-us/articles/204483624-FAQ-I-published-my-project-but-I-can-t-find-my-project-in-Search-Why-not" target="_blank" rel="noopener noreferrer">Behance: устройство поиска</a></li><li><a href="https://help.behance.net/hc/en-us/articles/204483974-Guide-Featured-Projects" target="_blank" rel="noopener noreferrer">Behance: кураторский отбор</a></li><li><a href="https://help.behance.net/hc/en-us/articles/204484044-Guide-Discover-Creative-Work-on-Behance" target="_blank" rel="noopener noreferrer">Behance: лента и галереи</a></li></ul>
     `,
 
@@ -540,6 +546,8 @@ export const GUIDES_ARTICLES: GuideArticle[] = [
       <h2 id="measurement">Test hypotheses consistently</h2><p>Save your query, sort, filters and time. Change one identifiable element and collect several later measurements. Record other promotion activity that may affect the outcome.</p>
       <p>A first-100 check using BeRanked's method is not a guaranteed reproduction of manual Recommended results. Record sign-in state and result settings separately for manual checks. Do not mix the two sources into one position series; see the <a href="/guides/kak-pravilno-podbirat-tegi-na-behance#rank-check-journal">check journal</a> for a recording example.</p>
       <p>A search position and a click from search measure different things. Use the <a href="/guides/statistika-behance-i-pozicii-po-tegam">Behance Pro statistics and tag ranking comparison</a> to choose a data source, with a task matrix and an annotated demo report.</p>
+      <p><strong>Check the first impression.</strong> Imagine a tea packaging series called “Ocha”. In the <a href="/behance-title-generator">title generator</a>, compare the opening words of “Ocha” and “Tea Packaging — Ocha”. Which one tells a reader what you designed if only the first words are visible?</p>
+      <p>Then <a href="/behance-cover-checker">preview the cover crop</a>. If only the logo remains visible, move the frame until the box is also in view. Keep the original. To study the effect, change the title and cover on different days and log both dates.</p>
       <p>BeRanked measures positions within the first 100 checked results, not an internal algorithm score. Ranking movement alone does not prove a hidden penalty. For missing work, use the <a href="/guides/5-oshibok-v-tegakh-iz-za-kotorykh-kejs-ne-vidyat">search checklist</a>.</p><h2 id="sources">Official sources</h2><ul><li><a href="https://help.behance.net/hc/en-us/articles/204483624-FAQ-I-published-my-project-but-I-can-t-find-my-project-in-Search-Why-not" target="_blank" rel="noopener noreferrer">Behance: search behaviour</a></li><li><a href="https://help.behance.net/hc/en-us/articles/204483974-Guide-Featured-Projects" target="_blank" rel="noopener noreferrer">Behance: featured projects</a></li><li><a href="https://help.behance.net/hc/en-us/articles/204484044-Guide-Discover-Creative-Work-on-Behance" target="_blank" rel="noopener noreferrer">Behance: discovery surfaces</a></li></ul>
     `,
   },
@@ -866,7 +874,7 @@ export const GUIDES_ARTICLES: GuideArticle[] = [
     readTime: "9 мин",
     readTimeEn: "8 min",
     publishedAt: "2026-12-08",
-    updatedAt: "2026-12-12",
+    updatedAt: "2026-12-18",
     author: {
       name: "Влад Харин",
       nameEn: "Vlad Kharin",
@@ -955,6 +963,8 @@ export const GUIDES_ARTICLES: GuideArticle[] = [
       </div>
       <p>Графики истории позиций доступны только в Pro Stream. Плановая проверка требует включённого мониторинга, активных тегов и достаточного баланса. Интервал не является обещанием завершения ровно в заданную минуту. Бесплатный аккаунт начинает с 90 кредитов; успешная проверка одной уникальной фразы расходует один кредит. Это стартовый баланс, а не автоматическое ежемесячное пополнение. Актуальные условия и баланс проверяйте на <a href="/plans">странице тарифов</a> и в своём аккаунте.</p>
       <p><strong>Следующий шаг:</strong> зарегистрируйтесь, подтвердите email, добавьте один свой публичный проект Behance и дождитесь первого успешного скана. До регистрации можно изучить подписанное демо выше; собственный результат появится после проверки вашего проекта.</p>
+      <p><strong>Что делать, если позиция есть, а просмотров мало?</strong> Позиция по одной фразе не показывает, сколько людей её ищут. Например, для упаковки кофе откройте три похожих кейса в той же выдаче и вручную внесите их теги в <a href="/behance-competitor-analysis">сравнение проектов</a>. Если у двух работ встречается <code>coffee packaging</code>, это повод проверить формулировку на своём проекте. По трём работам нельзя оценить спрос.</p>
+      <p>Проверьте и сам текст. Если «Разработал дизайн» можно сказать о любом кейсе, <a href="/behance-description-generator">соберите описание по шагам</a>. Уточните задачу и свою роль, например «Для обжарщика я разработал систему этикеток для трёх сортов кофе». Используйте только факты своего проекта.</p>
       <h2 id="sources">Источники и дата проверки</h2>
       <p>Редакционное обновление — 12 декабря 2026 года: добавлены собственные замеры BeRanked за этот день. Описание Pro опирается на официальную справку; реальный дневник отделён от фиксированного демо. Собственных измерений Behance Pro в статье нет.</p>
       <ul><li><a href="https://help.behance.net/hc/en-us/articles/23707509178011-Guide-Behance-Pro-Features" target="_blank" rel="noopener noreferrer">Behance: Pro Features, раздел Advanced Analytics</a></li><li><a href="https://help.behance.net/hc/en-us/articles/204483864-Guide-Search-Filter-Creative-Work" target="_blank" rel="noopener noreferrer">Behance: поиск, сортировки и фильтры</a></li><li><a href="https://help.behance.net/hc/en-us/articles/204483954-Guide-Project-Tags" target="_blank" rel="noopener noreferrer">Behance: Project Tags</a></li></ul>
@@ -1038,6 +1048,8 @@ export const GUIDES_ARTICLES: GuideArticle[] = [
       </div>
       <p>Rank history charts are available only on Pro Stream. Scheduled checks require monitoring to be enabled, active tags and sufficient credit balance. The interval does not promise completion at an exact minute. A free account starts with 90 credits; one successful check of a unique phrase costs one credit. This is a starting balance, not an automatic monthly refill. See <a href="/plans">plans</a> and your account for current terms and balance.</p>
       <p><strong>Next step:</strong> register, verify your email, add one of your own public Behance projects and wait for its first successful scan. You can explore the labelled demo beforehand; your own result requires a check of your project.</p>
+      <p><strong>Ranking but getting few views?</strong> A position for one phrase cannot tell you how often people search for it. For a coffee packaging project, choose three similar cases in the same results and manually enter their tags in the <a href="/behance-competitor-analysis">project comparison tool</a>. If two use <code>coffee packaging</code>, you have a phrase to test on your own work. Three projects cannot establish search demand.</p>
+      <p>Review your copy too. If “I designed it” could describe any case, <a href="/behance-description-generator">draft a description step by step</a>. State the brief and your role, for example “I designed a three-variety label system for a coffee roaster”. Use only facts from your own project.</p>
       <h2 id="sources">Sources and review date</h2>
       <p>Editorial update: December 12, 2026, adding our own BeRanked measurements from that day. Pro features are described using official documentation; the real diary is separate from the fixed demo. This article contains no first-hand measurements of Behance Pro.</p>
       <ul><li><a href="https://help.behance.net/hc/en-us/articles/23707509178011-Guide-Behance-Pro-Features" target="_blank" rel="noopener noreferrer">Behance: Pro Features, Advanced Analytics</a></li><li><a href="https://help.behance.net/hc/en-us/articles/204483864-Guide-Search-Filter-Creative-Work" target="_blank" rel="noopener noreferrer">Behance: search, sorts and filters</a></li><li><a href="https://help.behance.net/hc/en-us/articles/204483954-Guide-Project-Tags" target="_blank" rel="noopener noreferrer">Behance: Project Tags</a></li></ul>

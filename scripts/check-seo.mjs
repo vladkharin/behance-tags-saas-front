@@ -216,6 +216,14 @@ for (const entry of entries) {
   if (entry.path !== "/") {
     assert.equal(await readFile(path.join("dist", `${entry.path.slice(1)}.html`), "utf8"), html);
   }
+  if (entry.path === "/plans" || entry.path === "/guides") {
+    const workshop = entry.path === "/plans";
+    for (const tool of entries.filter(item => item.path.startsWith("/behance-"))) {
+      if (workshop && tool.path === "/behance-tag-generator") continue;
+      const href = tool.path + (workshop ? "#workshop" : "");
+      assert.ok(body.includes(`href="${href}"`), `${entry.path} missing tool link ${href}`);
+    }
+  }
   if (entry.path === "/guides") {
     for (const guide of entries.filter(item => item.path.startsWith("/guides/"))) {
       assert.ok(body.includes(`href="${guide.path}"`), `Missing crawlable guide link: ${guide.path}`);

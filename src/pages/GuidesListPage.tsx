@@ -1,3 +1,4 @@
+import { findCaseTools } from "../data/caseTools";
 import { normalizeLanguage } from "../utils/language";
 import React, { useState, useMemo } from "react";
 import { Link, useNavigate } from "react-router-dom";
@@ -33,16 +34,18 @@ export const GuidesListPage: React.FC = () => {
     return GUIDES_ARTICLES.map((a) => getLocalizedArticle(a, language));
   }, [language]);
 
+  const visibleTools = findCaseTools(searchQuery, language === "en");
   const filteredArticles = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase();
     return localizedArticles.filter((article) => {
       const matchesCategory =
         selectedCategory === "all" || article.category === selectedCategory;
       const matchesSearch =
-        searchQuery.trim() === "" ||
-        article.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        article.subtitle.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        !query ||
+        article.title.toLowerCase().includes(query) ||
+        article.subtitle.toLowerCase().includes(query) ||
         article.keywords.some((k) =>
-          k.toLowerCase().includes(searchQuery.toLowerCase())
+          k.toLowerCase().includes(query)
         );
       return matchesCategory && matchesSearch;
     });
@@ -135,7 +138,8 @@ export const GuidesListPage: React.FC = () => {
         <div className="max-w-xl mx-auto pt-4">
           <div className="relative">
             <input
-              type="text"
+              type="search"
+              aria-label={t("guides.searchPlaceholder")}
               placeholder={t("guides.searchPlaceholder")}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
@@ -174,7 +178,7 @@ export const GuidesListPage: React.FC = () => {
 
       {/* 3. ARTICLES GRID */}
       <main className="max-w-6xl mx-auto px-4 pb-20">
-        {filteredArticles.length === 0 ? (
+        {filteredArticles.length === 0 ? (visibleTools.length === 0 &&
           <div className="text-center py-16 opacity-60 text-sm">
             {t("guides.emptySearch")}
           </div>
@@ -222,6 +226,30 @@ export const GuidesListPage: React.FC = () => {
               </Link>
             ))}
           </div>
+        )}
+
+        {visibleTools.length > 0 && (
+          <nav aria-labelledby="guide-tools-title" className="mt-10">
+            <h2 id="guide-tools-title" className="mb-4 text-xl font-black tracking-tight sm:text-2xl">
+              {language === "en" ? "Free Behance tools" : "Бесплатные инструменты для Behance"}
+            </h2>
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {visibleTools.map(tool => (
+                <Link key={tool.id} to={tool.to}
+                  className={`group flex items-start justify-between gap-3 rounded-2xl border p-4 transition-colors hover:border-behance-blue focus-visible:outline-2 focus-visible:outline-offset-4 ${isDark ? "bg-white/5 border-white/10" : "bg-white border-zinc-200"}`}>
+                  <span>
+                    <span className="block text-base font-bold group-hover:underline">
+                      {language === "en" ? tool.actionEn : tool.actionRu}
+                    </span>
+                    <span className="mt-1 block text-sm leading-relaxed opacity-75">
+                      {language === "en" ? tool.detailEn : tool.detailRu}
+                    </span>
+                  </span>
+                  <span aria-hidden="true" className="text-xl">→</span>
+                </Link>
+              ))}
+            </div>
+          </nav>
         )}
 
         {/* BOTTOM CTA CARD */}

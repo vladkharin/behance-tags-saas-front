@@ -4,13 +4,7 @@ import { CaseOwner } from "../context/caseOwner";
 import { openWorkshop, WorkshopFailure, type Owner } from "../api/workshop";
 
 type State = "idle" | "checking" | "session" | "error" | "inactive" | { until: string; full: boolean };
-const helpers = [
-  ["title-generator", "Название", "Title"],
-  ["description-generator", "Описание", "Description"],
-  ["cover-checker", "Обложка", "Cover"],
-  ["project-audit", "Аудит", "Audit"],
-  ["competitor-analysis", "Конкуренты", "Competitors"],
-] as const;
+import { workshopTools } from "../data/caseTools";
 
 export function WorkshopAccess({ owner, en }: { owner: Owner; en: boolean }) {
   const scope = useContext(CaseOwner);
@@ -99,8 +93,8 @@ function AccessCheck({ owner, en }: { owner: Owner; en: boolean }) {
       <p className="mt-2">{en ? "If your draft is in another tab, return there and refresh Workshop. Or open a tool below."
         : "Если черновик открыт в другой вкладке, вернитесь туда и обновите Мастерскую. Или выберите помощника ниже."}</p>
       <div className="flex flex-wrap gap-x-4 gap-y-2 pt-2">
-        {helpers.map(([slug, ru, english]) => <Link className="font-semibold underline underline-offset-4" key={slug}
-          to={"/behance-" + slug + "#workshop"}>{en ? english : ru}</Link>)}
+        {workshopTools.map(tool => <Link className="font-semibold underline underline-offset-4" key={tool.id}
+          to={tool.to + "#workshop"}>{en ? tool.workshopEn : tool.workshopRu}</Link>)}
       </div>
     </>}
     {state === "session" && <Link className="underline" to="/auth?workshop=history">{en ? "Sign in" : "Войти"}</Link>}
