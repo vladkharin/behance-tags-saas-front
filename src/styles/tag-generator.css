@@ -373,3 +373,8 @@
 @media (prefers-reduced-motion:reduce) {
   .tg-page * { transition:none !important; }
 }
+
+/* Only the static shell contains this status. Keep it visible if JS fails. */
+.tg-startup {background:var(--tg-soft);color:var(--tg-ink);padding:12px 16px;margin-bottom:12px;border-radius:12px;font-size:14px;line-height:1.45}
+.tg-startup span:nth-child(2) {display:block;animation:tg-startup-help 0s 8s backwards}
+@keyframes tg-startup-help {from {visibility:hidden;height:0;overflow:hidden}}
