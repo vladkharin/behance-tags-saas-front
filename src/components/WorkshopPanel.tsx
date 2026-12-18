@@ -9,7 +9,7 @@ const labels = {
   cover: ["Проверка обложки", "Cover check"], audit: ["Аудит кейса", "Project audit"],
   competitor: ["Сравнение проектов", "Project comparison"],
 };
-type Props = Omit<VersionInput, "caseName"> & { en: boolean; owner: Owner };
+type Props = Omit<VersionInput, "caseName"> & { en: boolean; owner: Owner; dismissCarry?: () => void };
 type Review = VersionInput & { requestId: string };
 type Session = ReturnType<typeof openWorkshop>;
 
@@ -73,7 +73,7 @@ function VersionComparison({ versions, en }: { versions: Version[]; en: boolean 
   </details>;
 }
 
-export default function WorkshopPanel({ en, owner, tool, content: source }: Props) {
+export default function WorkshopPanel({ en, owner, tool, content: source, dismissCarry }: Props) {
   const session = useRef<Session | null>(null);
   const [data, setData] = useState<WorkshopData | null>(null);
   const [busy, setBusy] = useState(false);
@@ -172,6 +172,7 @@ export default function WorkshopPanel({ en, owner, tool, content: source }: Prop
       if (session.current !== client) return;
       setData({ ...data, versions: [version, ...data.versions.filter(v => v.id !== version.id)] });
       setReview(null);
+      dismissCarry?.();
       setStatus(en ? "Version saved to “" + version.caseName + "”." : "Версия сохранена в кейсе «" + version.caseName + "».");
     });
   }
@@ -214,7 +215,16 @@ export default function WorkshopPanel({ en, owner, tool, content: source }: Prop
         {data && <button type="button" disabled={busy} onClick={close}>{en ? "Close" : "Закрыть"}</button>}
       </div>
     </div>
-    {!active && !data?.versions.length && <PublicationExample en={en}/>}
+    {dismissCarry && <div className="ws-account">
+      <b>{en ? "Text from before sign-in" : "Текст до входа"} · {owner.email}</b>
+      <p>{en ? "Review this copy before saving. It stays in this tab until you leave the page or reload. Changes to the tool above do not change this copy."
+        : "Проверьте эту копию перед сохранением. Она останется во вкладке до ухода со страницы или перезагрузки. Правки в помощнике выше её не меняют."}</p>
+      <pre tabIndex={0}>{source}</pre>
+      <button type="button" disabled={busy} onClick={() => {setReview(null); setEdit(null); setName(""); clearFeedback(); dismissCarry();}}>
+        {en ? "Discard transferred copy" : "Убрать перенесённую копию"}
+      </button>
+    </div>}
+    {!source && !active && !data?.versions.length && <PublicationExample en={en}/>}
     {error && <p role="alert">{error}</p>}
     {status && <p role="status">{status}</p>}
     {data && <>
@@ -227,6 +237,9 @@ export default function WorkshopPanel({ en, owner, tool, content: source }: Prop
         <p>{en ? "Text stays on the server until you delete the version or your account. Images stay on this device."
           : "Текст хранится на сервере до удаления версии или аккаунта. Изображения остаются на устройстве."}</p>
       </div>
+      {!active && !!source && <p>{en
+        ? "Already paid? Refresh here. To activate saving, check the price and account in the new tab, then return here. Do not pay again if you were charged."
+        : "Если уже оплатили, нажмите «Обновить». Чтобы подключить сохранение, проверьте цену и аккаунт в новой вкладке, затем вернитесь сюда. Если деньги списались, повторно не платите."}</p>}
       {active && (data.versions.length >= 100
         ? <p>{en ? "100 versions saved. Delete one to free up space." : "Сохранено 100 версий. Удалите ненужную версию, чтобы освободить место."}</p>
         : !source.trim()

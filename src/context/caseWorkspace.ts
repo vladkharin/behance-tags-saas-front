@@ -1,16 +1,22 @@
+import type { WorkshopTool } from "../api/workshop";
+import { workshopPaths } from "../data/workshopPaths";
 import { useCaseReview, initialReview } from "./caseReview";
 import { useCaseWriting, initialWriting } from "./caseWriting";
 import type { Dispatch, SetStateAction } from "react";
 import { initialSheet, type SheetSession } from "../utils/competitorAnalysis";
 import { emptySession, type AuditSession } from "../utils/projectAudit";
 import { createContext, useState } from "react";
-import { useLocation } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import type { TitleSelection } from "../utils/caseTitle";
 import type { DescriptionTransfer } from "../utils/caseDescription";
 
 // A history entry holds only a router key. Drafts never enter URLs, history
 // state, telemetry, or any shared server store. One map per tool and mounted app.
+type Carry = { tool: WorkshopTool; content: string; origin: string };
 type Workspace = {
+  carry: Carry | null;
+  carryToLogin?: (tool: WorkshopTool, content: string) => void;
+  dismissCarry: () => void;
   review: ReturnType<typeof useCaseReview>;
   writing: ReturnType<typeof useCaseWriting>;
   comparison: SheetSession;
@@ -23,6 +29,7 @@ type Workspace = {
   keepDescription: (value: DescriptionTransfer | null) => void;
 };
 export const CaseWorkspace = createContext<Workspace>({
+  carry:null, dismissCarry:()=>undefined,
   review:initialReview, writing:initialWriting,
   comparison:initialSheet, setComparison:()=>undefined,
   audit:emptySession, setAudit:()=>undefined,
@@ -50,12 +57,30 @@ function useTransfers<T>(requested: unknown, fresh = false) {
 }
 
 export function useCaseWorkspace(): Workspace {
-  const { state } = useLocation();
+  const { state, key, pathname } = useLocation();
+  const navigate = useNavigate();
+  // Only a deliberate sign-in within this WorkspaceRoutes epoch can keep a
+  // result. A reload, sign-out or another tab changing accounts unmounts it.
+  const [carry, setCarry] = useState<Carry | null>(null);
+  const atLogin = pathname === "/auth" && state?.workshopLogin === true;
+  const onReturn = carry && state?.workshopReturn === true && pathname === workshopPaths[carry.tool];
+  if (carry && atLogin && carry.origin !== key) {
+    // Drop the originating page exception once navigation has committed.
+    // Back or Forward must never resurrect the copy, even on the same path.
+    setCarry({ ...carry, origin:key });
+  } else if (carry && key !== carry.origin && !onReturn) {
+    setCarry(null);
+  }
+  function carryToLogin(tool: WorkshopTool, content: string) {
+    if (pathname !== workshopPaths[tool] || !content.trim() || Array.from(content).length > 12000) return;
+    setCarry({ tool, content, origin:key });
+    navigate("/auth", { state:{ workshopLogin:true } });
+  }
   const [title, keepTitle] = useTransfers<TitleSelection>(state?.caseTitleKey);
   const [description, keepDescription] = useTransfers<DescriptionTransfer>(state?.caseDescriptionKey, !!state?.caseTitleKey);
   const [audit,setAudit]=useState<AuditSession>(emptySession);
   const [comparison,setComparison]=useState<SheetSession>(initialSheet);
   const review = useCaseReview();
   const writing = useCaseWriting();
-  return { review, writing, title, keepTitle, description, keepDescription, audit, setAudit, comparison, setComparison };
+  return { carry, carryToLogin, dismissCarry:() => setCarry(null), review, writing, title, keepTitle, description, keepDescription, audit, setAudit, comparison, setComparison };
 }

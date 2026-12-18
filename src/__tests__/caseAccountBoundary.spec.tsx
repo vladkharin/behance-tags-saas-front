@@ -62,6 +62,7 @@ function Controls() {
     <button onClick={() => void login({ email: "bob@example.test" })}>Login as Bob</button>
     <button onClick={() => void verifyCode({ email: "bob@example.test", code: "123456" })}>Verify Bob</button>
     <button onClick={() => go(-1)}>Back</button>
+    <button onClick={() => go(1)}>Forward</button>
     <button onClick={() => go(titlePath)}>Title editor</button>
     <button onClick={() => go(descriptionPath)}>Description editor</button>
   </aside>;
@@ -422,4 +423,82 @@ describe("Case tools and account changes", () => {
     expect(image.close).toHaveBeenCalledTimes(1);
     expect(screen.queryByAltText("Текущая миниатюра с обрезкой")).toBeNull();
   });
+});
+
+describe("Workshop sign-in from an actual result", () => {
+  const carry = "Оставить текст во вкладке и войти";
+  const audit = "/behance-project-audit";
+  async function guestTitle() {
+    localStorage.clear();
+    await view(titlePath, "guest");
+    change(field(/^Что вы сделали/), "Мобильное приложение");
+    change(field(/^Бренд или проект/), "Violet Studio");
+    click("Предложить названия");
+    change(field(/^Итоговое название/), title);
+    click(carry);
+    expectRoute("/auth",{workshopLogin:true});
+  }
+  it.each(["Login as Bob","Verify Bob"])("returns the chosen text only on a deliberate %s", async action => {
+    await guestTitle();
+    expectNoDraft();
+    click(action);
+    const copy = await screen.findByText(/Текст до входа/);
+    expect(copy).toHaveTextContent("bob@example.test");
+    expect(copy.parentElement?.querySelector("pre")?.textContent).toBe(title);
+    expect(screen.getByTestId("route")).toHaveTextContent(titlePath);
+    expect(screen.getByTestId("route")).toHaveTextContent("#workshop");
+    expect(screen.getByTestId("route")).not.toHaveTextContent("Violet");
+    expect(JSON.stringify([localStorage,sessionStorage])).not.toContain("Violet");
+    expect(screen.queryByText("Подтвердить и сохранить на сервере")).toBeNull();
+    click("Убрать перенесённую копию");
+    expect(screen.queryByText(/Текст до входа/)).toBeNull();
+  });
+  it("discards guest intent on a separate tab login",async () => {
+    await guestTitle();
+    await switchTab();
+    expect(screen.queryByText(/Текст до входа/)).toBeNull();
+    expectNoDraft();
+    expectRoute("/");
+  });
+  it("returns a checked audit to its tool and drops the copy on logout",async () => {
+    localStorage.clear();
+    await view(audit,"guest");
+    change(field(/^Название/),title);
+    click("Проверить кейс");
+    click(carry);
+    click("Login as Bob");
+    const copy = await screen.findByText(/Текст до входа/);
+    expect(copy.parentElement?.querySelector("pre")).toHaveTextContent(title);
+    expect(screen.getByTestId("route")).toHaveTextContent(audit);
+    click("Logout");
+    expectNoDraft();
+    expect(screen.queryByText(/Текст до входа/)).toBeNull();
+  });
+  it("does not offer an upload for a sample, a stale report or empty text",async () => {
+    localStorage.clear();
+    await view(audit,"guest");
+    expect(screen.queryByText(carry)).toBeNull();
+    click("Проверить пример");
+    expect(screen.queryByText(carry)).toBeNull();
+    expect(screen.getByText("Войти и посмотреть версии")).toHaveAttribute("href","/auth?workshop=history&tool=audit");
+    click("Очистить всё");
+    change(field(/^Название/),title);
+    click("Проверить кейс");
+    expect(screen.getByText(carry)).toBeInTheDocument();
+    change(field(/^Название/),title + " v2");
+    expect(screen.queryByText(carry)).toBeNull();
+  });
+});
+
+it("removes the temporary Workshop copy when returning to the previous tool, including Forward",async () => {
+  localStorage.clear();
+  await view(comparisonPath,"guest");
+  preparePair();
+  click("Оставить текст во вкладке и войти");
+  click("Login as Bob");
+  await screen.findByText(/Текст до входа/);
+  click("Back");
+  expect(screen.queryByText(/Текст до входа/)).toBeNull();
+  click("Forward");
+  expect(screen.queryByText(/Текст до входа/)).toBeNull();
 });

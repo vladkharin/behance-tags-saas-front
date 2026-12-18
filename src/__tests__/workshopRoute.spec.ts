@@ -1,3 +1,4 @@
+import { workshopPath } from "../data/workshopPaths";
 // @vitest-environment jsdom
 // @vitest-environment-options {"url":"https://beranked.domcraft.digital/behance-title-generator"}
 import { afterEach, expect, it, vi } from "vitest";
@@ -24,4 +25,17 @@ it("uses the account token only for the fixed Workshop origin and shares the doc
   }
   expect(browserCredentials("https://example.test/api/workshop")).toBe("omit");
   expect(browserCredentials("/api/../other")).toBe("omit");
+});
+
+it.each([
+  ["title","/behance-title-generator"],
+  ["description","/behance-description-generator"],
+  ["audit","/behance-project-audit"],
+  ["competitor","/behance-competitor-analysis"],
+  ["cover","/behance-cover-checker"],
+  ["__proto__","/behance-title-generator"],
+  ["//example.test","/behance-title-generator"],
+  [null,"/behance-title-generator"],
+])("routes %s only to published workshop tools", (tool,path) => {
+  expect(workshopPath(tool)).toBe(path);
 });

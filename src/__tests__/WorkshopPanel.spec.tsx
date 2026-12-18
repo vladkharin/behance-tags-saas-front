@@ -237,12 +237,29 @@ describe("publication copy", () => {
     expect(screen.queryByLabelText("Publication text")).toBeNull();
   });
   it.each([true,false])("shows a real warning on the sample and allows a correction in either language %s", en => {
-    render(<Workshop en={en} tool="title" content="private"/>);
+    render(<Workshop en={en} tool="title" content=""/>);
     const note = () => document.querySelector(".publication-note")?.textContent;
     expect(note()?.length).toBeGreaterThan(40);
     expect(note()).not.toContain(en ? "now explains" : "Теперь понятно");
     click(en ? "Revision 2" : "Версия 2");
     expect(note()).toContain(en ? "now explains" : "Теперь понятно");
-    expect(document.body.textContent).not.toContain("private");
+    expect(screen.queryByText(/Скачать копию бесплатно|Download a free copy/)).toBeNull();
   });
+});
+
+it.each(["title","description","cover","audit","competitor"] as const)("offers a free private backup for %s and no unrelated example",tool => {
+  render(<Workshop en tool={tool} content={plain}/>);
+  expect(screen.queryByText("Revision 1")).toBeNull();
+  click("Download a free copy · TXT");
+  expect(downloadDescription).toHaveBeenCalledWith(plain,"beranked-"+tool+".txt");
+  expect(screen.queryByText(plain)).toBeNull();
+  expect(api).not.toHaveBeenCalled();
+});
+it("offers manual recovery for blocked downloads and clears it on a different result", () => {
+  vi.mocked(downloadDescription).mockImplementationOnce(()=>{throw Error("unavailable");});
+  const view=render(<Workshop en tool="description" content={plain}/>);
+  click("Download a free copy · TXT");
+  expect(screen.getByLabelText("Text backup")).toHaveValue(plain);
+  view.rerender(<Workshop en tool="description" content="changed"/>);
+  expect(screen.queryByLabelText("Text backup")).toBeNull();
 });
