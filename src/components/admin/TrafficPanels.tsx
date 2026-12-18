@@ -53,6 +53,9 @@ export interface CaseToolReport {
     toTags?: number;
     toDescription?: number;
     downloadStarted?: number;
+    revisionCompared?: number;
+    revisionCopied?: number;
+    revisionDownloadStarted?: number;
   }>;
 }
 
@@ -115,7 +118,11 @@ export function CaseToolsPanel({ reports }: { reports: CaseToolReport[] }) {
 
 function CaseToolPanel({ report, panel }: { report: CaseToolReport; panel: (typeof casePanels)[number] }) {
   const { heading, caption, note } = panel;
-  const columns: CaseColumn[] = [["activeVisitors", "Любое действие"], ...panel.columns];
+  const columns: CaseColumn[] = [["activeVisitors", "Любое действие"], ...panel.columns,
+    ["revisionCompared", "Сравнили два текста"],
+    ["revisionCopied", "Скопировали результат сравнения"],
+    ["revisionDownloadStarted", "Начали выгрузку после сравнения"],
+  ];
   // Show zeroes for measured metrics, but omit fields absent from older reports.
   const available = columns.filter(([key]) => report.modes.some(row => row[key] !== undefined));
   return (

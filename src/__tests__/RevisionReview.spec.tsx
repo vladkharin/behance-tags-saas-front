@@ -1,0 +1,85 @@
+import { afterEach, describe, it, expect, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { VersionComparison, TrialComparison } from "../components/RevisionReview";
+import { revisionDiff } from "../utils/revisionDiff";
+import { copyText } from "../utils/clipboard";
+import { downloadDescription } from "../utils/descriptionSession";
+import { recordCaseToolAction } from "../services/acquisition";
+
+vi.mock("../services/acquisition", () => ({ recordCaseToolAction:vi.fn() }));
+vi.mock("../utils/clipboard", () => ({ copyText:vi.fn().mockResolvedValue(true) }));
+vi.mock("../utils/descriptionSession", () => ({downloadDescription:vi.fn()}));
+afterEach(() => {cleanup(); vi.clearAllMocks();});
+const click = (name:string) => fireEvent.click(screen.getByText(name));
+const set = (name:string,value:string) => fireEvent.change(screen.getByLabelText(name), {target:{value}});
+const old = "Кабинет 204. Следующий урок начнётся в 14:00.";
+const next = "Кабинет 312. Следующий урок начнётся в 15:00.";
+
+describe("revision comparison", () => {
+  it.each([[old,next],["a",""],["","a"],["🙂 🐟\n🐟","🐟🐟\r\n"],["Word","Word"],["x ".repeat(6000),"y ".repeat(6000)]])("preserves both full texts %#", (a,b) => {
+    const { rows, coarse } = revisionDiff(a,b);
+    expect(rows.map(row=>row.map(part=>part.text).join(""))).toEqual([a,b]);
+    expect(coarse).toBe(a.length===12000);
+  });
+  it("isolates edits, keeps the old draft, and only records successful copies", async () => {
+    const view=render(<TrialComparison en={false} source={next}/>);
+    click("Сравнить две редакции бесплатно");
+    expect(screen.getByText("Показать правки")).toBeDisabled();
+    set("Исходный текст",old);
+    click("Вставить результат помощника в «После правок»");
+    click("Показать правки");
+    expect([...document.querySelectorAll("mark")].map(x=>x.textContent)).toEqual(["204","14","312","15"]);
+    view.rerender(<TrialComparison en={false} source="другой проект"/>);
+    expect(screen.getByLabelText("Текст после правок")).toHaveValue(next);
+    vi.mocked(copyText).mockResolvedValueOnce(false);
+    click("Скопировать исправленный текст");
+    const text = next;
+    expect(screen.queryByText("Скачать сравнение · TXT")).toBeNull();
+    expect(await screen.findByLabelText("Исправленный текст")).toHaveValue(text);
+    expect(recordCaseToolAction).toHaveBeenCalledTimes(1);
+    click("Скопировать исправленный текст");
+    await screen.findByText("Исправленный текст скопирован.");
+    click("Скачать исправленный текст · TXT");
+    expect(downloadDescription).toHaveBeenCalledWith(text,"behance-revised.txt");
+    expect(vi.mocked(recordCaseToolAction).mock.calls).toEqual(["revision_compare","revision_copy","revision_download"].map(a=>[location.pathname,a,"custom"]));
+    set("Текст после правок",old);
+    expect(screen.queryByText("Скопировать исправленный текст")).toBeNull();
+    click("Показать правки");
+    expect(screen.getByText("Тексты совпадают.")).toBeVisible();
+    expect(recordCaseToolAction).toHaveBeenCalledTimes(3);
+    set("Исходный текст","А".repeat(12001));
+    expect(screen.getByText("Показать правки")).toBeDisabled();
+  });
+  it("labels the sample and handles a blocked download", () => {
+    render(<TrialComparison en source=""/>);
+    click("Compare two drafts for free"); click("Try the timetable example");
+    vi.mocked(downloadDescription).mockImplementationOnce(()=>{throw Error();});
+    click("Download comparison · TXT");
+    expect((screen.getByLabelText("Comparison") as HTMLTextAreaElement).value).toMatch(/^Sample/);
+    expect(vi.mocked(recordCaseToolAction).mock.calls).toEqual([[location.pathname,"revision_compare","example"]]);
+    click("Use my texts");
+    expect(screen.getByLabelText("Previous text")).toHaveValue("");
+  });
+  it("prefers matching tools, guards exports, never substitutes a deleted version",async () => {
+    const v={caseName:"private", tool:"title" as const,content:"Red",id:"a",createdAt:"2026-12-01T10:00:00Z"};
+    const items=[{...v,id:"b",tool:"cover" as const,content:"secret"},{...v,id:"c",content:"Green"},v];
+    const verify=vi.fn().mockReturnValue(false);
+    const view=render(<VersionComparison en versions={items} verify={verify}/>);
+    click("Compare versions");
+    await screen.findByText("Copy comparison");
+    click("Copy comparison"); click("Download comparison · TXT");
+    expect(copyText).not.toHaveBeenCalled();
+    expect(downloadDescription).not.toHaveBeenCalled();
+    verify.mockReturnValue(true); click("Download comparison · TXT");
+    const text=vi.mocked(downloadDescription).mock.calls[0][0];
+    expect(text).toMatch(/^Before · Title.*\nRed\n\nAfter · Title.*\nGreen$/);
+    expect(text).not.toMatch(/secret|private/);
+    click("Swap versions");
+    click("Download comparison · TXT");
+    expect(vi.mocked(downloadDescription).mock.calls[1][0]).toMatch(/\nGreen\n\nAfter · Title.*\nRed$/);
+    view.rerender(<VersionComparison en versions={items.slice(0,2)} verify={verify}/>);
+    await waitFor(()=>expect(screen.queryByText("Copy comparison")).toBeNull());
+    expect(screen.getByRole("alert")).toBeVisible();
+    expect(recordCaseToolAction).not.toHaveBeenCalled();
+  });
+});

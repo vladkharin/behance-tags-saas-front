@@ -38,3 +38,11 @@
 .workshop :focus-visible { outline: 2px solid var(--tg-focus); outline-offset: 3px; }
 .workshop textarea { resize: vertical; }
 @media (max-width: 680px) { .workshop .ws-pair { grid-template-columns: minmax(0,1fr); } }
+.workshop .ws-trial { border-block: 1px solid var(--tg-line); padding-block: 8px; }
+.workshop .ws-trial summary { display: flex; align-items: center; gap: 10px; cursor: pointer; font-weight: 700; }
+.workshop .ws-pair label { display: grid; grid-template-columns: minmax(0,1fr); gap: 6px; min-width: 0; }
+.workshop .ws-report { display: grid; grid-template-columns: minmax(0,1fr); gap: 10px; margin-block: 10px; }
+.workshop .ws-report .ws-pair { margin: 0; }
+.workshop .ws-report strong { font-size: 14px; }
+.workshop .ws-report .ws-pair > :last-child mark { background: #adf1ce; color: #093922; }
+.workshop .ws-comparison > button { margin-block: 12px; }

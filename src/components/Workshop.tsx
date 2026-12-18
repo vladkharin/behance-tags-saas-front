@@ -1,3 +1,4 @@
+import { TrialComparison } from "./RevisionReview";
 import { CaseWorkspace } from "../context/caseWorkspace";
 import { downloadDescription } from "../utils/descriptionSession";
 import { recordCtaClick } from "../services/acquisition";
@@ -31,8 +32,8 @@ function GuestResult({ tool, content, en }: Props) {
   }
   return <div className="ws-account ym-hide-content ym-disable-clickmap">
     <strong>{benefits[tool][en ? 1 : 0]}</strong>
-    <p>{en ? "Download your text for free. Workshop saves versions for 30 days per purchase. No automatic renewal."
-      : "Скачать текст можно бесплатно. Сохранение версий в Мастерской оплачивается на 30 суток без автопродления."}</p>
+    <p>{en ? "Download your text for free. Each purchase lets you add versions for 30 days. Saved texts remain available afterwards. No automatic renewal."
+      : "Скачать текст можно бесплатно. После оплаты можно добавлять версии 30 суток без автопродления. Сохранённые тексты останутся доступны."}</p>
     {oversize ? <p role="alert">{en ? "Over 12,000 characters. Shorten it before signing in or download a full copy."
       : "Больше 12 000 символов. Сократите текст перед входом или скачайте полную копию."}</p>
       : <p>{en ? "Continue here to keep only the current text during sign-in. Keep this tab open. A reload or signing in elsewhere can clear it. Check the account and case before confirming any upload."
@@ -84,6 +85,8 @@ export function Workshop(props: Props) {
         <p>{en ? "Save up to 100 text versions per account. Saving is purchased for 30 days. Files stay on your device. Copy your work before signing in."
           : "До 100 текстовых версий на аккаунт. Сохранение оплачивается на 30 суток. Файлы остаются на устройстве. Перед входом скопируйте свою работу."}</p>
         </>}
+        {!auth?.isAuthenticated && !scope.suspended && scope.owner === "guest" &&
+          <TrialComparison key={scope.epoch} en={en} source={props.content}/>}
         <div className="ws-buttons">
           <a onClick={() => void recordCtaClick(window.location.pathname, "workshop_pricing")} href="/plans#workshop" target="_blank" rel="noopener noreferrer">{en ? "Workshop pricing ↗" : "Стоимость Мастерской ↗"}</a>
           {auth?.isAuthenticated
