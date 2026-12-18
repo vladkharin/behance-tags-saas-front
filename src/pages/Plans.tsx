@@ -4,6 +4,7 @@ import { useTheme } from "../context/ThemeContextInstance";
 import { useTranslation, Trans } from "react-i18next";
 import { useToast } from "../context/ToastContext";
 import { useAuth } from "../hooks/useAuth";
+import { WorkshopAccess } from "../components/WorkshopAccess";
 import { Footer } from "../components/Footer";
 import { analyticsService } from "../services/analyticsService";
 import { getNetworkMessage } from "../utils/networkError";
@@ -38,7 +39,7 @@ export const Plans: React.FC<PlansProps> = ({ onBack, onNavigateLegal }) => {
   const { hash, key, state } = useLocation();
   const workshopSection = useRef<HTMLElement>(null);
   const fuelSection = useRef<HTMLElement>(null);
-  const { isAuthenticated, user } = useAuth();
+  const { isAuthenticated, user, profile } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const { t, i18n } = useTranslation();
   const { showToast, confirm, closeConfirm } = useToast();
@@ -321,6 +322,9 @@ export const Plans: React.FC<PlansProps> = ({ onBack, onNavigateLegal }) => {
             {t("plans.header.subtitle")}
           </p>
         </div>
+
+        {isAuthenticated && profile?.id && profile.email && profile.id === user &&
+          <WorkshopAccess owner={profile} en={en} />}
 
         <section aria-labelledby="plan-choice-title" className={`mb-10 rounded-3xl border p-5 sm:p-7 ${isDark ? "bg-white/5 border-white/10" : "bg-white border-behance-border"}`}>
           <h2 id="plan-choice-title" className="text-lg font-black mb-3">{t("plans.choice.title")}</h2>
