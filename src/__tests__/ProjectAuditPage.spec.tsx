@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { CaseWorkspace, useCaseWorkspace } from "../context/caseWorkspace";
 import { ProjectAuditPage } from "../pages/ProjectAuditPage";
@@ -165,7 +165,7 @@ describe("ProjectAuditPage", () => {
     vi.mocked(copyText).mockResolvedValueOnce(false);
     click("Скопировать отчёт");
     const fallback = await screen.findByRole<HTMLTextAreaElement>("textbox", { name: "Отчёт" });
-    expect(fallback).toHaveFocus();
+    await waitFor(() => expect(fallback).toHaveFocus());
     expect(fallback.selectionEnd).toBe(fallback.value.length);
     expect(fallback.value).toContain(project);
     expect(fallback.value).toContain(description);
