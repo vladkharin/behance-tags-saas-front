@@ -32,6 +32,8 @@ let qaApplied = false;
 const sent = new Set<string>();
 const sources = new Set<string>(ACQUISITION_SOURCES);
 export const CTA_IDS = [
+  "workshop_example",
+  "workshop_pricing",
   "landing_register",
   "landing_demo",
   "generator_register",
@@ -72,6 +74,7 @@ export type CaseToolMode = (typeof CASE_TOOL_MODES)[number];
 
 function validCtaPath(path: string, cta: CtaId): boolean {
   if (!publicAcquisitionPath(path) || !CTA_IDS.includes(cta)) return false;
+  if (cta === "workshop_example" || cta === "workshop_pricing") return Object.hasOwn(CASE_TOOL_ACTIONS, path);
   if (cta === "generator_register") return path === TAG_GENERATOR_PATH;
   if (cta === "guide_tags_generator") return path === TAG_HELPER_PATH;
   if (cta === "guide_tags_project_submit" || cta === "guide_stats_project_submit") {

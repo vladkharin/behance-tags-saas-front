@@ -1112,3 +1112,17 @@ it("marks an authenticated admin browser with a public placeholder and never sen
     internal: true,
   });
 });
+
+it.each(["workshop_example","workshop_pricing"] as const)("limits %s to fixed placements, separates QA and sends no text", async cta => {
+  const path = "/behance-project-audit";
+  const service = await documentAt(path + "?beranked_qa=1");
+  post.mockClear();
+  await service.recordCtaClick("/behance-tag-generator", cta);
+  await service.recordCtaClick("/plans", cta);
+  expect(post).not.toHaveBeenCalled();
+  await service.recordCtaClick(path, cta);
+  await service.recordCtaClick(path, cta);
+  expect(post).toHaveBeenCalledTimes(1);
+  expect(post).toHaveBeenCalledWith("/events/cta",expect.objectContaining({path,cta,internal:true}));
+  expect(Object.keys(post.mock.calls[0][1]).sort()).toEqual(["cta","internal","landingPath","path","source","visitorId"]);
+});

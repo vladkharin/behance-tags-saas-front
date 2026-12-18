@@ -1,3 +1,4 @@
+import { PublicationCopy, PublicationExample } from "./PublicationCopy";
 import { useEffect, useRef, useState } from "react";
 import { openWorkshop, WorkshopFailure, type Owner, type Version, type VersionInput, type WorkshopData } from "../api/workshop";
 import { copyText } from "../utils/clipboard";
@@ -199,8 +200,8 @@ export default function WorkshopPanel({ en, owner, tool, content: source }: Prop
     <div className="ws-line">
       <div>
         <h2 id="ws-title">{en ? "Workshop" : "Мастерская"}</h2>
-        <p>{en ? "Save and compare text versions in your account. All five tools are free."
-          : "Храните и сравнивайте версии в своём аккаунте. Все пять помощников бесплатны."}</p>
+        <p>{en ? "Save a title and description under the same case name to check and export them together. All five tools are free."
+          : "Сохраните название и описание под одним именем кейса, чтобы проверить и скачать их вместе. Все пять помощников бесплатны."}</p>
         <a href="/plans#workshop" target="_blank" rel="noopener noreferrer">
           {en ? "Workshop pricing · 30 days ↗" : "Стоимость Мастерской · 30 суток ↗"}
         </a>
@@ -213,6 +214,7 @@ export default function WorkshopPanel({ en, owner, tool, content: source }: Prop
         {data && <button type="button" disabled={busy} onClick={close}>{en ? "Close" : "Закрыть"}</button>}
       </div>
     </div>
+    {!active && !data?.versions.length && <PublicationExample en={en}/>}
     {error && <p role="alert">{error}</p>}
     {status && <p role="status">{status}</p>}
     {data && <>
@@ -272,6 +274,11 @@ export default function WorkshopPanel({ en, owner, tool, content: source }: Prop
         const versions = data.versions.filter(v => v.caseName === n);
         return <div key={n} className="ws-case">
         <h4>{n}</h4>
+        <PublicationCopy versions={versions} en={en} verify={() => {
+          if (session.current?.current()) return true;
+          lost();
+          return false;
+        }}/>
         {versions.length > 1 && <VersionComparison versions={versions} en={en}/>}
         {versions.map(v => <details key={v.id}>
           <summary>{labels[v.tool][index]} · {format(v.createdAt)}</summary>

@@ -1,3 +1,4 @@
+import { PublicationExample } from "../components/PublicationCopy";
 import { workshopTools } from "../data/caseTools";
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
@@ -496,6 +497,10 @@ export const Plans: React.FC<PlansProps> = ({ onBack, onNavigateLegal }) => {
             <p className="mb-4 text-base leading-relaxed">{en
               ? "Save and compare text versions of your titles, descriptions, cover reports, audits and competitor comparisons. All five tools remain free."
               : "Сохраняйте и сравнивайте названия, описания и текстовые отчёты по обложке, аудиту и конкурентам. Все пять помощников остаются бесплатными."}</p>
+            <PublicationExample en={en}/>
+            <p className="mb-4 text-sm leading-relaxed">{en
+              ? "Save a title and a description under the same case name. Pick one version of each, check the text and export both parts in one TXT file. Separate reports stay out of the file."
+              : "Сохраните название и описание под одним именем кейса. Выберите по одной версии, проверьте текст и скачайте обе части одним файлом TXT. Отдельные отчёты в него не попадут."}</p>
             <ul className="mb-5 list-disc space-y-2 pl-5 text-sm leading-relaxed">
               <li>{en ? "Each payment adds 30 days of saving. No automatic renewal."
                 : "Каждая покупка добавляет 30 суток для сохранения. Автопродления нет."}</li>

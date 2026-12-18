@@ -27,6 +27,8 @@ export interface InteractionReport {
 }
 
 const labels: Record<CtaId, string> = {
+  workshop_example: "Мастерская → сменили версию в примере",
+  workshop_pricing: "Мастерская → нажали на стоимость",
   landing_register: "Главная → регистрация",
   landing_demo: "Главная → демо",
   generator_register: "Подбор тегов → регистрация",
@@ -57,6 +59,7 @@ export function CtaInteractions({ report }: { report?: InteractionReport }) {
             успешный скан этого проекта. Внутренние
             проверки исключены. Один браузер может попасть в несколько строк;
             строки нельзя складывать или трактовать как число людей и все клики.
+            В строках Мастерской учтён интерес гостей. Оплата в таблице может относиться к любому продукту.
           </p>
           {report.trackingSince && (
             <p className="text-xs text-zinc-500">
