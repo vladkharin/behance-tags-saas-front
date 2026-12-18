@@ -8,7 +8,7 @@ import { directions } from "../data/tagGenerator";
 import { i18n } from "../test/setup";
 import { copyText } from "../utils/clipboard";
 import { downloadTagJournal } from "../utils/tagGeneratorCsv";
-import { recordCtaClick, recordTagGeneratorAction } from "../services/acquisition";
+import { recordCtaClick, recordTagGeneratorAction, recordCaseToolAction } from "../services/acquisition";
 
 vi.mock("../context/ThemeContextInstance", () => ({
   useTheme: () => ({ theme: "light", toggleTheme: vi.fn() }),
@@ -17,6 +17,7 @@ const auth = vi.hoisted(() => ({ isAuthenticated: false }));
 vi.mock("../hooks/useAuth", () => ({ useAuth: () => auth }));
 vi.mock("../services/acquisition", async original => ({
   ...await original<typeof import("../services/acquisition")>(),
+  recordCaseToolAction: vi.fn().mockResolvedValue(undefined),
   recordCtaClick: vi.fn().mockResolvedValue(undefined),
   recordTagGeneratorAction: vi.fn().mockResolvedValue(undefined),
 }));
@@ -124,6 +125,73 @@ describe("TagGeneratorPage", () => {
     click("Browser back");
     expect(screen.getByLabelText(label)).toHaveValue("");
     expect(screen.queryAllByRole("button", { name: remove })).toHaveLength(0);
+  });
+
+  const sendBoth = "Перенести теги и описание в аудит";
+  const trip = "Мобильное приложение для пересадок на вокзале Train777. Карточка платформы в Figma.";
+  it.each(["ru","en"])("explicitly transfers the current brief, then checks two versions without leaking it (%s)", async lang => {
+    await i18n.changeLanguage(lang);
+    reviewView();
+    const en = lang === "en";
+    const text = en ? "Train777 mobile app for transfers. The platform card was designed in Figma." : trip;
+    const label = en ? "Project description" : "Описание проекта";
+    const send = en ? "Send tags and description to audit" : sendBoth;
+    const type = (value:string)=>fireEvent.change(screen.getByLabelText(label),{target:{value}});
+    const press = (name:string)=>fireEvent.click(button(name));
+    type(text);
+    press(en ? "Generate tags" : "Подобрать теги");
+    type(text + "!");
+    expect(button(send)).toBeDisabled();
+    expect(button(en ? "Send tags to audit" : "Перенести теги в аудит")).toBeDisabled();
+    press(en ? "Generate tags" : "Подобрать теги");
+    press(send);
+    expect(screen.getByTestId("location").textContent).toBe(JSON.stringify([auditPath,"","",null]));
+    expect(screen.getByLabelText(en ? /^Description/ : /^Описание/)).toHaveValue(text+"!");
+    expect(screen.getByLabelText<HTMLTextAreaElement>(en ? /^Tags/ : /^Теги/).value).toContain("mobile app design");
+    expect(recordCaseToolAction).not.toHaveBeenCalled();
+    press(en ? "Check project" : "Проверить кейс");
+    fireEvent.change(screen.getByLabelText(en ? /^Title/ : /^Название/),{target:{value:"Train777 — mobile app"}});
+    press(en ? "Check again" : "Проверить ещё раз");
+    expect(vi.mocked(recordCaseToolAction).mock.calls).toEqual([[auditPath,"check","custom"],[auditPath,"recheck","custom"]]);
+    expect(JSON.stringify([localStorage,sessionStorage,vi.mocked(recordTagGeneratorAction).mock.calls,
+      vi.mocked(recordCaseToolAction).mock.calls,vi.mocked(recordCtaClick).mock.calls])).not.toContain("Train777");
+  });
+
+  it("previews a conflicting brief, preserves a cancelled audit and undoes accepted replacements", () => {
+    reviewView();
+    const press = (name:string)=>fireEvent.click(button(name));
+    const send = (value:string)=>{
+      fireEvent.change(screen.getByLabelText("Описание проекта"),{target:{value}});
+      press("Подобрать теги");
+      press(sendBoth);
+    };
+    send(trip);
+    const previous = () => expect(screen.getByLabelText(/^Описание/)).toHaveValue(trip);
+    const next = "Упаковка кофе для обжарщика.";
+    press("Browser back");
+    send(next);
+    previous();
+    expect(button("Проверить кейс")).toBeDisabled();
+    press("Отмена");
+    previous();
+    press("Browser back");
+    press(sendBoth);
+    press("Добавить к кейсу");
+    expect(screen.getByLabelText(/^Описание/)).toHaveValue(next);
+    press("Вернуть предыдущие данные");
+    previous();
+  });
+
+  it("keeps the sample separate even after a tag edit and never sends it in manual mode", () => {
+    reviewView();
+    fireEvent.click(button("Кофейня"));
+    add("coffee beans");
+    fireEvent.click(button(sendBoth));
+    fireEvent.click(button("Проверить кейс"));
+    expect(recordCaseToolAction).toHaveBeenLastCalledWith(auditPath,"check","example");
+    fireEvent.click(button("Browser back"));
+    fireEvent.click(button("Вручную"));
+    expect(screen.queryByRole("button",{name:sendBoth})).toBeNull();
   });
 
   it("restores the manual discipline, project and latest custom selection without requiring a query", () => {

@@ -138,7 +138,13 @@ export function CompetitorAnalysisPage(){
     void recordCaseToolAction(COMPETITOR_TOOL_PATH,action,sheet.sample?"example":"custom").catch(()=>undefined);
   }
   function focusReport(){
-    window.requestAnimationFrame(()=>{ref.current?.focus({preventScroll:true});ref.current?.scrollIntoView?.({block:"start"});});
+    // A copy fallback or a newer edit must keep focus, even on a slow frame.
+    const action = revision.current;
+    window.requestAnimationFrame(()=>{
+      if (revision.current !== action) return;
+      ref.current?.focus({preventScroll:true});
+      ref.current?.scrollIntoView?.({block:"start"});
+    });
   }
   function edit(next:Sheet){
     reset();setComparison(s=>({...s,draft:next}));

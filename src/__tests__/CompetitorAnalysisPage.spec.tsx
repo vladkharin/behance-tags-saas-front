@@ -310,9 +310,14 @@ describe("CompetitorAnalysisPage", () => {
     view();
     fillOwn();
     fillOther();
+    const pending = vi.spyOn(window, "requestAnimationFrame").mockImplementation(() => 1);
     click(submit);
     click("Скопировать отчёт");
     const fallback = await screen.findByRole<HTMLTextAreaElement>("textbox", { name: "Отчёт" });
+    expect(fallback).toHaveFocus();
+    expect(pending).toHaveBeenCalled();
+    for (const [run] of pending.mock.calls) run(0);
+    pending.mockRestore();
     expect(fallback).toHaveFocus();
     expect(fallback.selectionEnd).toBe(fallback.value.length);
     expect(fallback.value).toContain(otherTitle);

@@ -96,7 +96,10 @@ export function ProjectAuditPage() {
     setAudit(next);
   }
   function reveal(){
+    // A copy fallback or a newer edit must keep focus, even on a slow frame.
+    const action = revision.current;
     window.requestAnimationFrame(()=>{
+      if (revision.current !== action) return;
       result.current?.focus({preventScroll:true});
       result.current?.scrollIntoView?.({block:"start"});
     });
