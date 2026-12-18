@@ -240,3 +240,30 @@ describe("Search metadata", () => {
     expect(html).toContain("&amp; more");
   });
 });
+
+describe("Static link previews", () => {
+  const routes = ["/", ...getSitemapEntries().map(e => e.path).filter(path => path.startsWith("/behance-"))];
+
+  it("uses separate cards for the six editors and each supported language", () => {
+    const images = new Set<string>();
+    for (const route of routes) for (const language of ["ru", "en"]) {
+      const page = getPageMetadata(route + "?utm_source=private-marker#workshop", language);
+      expect(page.image).toMatch(new RegExp("^" + SITE_URL + "/images/share/v2/[a-z]+-" + language + "[.]png$"));
+      expect(page.imageAlt).not.toContain("private-marker");
+      expect(page.imageAlt).toMatch(language === "ru" ? /[а-яё]/i : /^[^а-яё]+$/i);
+      expect(renderMetadata(page)).not.toContain("private-marker");
+      images.add(page.image);
+    }
+    expect(images.size).toBe(14);
+  });
+
+  it("uses fixed artwork even for unknown paths and escapes alt text", () => {
+    const home = getPageMetadata("/");
+    for (const route of ["/admin", "/auth", "/demo", "/behance-cover-checker/private", "/guides/test"]) {
+      expect(getPageMetadata(route).image).toBe(home.image);
+    }
+    const html = renderMetadata({ ...home, imageAlt: '"><script>test' });
+    expect(html).not.toContain("<script>");
+    expect(html.match(/&quot;&gt;&lt;script&gt;test/g)).toHaveLength(2);
+  });
+});

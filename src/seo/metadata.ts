@@ -1,3 +1,4 @@
+import { shareCard } from "./shareCard";
 import { GUIDES_ARTICLES, getLocalizedArticle } from "../data/guidesData";
 import { NICHE_TAGS_DATA } from "../data/nicheTagsData";
 
@@ -7,6 +8,8 @@ export interface PageMetadata {
   title: string;
   description: string;
   canonical: string;
+  image: string;
+  imageAlt: string;
   language: "ru" | "en";
   robots: "index, follow" | "noindex, follow";
   type: "website" | "article";
@@ -83,7 +86,10 @@ export function normalizePath(path: string): string {
 export function getPageMetadata(path: string, language = "ru"): PageMetadata {
   const pathname = normalizePath(path);
   const lang = language.startsWith("en") ? "en" : "ru";
+  const card = shareCard(pathname, lang);
   const base: PageMetadata = {
+    image: SITE_URL + card.path,
+    imageAlt: card.alt,
     title: lang === "en" ? "Page not found — BeRanked" : "Страница не найдена — BeRanked",
     description: lang === "en" ? "Behance project ranking analytics by BeRanked." : "Аналитика позиций проектов Behance в BeRanked.",
     canonical: `${SITE_URL}${pathname}`,
@@ -145,6 +151,8 @@ export function renderMetadata(metadata: PageMetadata): string {
   const title = escapeHtml(metadata.title);
   const description = escapeHtml(metadata.description);
   const canonical = escapeHtml(metadata.canonical);
+  const image = escapeHtml(metadata.image);
+  const alt = escapeHtml(metadata.imageAlt);
   return [
     `<title>${title}</title>`,
     `<meta name="description" content="${description}" />`,
@@ -155,13 +163,16 @@ export function renderMetadata(metadata: PageMetadata): string {
     `<meta property="og:title" content="${title}" />`,
     `<meta property="og:description" content="${description}" />`,
     `<meta property="og:url" content="${canonical}" />`,
-    `<meta property="og:image" content="${SITE_URL}/og-image.png" />`,
+    `<meta property="og:image" content="${image}" />`,
+    `<meta property="og:image:type" content="image/png" />`,
+    `<meta property="og:image:alt" content="${alt}" />`,
     `<meta property="og:image:width" content="1200" />`,
     `<meta property="og:image:height" content="630" />`,
     `<meta name="twitter:card" content="summary_large_image" />`,
     `<meta name="twitter:title" content="${title}" />`,
     `<meta name="twitter:description" content="${description}" />`,
-    `<meta name="twitter:image" content="${SITE_URL}/og-image.png" />`,
+    `<meta name="twitter:image" content="${image}" />`,
+    `<meta name="twitter:image:alt" content="${alt}" />`,
   ].join("\n    ");
 }
 
