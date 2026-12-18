@@ -218,7 +218,7 @@ describe("A project link through real authentication components", () => {
     seedAccount();
     view(path);
     await waitFor(() => expect(callsTo("/auth/me")).toHaveLength(1));
-    const input = screen.getByLabelText(i18n.t("landing.projectLink.label"));
+    const input = await screen.findByLabelText(i18n.t("landing.projectLink.label"));
     await waitFor(() => expect(input).not.toBeDisabled());
     fireEvent.change(input, { target: { value: projectUrl } });
     fireEvent.submit(input.closest("form")!);
