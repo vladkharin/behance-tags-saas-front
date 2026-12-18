@@ -1,3 +1,5 @@
+import { analyticsService } from "../services/analyticsService";
+import { workshopPrice } from "../utils/workshopPrice";
 import { TrialComparison } from "./RevisionReview";
 import { CaseWorkspace } from "../context/caseWorkspace";
 import { downloadDescription } from "../utils/descriptionSession";
@@ -19,6 +21,40 @@ const benefits = {
   competitor: ["Сохраните эту подборку для сравнения со следующим разбором.", "Keep these references to compare them with your next review."],
 };
 
+// Opening checkout as a guest in another tab can switch the account and
+// clear this tab's work. Keep the quote here and use the explicit sign-in copy.
+function GuestPrice({ en }: { en: boolean }) {
+  const [quote, setQuote] = useState<"idle" | "loading" | "error" | string[]>("idle");
+  async function check() {
+    if (quote === "loading") return;
+    if (quote === "idle") void recordCtaClick(window.location.pathname, "workshop_pricing");
+    setQuote("loading");
+    try {
+      const { workshop } = await analyticsService.getBillingAvailability();
+      const rub = workshopPrice(workshop, "RUB");
+      const usd = workshopPrice(workshop, "USD");
+      setQuote([rub && rub + " · Robokassa", usd && usd + " · Lava.top"].filter((p): p is string => !!p));
+    } catch { setQuote("error"); }
+  }
+  return <div className="ws-quote">
+    <button type="button" onClick={check} aria-disabled={quote === "loading"}>
+      {quote === "idle" ? (en ? "Workshop pricing" : "Стоимость Мастерской")
+        : quote === "loading" ? (en ? "Checking prices…" : "Проверяем цены…")
+        : (en ? "Check prices again" : "Проверить цены ещё раз")}
+    </button>
+    <div aria-live="polite" aria-atomic="true">
+      {quote === "error" && <p>{en ? "Could not load prices. Try again or download your free copy."
+        : "Не удалось загрузить цены. Повторите проверку или скачайте бесплатную копию."}</p>}
+      {Array.isArray(quote) && (quote.length ? <>
+        <strong>{quote.join(en ? " or " : " или ")}</strong>
+        <p>{en ? "One payment for 30 days of saving. Up to 100 text versions across all five tools. Sign in here to keep your text, then open pricing to confirm the account and amount."
+          : "Разовый платёж за 30 суток сохранения. До 100 текстовых версий на все пять помощников. Войдите в этой вкладке с копией текста. Затем откройте стоимость и проверьте аккаунт и сумму."}</p>
+      </> : <p>{en ? "Purchases are currently unavailable. You can still download your free copy."
+        : "Покупка пока недоступна. Бесплатную копию можно скачать."}</p>)}
+    </div>
+  </div>;
+}
+
 function GuestResult({ tool, content, en }: Props) {
   const { carryToLogin } = useContext(CaseWorkspace);
   const [notice, setNotice] = useState<{ text:string; mode:"download" | "manual" } | null>(null);
@@ -38,6 +74,7 @@ function GuestResult({ tool, content, en }: Props) {
       : "Больше 12 000 символов. Сократите текст перед входом или скачайте полную копию."}</p>
       : <p>{en ? "Continue here to keep only the current text during sign-in. Keep this tab open. A reload or signing in elsewhere can clear it. Check the account and case before confirming any upload."
         : "При входе по кнопке ниже во вкладке останется копия текущего текста без файлов. Перезагрузка или вход в другой вкладке могут её удалить. Перед отправкой на сервер вы проверите аккаунт и кейс."}</p>}
+    {!oversize && <GuestPrice en={en}/>}
     <div className="ws-buttons">
       {!oversize && carryToLogin && <button className="ws-primary" type="button" onClick={() => carryToLogin(tool, content)}>
         {en ? "Keep text and sign in" : "Оставить текст во вкладке и войти"}
@@ -87,12 +124,12 @@ export function Workshop(props: Props) {
         </>}
         {!auth?.isAuthenticated && !scope.suspended && scope.owner === "guest" &&
           <TrialComparison key={scope.epoch} en={en} source={props.content}/>}
-        <div className="ws-buttons">
+        {!personal && <div className="ws-buttons">
           <a onClick={() => void recordCtaClick(window.location.pathname, "workshop_pricing")} href="/plans#workshop" target="_blank" rel="noopener noreferrer">{en ? "Workshop pricing ↗" : "Стоимость Мастерской ↗"}</a>
           {auth?.isAuthenticated
             ? <p role="status">{en ? "Verify your account to see saved versions." : "Для просмотра версий нужна проверка аккаунта."}</p>
-            : !personal && <a href={"/auth?workshop=history&tool=" + props.tool}>{en ? "Sign in to view versions" : "Войти и посмотреть версии"}</a>}
-        </div>
+            : <a href={"/auth?workshop=history&tool=" + props.tool}>{en ? "Sign in to view versions" : "Войти и посмотреть версии"}</a>}
+        </div>}
       </section>}
   </div>;
 }
