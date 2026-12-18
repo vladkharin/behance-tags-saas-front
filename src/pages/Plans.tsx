@@ -1,3 +1,4 @@
+import { workshopPrice } from "../utils/workshopPrice";
 import { PublicationExample } from "../components/PublicationCopy";
 import { workshopTools } from "../data/caseTools";
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -24,13 +25,6 @@ const USD_FUEL = [
 ] as const;
 
 type Currency = "RUB" | "USD";
-function workshopPrice(offer: BillingAvailability["workshop"], currency: Currency) {
-  if (offer?.days !== 30) return null;
-  if (currency === "RUB" && offer.rub === 249) return "249 ₽";
-  if (currency === "USD" && offer.usd === 5) return "$5";
-  return null;
-}
-
 interface PlansProps {
   onBack: () => void;
   onNavigateLegal: (view: "help" | "plans" | "terms" | "privacy" | "refund") => void;

@@ -1,3 +1,4 @@
+import { analyticsService } from "../services/analyticsService";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, useLocation, useNavigate } from "react-router-dom";
@@ -34,6 +35,7 @@ vi.mock("../pages/Dashboard", () => ({ Dashboard: () => <div>Dashboard</div> }))
 vi.mock("../utils/coverImage", () => ({ decodeCover: vi.fn() }));
 vi.mock("../services/acquisition", async original => ({
   ...await original<typeof import("../services/acquisition")>(),
+  recordCtaClick: vi.fn(),
   recordVisit: vi.fn().mockResolvedValue(undefined),
   recordTagGeneratorAction: vi.fn().mockResolvedValue(undefined),
   recordCaseToolAction: vi.fn().mockResolvedValue(undefined),
@@ -452,6 +454,32 @@ describe("Workshop sign-in from an actual result", () => {
     expect(screen.queryByText("Подтвердить и сохранить на сервере")).toBeNull();
     click("Убрать перенесённую копию");
     expect(screen.queryByText(/Текст до входа/)).toBeNull();
+  });
+  it("keeps a personal description through price lookup, sign-in and the return to Workshop",async () => {
+    localStorage.clear();
+    const prices=vi.spyOn(analyticsService,"getBillingAvailability").mockResolvedValue({
+      usdFuel:[], workshop:{days:30,rub:249,usd:5},
+    });
+    try {
+      await view(descriptionPath,"guest");
+      change(field(/^Название проекта/),title);
+      change(field(/^Задача/),task);
+      change(field(/^Моя роль/),"Дизайнер интерфейса");
+      click("Составить описание");
+      click("Стоимость Мастерской");
+      expect(await screen.findByText("249 ₽ · Robokassa или $5 · Lava.top")).toBeInTheDocument();
+      expect(screen.queryByRole("link",{name:/Стоимость Мастерской/})).toBeNull();
+      expect(screen.getByRole('textbox',{name:'Задача'})).toHaveValue(task);
+      click(carry);
+      expectRoute("/auth",{workshopLogin:true});
+      click("Login as Bob");
+      const copy=await screen.findByText(/Текст до входа/);
+      expect(copy).toHaveTextContent("bob@example.test");
+      expect(copy.parentElement?.querySelector("pre")).toHaveTextContent("Violet Studio");
+      expect(screen.getByTestId("route")).toHaveTextContent(descriptionPath);
+      expect(screen.getByRole("link",{name:/Стоимость Мастерской/})).toHaveAttribute("target","_blank");
+      expect(JSON.stringify([localStorage,sessionStorage])).not.toContain("Violet");
+    } finally { prices.mockRestore(); }
   });
   it("discards guest intent on a separate tab login",async () => {
     await guestTitle();

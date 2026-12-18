@@ -1,3 +1,5 @@
+import { analyticsService } from "../services/analyticsService";
+import { recordCtaClick } from "../services/acquisition";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { downloadDescription } from "../utils/descriptionSession";
@@ -8,6 +10,10 @@ import { CaseOwner } from "../context/caseOwner";
 import { copyText } from "../utils/clipboard";
 import type { Version, WorkshopData } from "../api/workshop";
 
+vi.mock("../services/analyticsService", () => ({analyticsService:{getBillingAvailability:vi.fn()}}));
+vi.mock("../services/acquisition", async original => ({
+  ...await original<typeof import("../services/acquisition")>(), recordCtaClick:vi.fn(),
+}));
 vi.mock("../utils/descriptionSession", () => ({downloadDescription:vi.fn()}));
 vi.mock("../api/axios", () => ({ default: { defaults: { baseURL: "https://api.example.test" } } }));
 vi.mock("../utils/clipboard", () => ({ copyText: vi.fn().mockResolvedValue(true) }));
@@ -262,4 +268,40 @@ it("offers manual recovery for blocked downloads and clears it on a different re
   expect(screen.getByLabelText("Text backup")).toHaveValue(plain);
   view.rerender(<Workshop en tool="description" content="changed"/>);
   expect(screen.queryByLabelText("Text backup")).toBeNull();
+});
+
+describe("guest Workshop prices", () => {
+  const availability = vi.mocked(analyticsService.getBillingAvailability);
+  it.each(["title","description","cover","audit","competitor"] as const)("keeps the %s result here without creating an order", async tool => {
+    availability.mockResolvedValueOnce({usdFuel:[],workshop:{days:30,rub:249,usd:5}});
+    render(<Workshop en tool={tool} content={plain}/>);
+    expect(availability).not.toHaveBeenCalled();
+    expect(document.querySelector('a[href="/plans#workshop"]')).toBeNull();
+    click("Workshop pricing");
+    expect(await screen.findByText("249 ₽ · Robokassa or $5 · Lava.top")).toBeInTheDocument();
+    expect(availability.mock.calls).toEqual([[]]);
+    expect(recordCtaClick).toHaveBeenCalledWith(window.location.pathname,"workshop_pricing");
+    expect(api).not.toHaveBeenCalled();
+    click("Download a free copy · TXT");
+    expect(downloadDescription).toHaveBeenCalledWith(plain,"beranked-"+tool+".txt");
+  });
+  it("distinguishes failure from no offer and removes stale amounts when refreshing", async () => {
+    availability.mockRejectedValueOnce(Error("offline")).mockResolvedValueOnce({usdFuel:[]})
+      .mockResolvedValueOnce({usdFuel:[],workshop:{rub:249,usd:null,days:30}})
+      .mockResolvedValueOnce({usdFuel:[],workshop:{rub:null,usd:5,days:30}});
+    render(<Workshop en={false} tool="cover" content={plain}/>);
+    click("Стоимость Мастерской");
+    expect(await screen.findByText(/Не удалось загрузить цены/)).toBeInTheDocument();
+    click("Скачать копию бесплатно · TXT");
+    expect(downloadDescription).toHaveBeenCalledWith(plain,"beranked-cover.txt");
+    click("Проверить цены ещё раз");
+    expect(await screen.findByText(/Покупка пока недоступна/)).toBeInTheDocument();
+    click("Проверить цены ещё раз");
+    await screen.findByText("249 ₽ · Robokassa");
+    click("Проверить цены ещё раз");
+    expect(screen.queryByText(/249 ₽/)).toBeNull();
+    expect(await screen.findByText("$5 · Lava.top")).toBeInTheDocument();
+    expect(recordCtaClick).toHaveBeenCalledTimes(1);
+    expect(api).not.toHaveBeenCalled();
+  });
 });
