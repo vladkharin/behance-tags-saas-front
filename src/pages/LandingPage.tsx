@@ -343,6 +343,18 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             </div>
           </nav>
 
+          <section aria-labelledby="br-workshop-heading"
+            className="mx-auto max-w-2xl rounded-2xl border border-zinc-200 p-4 text-left dark:border-zinc-700 sm:p-5">
+            <h2 id="br-workshop-heading" className="text-base font-bold">{t("landing.hero.workshopHeading")}</h2>
+            <p className="mt-1 text-sm leading-relaxed text-zinc-700 dark:text-zinc-300">{t("landing.hero.workshopBenefit")}</p>
+            <a href="/behance-description-generator#workshop" target="_blank" rel="noopener noreferrer"
+              className="mt-2 inline-flex min-h-11 items-center gap-2 rounded-lg text-sm font-bold text-blue-700 underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4 dark:text-blue-300">
+              <span>{t("landing.hero.workshopSample")}</span>
+              <span aria-hidden="true">↗</span>
+              <span className="sr-only">{t("landing.hero.newTab")}</span>
+            </a>
+          </section>
+
           {/* INTERACTIVE MOCK PREVIEW CARD */}
           <div className="br-preview pt-8 max-w-4xl mx-auto">
             <div

@@ -56,6 +56,23 @@ afterEach(async () => {
 });
 
 describe("Landing project link handoff", () => {
+  it.each(["ru", "en"])("offers a public Workshop example without submitting a project (%s)", async language => {
+    await i18n.changeLanguage(language);
+    const { onNavigateAuth } = view();
+    const en = language === "en";
+    const pitch = screen.getByRole("region", { name: en ? /Combine the best parts/ : /Соберите текст кейса/ });
+    expect(pitch).toHaveTextContent(en ? /for free.*paid Workshop.*one file/ : /бесплатно.*платной Мастерской.*одним файлом/);
+    const sample = within(pitch).getByRole("link", { name: en ? /Linea.*new tab/i : /Linea.*новой вкладке/i });
+    expect(sample).toHaveAttribute("href", "/behance-description-generator#workshop");
+    expect(sample).toHaveAttribute("target", "_blank");
+    expect(sample).toHaveAttribute("rel", "noopener noreferrer");
+    expect(sample.closest("form")).toBeNull();
+    fireEvent.click(sample);
+    expect(recordCtaClick).not.toHaveBeenCalled();
+    expect(savePendingProject).not.toHaveBeenCalled();
+    expect(onNavigateAuth).not.toHaveBeenCalled();
+  });
+
   it.each(["ru", "en"])("groups the public tools outside the project form (%s)", async language => {
     await i18n.changeLanguage(language);
     const { onNavigateAuth } = view();
