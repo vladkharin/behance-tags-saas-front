@@ -23,6 +23,14 @@ function inspectPage(html, expected, route) {
       assert.equal(nodes.length, 1, `${route}: expected one ${selector}`);
       return nodes[0];
     }
+    if (route.startsWith("/behance-")) {
+      const initial = one('#root .tg-startup[role="status"]');
+      assert.ok(initial.querySelector("noscript"), route + " must explain JavaScript setup");
+      assert.ok(doc.querySelectorAll("#root main input, #root main textarea").length, route + " missing form");
+      assert.equal(doc.querySelectorAll("#root :is(input,textarea,select,button):enabled").length, 0,
+        route + " must not accept input before React takes over");
+      assert.ok(doc.querySelector("#root a[href]"), route + " needs static navigation");
+    } else assert.equal(doc.querySelector(".tg-startup"), null);
     const heading = one("body h1");
     assert.ok(heading.textContent.trim() && !heading.closest("[hidden], [aria-hidden=true]"), `${route}: empty or hidden H1`);
     assert.equal(one("head title").textContent, expected.title, `${route}: wrong title`);

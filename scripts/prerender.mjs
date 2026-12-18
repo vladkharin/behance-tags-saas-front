@@ -1,5 +1,6 @@
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 import path from "node:path";
+import { JSDOM } from "jsdom";
 import { getSitemapEntries, getPageMetadata, renderMetadata, renderSitemap, renderPage, renderLegacyGuideNginx, renderPublicCanonicalNginx } from "../dist-ssr/entry-server.js";
 
 const dist = path.resolve("dist");
@@ -9,8 +10,31 @@ if (!headPattern.test(template) || !template.includes('<div id="root"></div>')) 
   throw new Error("Prerender markers are missing from the built HTML template");
 }
 
+// React replaces this static snapshot with createRoot. Accepting input
+// before that replacement would discard text and files on a slow connection.
+function protectStaticForm(html, route) {
+  if (!route.startsWith("/behance-")) return html;
+  const { window } = new JSDOM(html);
+  try {
+    const { document } = window;
+    for (const control of document.querySelectorAll("input, textarea, select, button")) {
+      control.disabled = true;
+    }
+    const intro = document.querySelector("main .tg-intro");
+    if (!intro) throw new Error("Missing tool introduction on " + route);
+    intro.insertAdjacentHTML("afterend",
+      '<div class="tg-startup" role="status" aria-live="polite">' +
+      '<span>Загружаем инструмент. Поля откроются автоматически.</span>' +
+      '<span>Если поля недоступны, проверьте соединение и обновите страницу.</span>' +
+      '<noscript>Для работы формы включите JavaScript.</noscript></div>');
+    return document.body.innerHTML;
+  } finally {
+    window.close();
+  }
+}
+
 for (const entry of getSitemapEntries()) {
-  const markup = await renderPage(entry.path);
+  const markup = protectStaticForm(await renderPage(entry.path), entry.path);
   if (!markup.includes("<h1") || !markup.includes("BeRanked")) {
     throw new Error(`Missing public page content: ${entry.path}`);
   }
