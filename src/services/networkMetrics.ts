@@ -18,7 +18,7 @@ function groupFor(url = "") {
   if (path.startsWith("/auth/")) return "auth";
   if (path === "/scraper/demo") return "demo";
   if (path === "/scraper/import-case") return "import";
-  if (path.startsWith("/scraper/")) return path.endsWith("/analyze") ? "scan" : "projects";
+  if (path.startsWith("/scraper/")) return (path.endsWith("/analyze") || path.endsWith("/analyze-selected")) ? "scan" : "projects";
   if (path.startsWith("/billing/")) return "billing";
   if (path.startsWith("/events/")) return "events";
   if (path.startsWith("/admin/")) return "admin";

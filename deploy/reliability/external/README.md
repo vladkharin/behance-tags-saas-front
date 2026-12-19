@@ -1,6 +1,6 @@
 # Внешние пробы BeRanked
 
-Раз в минуту systemd запускает Python на VPS. Два задания Globalping проверяют HTTPS GET главной страницы [BeRanked](https://beranked.domcraft.digital/) и [API](https://behance-api.domcraft.digital/health). В каждом задании участвуют по одному узлу из России и Германии. Узлы могут меняться. Это выборка маршрутов, она не воспроизводит конкретный VPN или телефон.
+Раз в минуту systemd запускает Python на VPS. Три задания Globalping проверяют HTTPS GET каталога по пути `/api/billing/availability`, главной страницы [BeRanked](https://beranked.domcraft.digital/) и [API](https://behance-api.domcraft.digital/health). В каждом задании участвуют по одному узлу из России и Германии. Узлы могут меняться. Это выборка маршрутов, она не воспроизводит конкретный VPN или телефон.
 
 ## Установка на сервере
 
