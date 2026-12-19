@@ -6,6 +6,7 @@ import datetime as dt
 import fcntl
 import gzip
 import io
+import ipaddress
 import json
 import math
 import os
@@ -18,13 +19,16 @@ import urllib.request
 
 API = "https://api.globalping.io/v1/measurements"
 REGIONS = ("RU", "DE")
+ROUTES = {ipaddress.ip_address("185.46.11.122"): "msk", ipaddress.ip_address("48.102.12.166"): "ams"}
 TARGETS = {
     "web": ("beranked.domcraft.digital", "/"),
+    "client": ("beranked.domcraft.digital", "/api/billing/availability"),
     "api": ("behance-api.domcraft.digital", "/health"),
 }
+LEGACY = ("web_RU", "web_DE", "api_RU", "api_DE")
 KEYS = [target + "_" + country for target in TARGETS for country in REGIONS]
 STATE = Path("/var/lib/beranked-external")
-MAX_DAY = 2 * 1024 * 1024
+MAX_DAY = 4 * 1024 * 1024
 MAX_REPLY = 512 * 1024
 PROBE_TIMEOUT = 25
 
@@ -104,6 +108,12 @@ def classify(target, result):
     body = result.get("rawBody")
     if target == "web":
         good = isinstance(body, str) and "BeRanked" in body
+    elif target == "client":
+        try:
+            catalog = json.loads(body)
+            good = isinstance(catalog.get("usdFuel"), list) and isinstance(catalog.get("workshop"), dict)
+        except (AttributeError, TypeError, ValueError):
+            good = False
     else:
         try:
             health = json.loads(body)
@@ -114,6 +124,38 @@ def classify(target, result):
     if not good:
         return dict(out, state="content_error")
     return dict(out, state="ok")
+
+
+def probe_result(target, row):
+    result = row["result"]
+    out = classify(target, result)
+    asn = row["probe"].get("asn")
+    if type(asn) is int and 0 < asn < 4294967295:
+        out["asn"] = asn
+    address = result.get("resolvedAddress")
+    if isinstance(address, str):
+        try:
+            out["route"] = ROUTES.get(ipaddress.ip_address(address), "other")
+            out["target_match"] = out["route"] != "other"
+        except ValueError:
+            pass  # A missing or invalid address is not evidence of a mismatch.
+    if out.get("why") == "target_or_path":
+        # Failed HTTP probes often have no structured error code. Keep only a
+        # bounded, best-effort category. Never persist output, headers or IPs.
+        raw = result.get("rawOutput")
+        text = raw[:2048].lower() if isinstance(raw, str) else ""
+        for category, pattern in (
+            ("timeout", r"timed?\s*out|etimedout"),
+            ("reset", r"econnreset|connection reset|socket hang up"),
+            ("refused", r"econnrefused|connection refused"),
+            ("unreachable", r"e(?:host|net)unreach|no route to host|network is unreachable"),
+            ("dns", r"enotfound|eai_again|nxdomain|could not resolve"),
+            ("tls", r"certificate|\b(?:tls|ssl)\b"),
+        ):
+            if re.search(pattern, text):
+                out["failure"] = category
+                break
+    return out
 
 
 def measure(target):
@@ -145,7 +187,7 @@ def measure(target):
             for row in doc["results"]:
                 country = row["probe"]["country"]
                 if country in REGIONS:
-                    results[country] = classify(target, row["result"])
+                    results[country] = probe_result(target, row)
             return {country: results.get(country, problem("missing_probe")) for country in REGIONS}
         reason = "provider_timeout"
     except ProviderError as error:
@@ -158,7 +200,7 @@ def measure(target):
 
 
 def collect():
-    with concurrent.futures.ThreadPoolExecutor(2) as pool:
+    with concurrent.futures.ThreadPoolExecutor(3) as pool:
         results = list(pool.map(measure, TARGETS))
     return {name + "_" + country: row[country]
             for name, row in zip(TARGETS, results) for country in REGIONS}
@@ -189,7 +231,7 @@ def history(folder, since):
             for line in stream:
                 try:
                     row = json.loads(line)
-                    if row["ts"] >= since and all(k in row for k in KEYS):
+                    if row["ts"] >= since and all(k in row for k in LEGACY):
                         yield row
                 except (ValueError, KeyError, TypeError):
                     continue
@@ -201,20 +243,42 @@ def tick(folder, now):
         prev = list(history(folder, now - 120))
         if prev and prev[-1]["ts"] // 60 == now // 60:
             return
-        if prev and any(prev[-1][k].get("why") == "quota" for k in KEYS) and now-prev[-1]["ts"] < 100:
+        if prev and any(prev[-1].get(k, {}).get("why") == "quota" for k in KEYS) and now-prev[-1]["ts"] < 100:
             # One cooling minute after a rate limit. Do not retry within a run.
             results = {k: problem("cooldown") for k in KEYS}
         else:
             results = collect()
         store(folder, dict(ts=now, **results))
         for name, item in results.items():
-            previous = prev[-1][name]["state"] if prev else None
+            previous = prev[-1].get(name, {}).get("state") if prev else None
             if item["state"] != previous:
                 print(name, item["state"], item.get("why", ""), item.get("http", ""),
                       file=sys.stdout if item["state"] == "ok" else sys.stderr)
         if all(r["state"] == "unknown" for r in results.values()):
             return 2
     return 0
+
+
+def network_summary(items):
+    observed, failures = collections.Counter(), collections.Counter()
+    causes = collections.defaultdict(collections.Counter)
+    compared = mismatches = without_asn = 0
+    for item in items:
+        compared += type(item.get("target_match")) is bool
+        mismatches += item.get("target_match") is False
+        if item["state"] == "unknown":
+            continue
+        asn = item.get("asn")
+        if asn is None:
+            without_asn += item["state"] != "ok"
+            continue
+        observed[asn] += 1
+        if item["state"] != "ok":
+            failures[asn] += 1
+            causes[asn][item.get("failure") or item.get("why") or item["state"]] += 1
+    return {"failed_without_asn": without_asn, "address_compared": compared, "address_mismatches": mismatches,
+            "top": [{"asn": asn, "failed": n, "measured": observed[asn], "causes": dict(causes[asn])}
+                    for asn, n in failures.most_common(3)]}
 
 
 def report(folder, now):
@@ -227,11 +291,15 @@ def report(folder, now):
     print("Latest UTC", dt.datetime.fromtimestamp(latest["ts"], dt.timezone.utc).isoformat(),
           "stale" if stale else "fresh", "samples_24h", len(rows))
     for name in KEYS:
-        counts = collections.Counter(r[name]["state"] for r in rows)
-        values = sorted(r[name]["total"] for r in rows if r[name]["state"] == "ok")
+        samples = [r for r in rows if name in r]
+        if not samples:
+            continue
+        counts = collections.Counter(r[name]["state"] for r in samples)
+        values = sorted(r[name]["total"] for r in samples if r[name]["state"] == "ok")
         p95 = values[math.ceil(0.95 * len(values)) - 1] if values else None
-        print(name, "latest", json.dumps(latest[name]), "counts_24h", dict(counts), "p95_ok_ms", p95)
-    return 2 if stale or any(latest[k]["state"] != "ok" for k in KEYS) else 0
+        print(name, "latest", json.dumps(samples[-1][name]), "counts_24h", dict(counts), "p95_ok_ms", p95)
+        print(name, "asn_24h", json.dumps(network_summary(r[name] for r in samples)))
+    return 2 if stale or any(latest.get(k, {}).get("state") != "ok" for k in KEYS) else 0
 
 
 if __name__ == "__main__":

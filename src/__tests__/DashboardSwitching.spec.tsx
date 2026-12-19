@@ -22,6 +22,7 @@ vi.mock('../services/analyticsService', () => ({
     getUserProjects: vi.fn(),
     importCase: vi.fn(),
     analyzeProject: vi.fn(),
+    analyzeSelected: vi.fn(),
     removeTagFromProject: vi.fn().mockResolvedValue({ success: true }),
     getProjectDetails: vi.fn(),
     getProjectHistory: vi.fn(),
@@ -390,6 +391,21 @@ describe('Dashboard Demo to Real Project Switching', () => {
       expect(screen.getByText('Загрузить теги проекта')).toBeDisabled();
       expect(analyticsService.analyzeProject).not.toHaveBeenCalled();
       expect(analyticsService.importCase).not.toHaveBeenCalled();
+    });
+
+    it('sends only reviewed active tags with the displayed revision, without deleting tags', async () => {
+      (analyticsService.analyzeSelected as Mock).mockResolvedValue({ success: true });
+      showSchedule(64, { count: 275 });
+      fireEvent.click(await screen.findByText('Проверить только выбранные теги'));
+      fireEvent.click(screen.getByLabelText('tag-14'));
+      fireEvent.click(screen.getByText('Проверить выбор'));
+      expect(analyticsService.analyzeSelected).not.toHaveBeenCalled();
+      fireEvent.click(screen.getByText(/Запустить проверку · списать 1/));
+      await waitFor(() => expect(analyticsService.analyzeSelected).toHaveBeenCalledExactlyOnceWith(
+        mockProjectA.id, ['tag-14'], mockProjectA.updatedAt,
+      ));
+      expect(analyticsService.analyzeProject).not.toHaveBeenCalled();
+      expect(analyticsService.removeTagFromProject).not.toHaveBeenCalled();
     });
 
     it('restores a filtered list, allows cancellation and only scans after a separate click', async () => {

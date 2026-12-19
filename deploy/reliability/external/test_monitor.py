@@ -120,3 +120,24 @@ class Journal(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+class ClientPath(unittest.TestCase):
+    def test_only_accepts_catalog_on_the_browser_path(self):
+        for body in ('<title>BeRanked</title>', 'null', '{}', '[]'):
+            self.assertEqual(m.classify('client', complete(rawBody=body))['state'], 'content_error')
+        check = complete(rawBody='{"usdFuel":[],"workshop":{"days":30}}', resolvedAddress="48.102.12.166")
+        data = m.probe_result('client', {'result':check, 'probe':{'asn':24940}})
+        self.assertEqual((data['state'], data['route'], data['target_match']), ('ok','ams',True))
+        self.assertNotIn('48.102',str(data))
+
+    def test_legacy_rows_are_not_lost_or_counted_as_client_checks(self):
+        with tempfile.TemporaryDirectory() as d:
+            now = 1797634321
+            old = {k:v for k,v in result().items() if k in m.LEGACY}
+            m.store(Path(d),dict(ts=now,**old))
+            with patch.object(m,'collect',return_value=result()),contextlib.redirect_stdout(io.StringIO()):
+                m.tick(Path(d),now+60)
+                self.assertEqual(m.report(Path(d),now+61),0)
+            rows = list(m.history(Path(d),now-1))
+            self.assertEqual(len(rows),2)
+            self.assertEqual(sum('client_DE' in r for r in rows),1)

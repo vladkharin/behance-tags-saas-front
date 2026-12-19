@@ -74,6 +74,13 @@ export const analyticsService = {
     return response.data;
   },
 
+  analyzeSelected: async (projectId: string, selected: string[], revision: string) => {
+    const response = await api.post<{ success: boolean }>(
+      `/scraper/${projectId}/analyze-selected`, { selected, revision },
+    );
+    return response.data;
+  },
+
   // 4. Получить историю позиций для графиков
   getProjectHistory: async (
     projectId: string,

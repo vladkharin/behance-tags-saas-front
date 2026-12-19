@@ -18,6 +18,7 @@ import { ProjectsSidebar } from "../components/dashboard/ProjectsSidebar";
 import { MetricsGrid } from "../components/dashboard/MetricsGrid";
 import { RankingsChart } from "../components/dashboard/RankingsChart";
 import { additionalTags, measurementDay } from "../utils/scanChecks";
+import { SelectedScan } from "../components/dashboard/SelectedScan";
 import { ScanStatus } from "../components/dashboard/ScanStatus";
 import { TagsMatrix, type TagsMatrixHandle } from "../components/dashboard/TagsMatrix";
 import { FirstImportStatus } from "../components/dashboard/FirstImportStatus";
@@ -422,6 +423,11 @@ export const Dashboard: React.FC<DashboardProps> = ({
           }
         }
 
+        if ((prevStatus === "PROCESSING" || prevStatus === "PENDING") && detailsRes.status === "IDLE" &&
+          detailsRes.lastAnalyzedAt === projectData?.lastAnalyzedAt && detailsRes.tagsMatrix.some(item =>
+            item.checkedAt && item.checkedAt !== projectData?.tagsMatrix.find(old => old.tag === item.tag)?.checkedAt)) {
+          showToast(i18n.language.startsWith("en") ? "Selected positions updated." : "Выбранные позиции обновлены.", "success");
+        }
         if (detailsRes.status === "FAILED" && prevStatus !== "FAILED") {
           showToast(scanFailureMessage(detailsRes.analysisError, t), "error");
         }
@@ -843,6 +849,27 @@ export const Dashboard: React.FC<DashboardProps> = ({
   };
 
   // ADD CUSTOM TAGS
+  const handleSelectedScan = async (names: string[]) => {
+    const isCurrent = captureAction();
+    if (!isCurrent() || !hasCurrentDetails || !selectedProjectId || !projectData ||
+      isSelectedProjectBusy || actionLoading || !names.length || names.length > projectData.tagBalance) return false;
+    invalidateRefresh();
+    setActionLoading(true);
+    try {
+      const result = await analyticsService.analyzeSelected(selectedProjectId, names, projectData.activeProject.updatedAt);
+      if (!isCurrent() || !result.success) return false;
+      setProjectData(current => current?.activeProject.id === selectedProjectId ? { ...current, status: "PENDING" } : current);
+      setIsPolling(true);
+      showToast(t("dashboard.toasts.refreshSent"), "info");
+      return true;
+    } catch (error) {
+      if (isCurrent()) reportScanError(error, t("dashboard.toasts.importError"));
+      return false;
+    } finally {
+      if (isCurrent()) setActionLoading(false);
+    }
+  };
+
   const handleAddCustomTags = async (tagsString: string) => {
     const isCurrent = captureAction();
     if (!isCurrent()) return;
@@ -1173,6 +1200,22 @@ export const Dashboard: React.FC<DashboardProps> = ({
                     onManageTags={() => tagsRef.current?.showAll()}
                     onNavigateFuel={onNavigateFuel ?? onNavigatePricing}
                   />
+                )}
+
+                {hasCurrentDetails && projectData.status === "FAILED" && projectData.analysisError && (
+                  <p role="status" className="my-3 text-sm text-amber-900 dark:text-amber-200 [overflow-wrap:anywhere]">
+                    {scanFailureMessage(projectData.analysisError, t)}
+                  </p>
+                )}
+                {hasCurrentDetails && projectData.tagsMatrix.some(tag =>
+                  tag.checkedAt && (!projectData.lastAnalyzedAt || Date.parse(tag.checkedAt) > Date.parse(projectData.lastAnalyzedAt) + 1000)) && (
+                  <p className="my-3 text-sm text-slate-700 dark:text-slate-300">{en
+                    ? "The report combines measurements from different scans. See each tag for its date. The date above is for a full scan."
+                    : "В отчёте есть замеры из разных проверок. Даты указаны у тегов. Выше показана дата полной проверки."}</p>
+                )}
+                {hasCurrentDetails && projectData.activeProject.updatedAt && (
+                  <SelectedScan key={selectedProjectId} en={en} tags={projectData.tagsMatrix} project={projectData.activeProject.title}
+                    available={projectData.tagBalance} busy={actionLoading || isSelectedProjectBusy} submit={handleSelectedScan} />
                 )}
 
                 {/* 2. VERDICT STATUS & TRAFFIC LIGHT */}
