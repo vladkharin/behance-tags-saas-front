@@ -1,3 +1,4 @@
+import { DemoPreview } from "../components/dashboard/DemoPreview";
 import { CaseOwner } from "../context/caseOwner";
 import { CaseWorkspace } from "../context/caseWorkspace";
 import { WaitingLabel } from "../components/WaitingLabel";
@@ -1052,9 +1053,8 @@ export const Dashboard: React.FC<DashboardProps> = ({
       <div className="flex-1 overflow-y-auto flex flex-col relative">
         {/* TOP DEMO NOTIFICATION BANNER FOR GUESTS */}
         {!isAuthenticated && isDemoMode && (
-          <div className="bg-gradient-to-r from-behance-blue via-indigo-600 to-blue-700 text-white px-4 py-3 text-xs font-bold flex flex-col sm:flex-row items-center justify-between gap-2 text-center sm:text-left animate-in fade-in sticky top-0 z-40 shadow-md">
+          <div className="bg-gradient-to-r from-behance-blue via-indigo-600 to-blue-700 text-white px-3 py-2 text-xs font-semibold flex items-center justify-between gap-2 sm:sticky sm:top-0 z-40 shadow-sm">
             <div className="flex items-center gap-2">
-              <span className="text-base">👁️</span>
               <span>{t("dashboard.demo.bannerText")}</span>
             </div>
             <button
@@ -1062,7 +1062,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
               type="button"
               className="px-4 py-1.5 rounded-xl bg-white text-behance-blue font-black uppercase text-[11px] shadow-sm hover:scale-105 transition-all cursor-pointer shrink-0"
             >
-              🚀 {t("landing.nav.startFree")}
+              {t("landing.nav.startFree")}
             </button>
           </div>
         )}
@@ -1138,6 +1138,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
               <div className="max-w-7xl mx-auto space-y-6 md:space-y-8 animate-in fade-in duration-300">
                 {isDemoMode && (
                   <>
+                  <DemoPreview />
                   <DemoProjectLinkForm onAccountContinue={() => {
                     if (initialDemo) return;
                     setPendingProject(readAccountPendingProject(accountId));
@@ -1151,19 +1152,6 @@ export const Dashboard: React.FC<DashboardProps> = ({
                       setProjectData(null);
                     }
                   }} />
-                  <section aria-labelledby="demo-sample-title" className="p-4 rounded-2xl border border-behance-blue/20 bg-behance-blue/5 text-xs leading-relaxed">
-                    <h2 id="demo-sample-title" className="mb-2 font-bold">{t("dashboard.demo.sampleTitle")}</h2>
-                    <p>{t("dashboard.demo.sampleNotice")}</p>
-                    <details className="mt-2">
-                      <summary className="cursor-pointer font-bold">{t("common.rankMethod.title")}</summary>
-                      <p className="mt-3">{t("common.rankMethod.scope")}</p>
-                      <ul className="mt-2 space-y-1 list-disc pl-4">
-                        {["position", "outside", "unmeasured", "failed"].map((key) => (
-                          <li key={key}>{t(`common.rankMethod.${key}`)}</li>
-                        ))}
-                      </ul>
-                    </details>
-                  </section>
                   </>
                 )}
                 {/* 1. PROJECT HEADER */}

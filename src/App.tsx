@@ -108,7 +108,7 @@ export const MainApp: React.FC = () => {
     record();
     document.addEventListener('visibilitychange', record);
     return () => document.removeEventListener('visibilitychange', record);
-  }, [location.pathname]);
+  }, [location.pathname, location.search]);
 
   const legacyGuide = getLegacyGuideRedirect(location.pathname, location.search, location.hash);
   if (legacyGuide) return <Navigate to={legacyGuide} replace />;

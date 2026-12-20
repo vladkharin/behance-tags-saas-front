@@ -94,7 +94,9 @@ describe('Public prerender after the real client tree mounts', () => {
     expect(screen.getByText(i18n.t('dashboard.demo.sampleNotice'))).toBeInTheDocument();
     expect(screen.getByText(i18n.t('common.rankMethod.title'))).toBeInTheDocument();
     for (const tag of MOCK_DEMO_DETAILS.tagsMatrix) {
-      expect(screen.getByText(`#${tag.tag}`, { exact: true })).toBeInTheDocument();
+      expect(screen.getAllByText(`#${tag.tag}`, { exact: true })).toHaveLength(
+        ["ui ux", "dashboard", "animation"].includes(tag.tag) ? 2 : 1,
+      );
     }
     expect(screen.getAllByText('>100').length).toBeGreaterThan(0);
     expect(document.querySelector('meta[name=robots]')).toHaveAttribute('content', 'noindex, follow');

@@ -1,3 +1,4 @@
+import { entryFor } from "./entry";
 import api from "../api/axios";
 import {
   ACQUISITION_SOURCES,
@@ -202,6 +203,14 @@ export function acquisition(): {
 }
 
 export async function recordVisit(path: string): Promise<void> {
+  return observePage(path, "visit");
+}
+
+export async function recordDemoPreview(): Promise<void> {
+  if (window.location.pathname === "/demo") return observePage("/demo", "demo-preview");
+}
+
+async function observePage(path: string, event: "visit" | "demo-preview"): Promise<void> {
   try {
     if (!publicAcquisitionPath(path)) return;
     const internal = analyticsInternal();
@@ -209,11 +218,13 @@ export async function recordVisit(path: string): Promise<void> {
     // Capture an anonymous document entry even if reporting waits for visibility.
     const touch = firstTouch();
     if (!touch || document.visibilityState !== "visible") return;
-    const key = `${touch.visitorId}:${path}:${internal}`;
+    const entry = entryFor(touch);
+    const key = `${event}:${entry.entryId}:${touch.visitorId}:${path}:${internal}`;
     if (sent.has(key)) return;
     sent.add(key);
     try {
-      await api.post("/events/visit", {
+      await api.post("/events/" + event, {
+        ...entry,
         visitorId: touch.visitorId,
         path,
         source: touch.source,
@@ -236,11 +247,13 @@ export async function recordCtaClick(path: string, cta: CtaId): Promise<void> {
     if (!internal && localStorage.getItem("token")) return;
     const touch = firstTouch();
     if (!touch || document.visibilityState !== "visible") return;
-    const key = `cta:${touch.visitorId}:${path}:${cta}:${internal}`;
+    const entry = entryFor(touch);
+    const key = `cta:${entry.entryId}:${touch.visitorId}:${path}:${cta}:${internal}`;
     if (sent.has(key)) return;
     sent.add(key);
     try {
       await api.post("/events/cta", {
+        ...entry,
         visitorId: touch.visitorId,
         path,
         cta,
@@ -294,13 +307,15 @@ async function recordToolAction(
     if (!internal && localStorage.getItem("token")) return;
     const touch = firstTouch();
     if (!touch || document.visibilityState !== "visible") return;
-    const key = [tool, touch.visitorId, path, action, mode, internal].join(":");
+    const entry = entryFor(touch);
+    const key = [entry.entryId, tool, touch.visitorId, path, action, mode, internal].join(":");
     if (sent.has(key)) return;
     sent.add(key);
     try {
       // Fixed mode only. Neither project text nor tag values belong in this request.
       const endpoint = "/events/" + tool + (mode ? "?mode=" + mode : "");
       await api.post(endpoint, {
+        ...entry,
         visitorId: touch.visitorId,
         path,
         action,
