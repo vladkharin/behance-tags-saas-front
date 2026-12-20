@@ -299,3 +299,15 @@ describe("CoverCheckerPage", () => {
     expect(screen.queryByRole("img")).toBeNull();
   });
 });
+
+it("copies the explicit goal and clears it on a replacement file",async()=>{
+  view();
+  await load(bitmap());
+  const goal=()=>screen.getByRole("combobox",{name:"Что должен узнать зритель?"});
+  fireEvent.change(goal(),{target:{value:"brand"}});
+  click("Скопировать отчёт");
+  await screen.findByText("Отчёт скопирован.");
+  expect(vi.mocked(copyText).mock.calls.at(-1)?.[0]).toContain("Айдентика · знак");
+  await load(bitmap());
+  expect(goal()).toHaveValue("other");
+});

@@ -101,3 +101,30 @@
 
 .cc-switch {grid-template-columns:0.75fr 1.25fr;margin-bottom:12px}
 .cc-page .cc-image:disabled {opacity:1;cursor:default!important;touch-action:auto}
+
+/* Goal-driven review of the rendered thumbnail */
+.cc-page .cr {margin-top:20px;border-top:1px solid var(--tg-line);font-size:14px;overflow-wrap:anywhere}
+.cr label {display:block;font-weight:600;margin:12px 0 6px}
+.cr select,.cr-votes button {border:1px solid var(--tg-line);background:var(--tg-tint);color:var(--tg-ink);padding:11px 12px;border-radius:12px;min-height:44px;font:inherit}
+.cr select {width:100%;font-size:16px}
+.cr-map {display:flex;align-items:center;gap:14px;margin:17px 0}
+.cr-map>div {display:grid;grid-template-columns:repeat(3,1fr);gap:2px;flex:0 0 123px}
+.cr-map span {display:grid;place-items:center;min-height:32px;font-size:12px;font-variant-numeric:tabular-nums;border-radius:5px}
+.cr-colors {list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(80px,1fr));gap:7px;line-height:1.55;font-size:12px;font-variant-numeric:tabular-nums}
+.cr-colors i {display:block;height:32px;border-radius:8px;box-shadow:inset 0 0 0 1px #8885;margin-bottom:5px}
+.cr-colors small {color:var(--tg-muted);font-size:12px}
+.cr-plan {background:var(--tg-tint);padding:15px 16px;border-radius:15px;margin-top:12px}
+.cr-plan b {display:block;margin-bottom:4px}
+.cr-plan p+b {margin-top:12px}
+.cr .cc-details img {margin:12px auto;max-width:100%}
+.cr-test,.cr-votes button {cursor:pointer;font-weight:650}
+.cr-test {background:#0758ed;color:white;width:100%;min-height:46px;padding:10px 12px;border-radius:12px;margin:10px 0 2px}
+.cr-test:hover {background:#0347c7}
+.cr-result {margin-top:12px;color:var(--tg-blue);font-weight:600}
+.cr dialog {border:0;max-width:min(400px,94vw);margin:auto;color:var(--tg-ink);background:var(--tg-panel);border-radius:18px;padding:0}
+.cr dialog::backdrop {background:#0b1124f7}
+.cr-modal {padding:24px;min-width:min(82vw,345px);display:grid;justify-items:center;gap:14px;text-align:center}
+.cr-modal img {max-width:100%}
+.cr-votes {display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+.cr button:focus-visible,.cr select:focus-visible {outline:3px solid var(--tg-focus);outline-offset:3px}
+@media(max-width:440px){.cr-map{flex-direction:column;align-items:stretch}.cr-map>div{flex-basis:auto}.cr-modal{padding:18px}}
