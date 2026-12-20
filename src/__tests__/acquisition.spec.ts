@@ -1172,3 +1172,19 @@ describe("entry and first-touch coexistence", () => {
     expect(post.mock.calls[2][1].entryId).not.toBe(first.entryId);
   });
 });
+
+it.each([
+  ["cover", "telegram-cover"],
+  ["manual", "telegram-review"],
+  ["unknown", "campaign"],
+  ["cover&utm_source=telegram", "campaign"],
+  ["cover&utm_campaign=manual", "campaign"],
+])("attributes only unambiguous review links (%s)", async (campaign, source) => {
+  const service = await documentAt("/demo?utm_source=telegram&utm_medium=review&utm_campaign=" + campaign + "&beranked_qa=1");
+  await service.recordVisit("/demo");
+  const visit = post.mock.calls[0][1];
+  expect(visit).toMatchObject({ entrySource: source, internal: true });
+  const auth = await documentAt("/auth?mode=register");
+  await auth.recordVisit("/auth");
+  expect(post.mock.calls[1][1].entryId).toBe(visit.entryId);
+});
