@@ -58,36 +58,35 @@ export const GuidesListPage: React.FC = () => {
         isDark ? "bg-[#0a0a0c]/85 border-white/10" : "bg-white/85 border-zinc-200"
       }`}>
         <div className="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
-          <div
-            onClick={() => navigate("/")}
-            className="flex items-center gap-2.5 cursor-pointer group"
+          <Link
+            to="/"
+            aria-label={t("guides.breadcrumbsHome")}
+            className="flex shrink-0 items-center gap-2.5 cursor-pointer group"
           >
             <div className="w-8 h-8 rounded-xl bg-behance-blue text-white flex items-center justify-center font-black text-sm shadow-md shadow-blue-500/30 group-hover:scale-105 transition-transform">
               B
             </div>
-            <div>
+            <div className="hidden min-[380px]:block">
               <span className="text-sm font-black tracking-tight bg-gradient-to-r from-behance-blue to-indigo-500 bg-clip-text text-transparent uppercase">
                 BeRanked
               </span>
               <span className="text-[9px] opacity-40 font-mono block">KNOWLEDGE BASE</span>
             </div>
-          </div>
+          </Link>
 
-          <div className="flex items-center gap-3">
-            <button
-              onClick={() => navigate("/")}
-              type="button"
+          <div className="flex items-center gap-1 sm:gap-3">
+            <Link
+              to="/"
               className="text-xs font-bold opacity-70 hover:opacity-100 transition-opacity hidden sm:block cursor-pointer"
             >
               {t("guides.breadcrumbsHome")}
-            </button>
-            <button
-              onClick={() => navigate("/plans")}
-              type="button"
+            </Link>
+            <Link
+              to="/plans"
               className="text-xs font-bold opacity-70 hover:opacity-100 transition-opacity hidden sm:block cursor-pointer"
             >
               {t("landing.nav.pricing")}
-            </button>
+            </Link>
 
             {/* LANGUAGE TOGGLE */}
             <button
@@ -111,7 +110,7 @@ export const GuidesListPage: React.FC = () => {
             <button
               onClick={() => navigate("/auth")}
               type="button"
-              className="px-4 py-2 rounded-xl bg-behance-blue hover:bg-behance-darkBlue text-white text-xs font-black uppercase tracking-wider transition-all shadow-md shadow-blue-500/20 cursor-pointer"
+              className="px-2 sm:px-4 py-2 rounded-xl bg-behance-blue hover:bg-behance-darkBlue text-white text-xs font-black uppercase tracking-wider transition-all shadow-md shadow-blue-500/20 cursor-pointer"
             >
               {t("landing.nav.startFree")}
             </button>
@@ -133,6 +132,19 @@ export const GuidesListPage: React.FC = () => {
         <p className="text-sm md:text-base opacity-70 max-w-2xl mx-auto leading-relaxed">
           {t("guides.subtitle")}
         </p>
+
+        <nav className="flex flex-wrap justify-center gap-x-5 gap-y-1 text-sm font-semibold text-blue-700 dark:text-blue-300"
+          aria-label={language === "en" ? "Browse by task" : "Выбрать по задаче"}>
+          {[
+            ["/tags", "Найти теги по направлению", "Browse tags by field"],
+            ["/guides/kak-oformit-kejs-chtoby-ego-zametili-klienty", "Оформить кейс", "Present a case study"],
+            ["/guides/statistika-behance-i-pozicii-po-tegam#real-rank-diary", "Разобраться в замерах", "Read a real rank report"],
+          ].map(([to, ru, en]) => (
+            <Link key={to} to={to} className="inline-flex min-h-11 items-center underline underline-offset-4">
+              {language === "en" ? en : ru}
+            </Link>
+          ))}
+        </nav>
 
         {/* SEARCH BAR */}
         <div className="max-w-xl mx-auto pt-4">

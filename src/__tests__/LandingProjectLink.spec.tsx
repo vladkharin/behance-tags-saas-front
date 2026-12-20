@@ -9,7 +9,10 @@ import { clearPendingProject, readPendingProject, savePendingProject } from "../
 import { GUIDES_ARTICLES } from "../data/guidesData";
 import { i18n } from "../test/setup";
 
-vi.mock("../services/acquisition", () => ({ recordCtaClick: vi.fn() }));
+vi.mock("../services/acquisition", async original => ({
+  ...await original<typeof import("../services/acquisition")>(),
+  recordCtaClick: vi.fn(),
+}));
 vi.mock("../services/pendingProject", async (original) => ({
   ...await original<typeof import("../services/pendingProject")>(),
   savePendingProject: vi.fn(),

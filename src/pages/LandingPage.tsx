@@ -4,7 +4,7 @@ import { Link, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "../context/ThemeContextInstance";
 import { GUIDES_ARTICLES } from "../data/guidesData";
-import { recordCtaClick } from "../services/acquisition";
+import { recordCtaClick, TAG_HELPER_PATH } from "../services/acquisition";
 import { clearPendingProject, normalizeBehanceProjectUrl, savePendingProject } from "../services/pendingProject";
 import { useToast } from "../context/ToastContext";
 
@@ -242,7 +242,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           </div>
 
           {/* MAIN H1 TITLE */}
-          <h1 className="text-3xl sm:text-5xl md:text-6xl font-black uppercase tracking-tight leading-[1.1] max-w-4xl mx-auto">
+          <h1 className="text-balance text-3xl sm:text-5xl md:text-6xl font-black uppercase tracking-tight leading-[1.1] max-w-4xl mx-auto">
             {t("landing.hero.title")}
           </h1>
 
@@ -310,9 +310,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             </p>
           </div>
 
-          {/* TRUST PROOF NOTE */}
-          <div className="pt-2 text-xs opacity-60 font-medium flex items-center justify-center gap-2">
-            <span>{t("landing.hero.trustNote")}</span>
+          <div className="pt-2">
+            <Link to={TAG_HELPER_PATH} className="inline-flex min-h-11 items-center text-sm font-bold text-blue-700 underline underline-offset-4 dark:text-blue-300">
+              {t("landing.hero.chooseTagsGuide")} →
+            </Link>
           </div>
 
           <nav ref={tools} id="behance-tools" tabIndex={-1} aria-labelledby="br-tools-heading"
@@ -423,6 +424,15 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   {t("landing.hero.viewDemoBtn")} →
                 </button>
               </div>
+              <aside aria-labelledby="br-observation" className="mt-5 border-t border-zinc-200 pt-5 text-left text-sm leading-relaxed dark:border-white/10">
+                <h2 id="br-observation" className="text-lg">{t("landing.hero.fieldHeading")}</h2>
+                <p className="mt-2">{t("landing.hero.fieldObservation")}</p>
+                <p className="mt-2">{t("landing.hero.fieldLesson")}</p>
+                <Link to="/guides/statistika-behance-i-pozicii-po-tegam#real-rank-diary"
+                  className="mt-2 inline-flex min-h-11 items-center font-bold text-blue-700 underline underline-offset-4 dark:text-blue-300">
+                  {t("landing.hero.fieldLink")} →
+                </Link>
+              </aside>
             </div>
           </div>
         </div>
