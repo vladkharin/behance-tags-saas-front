@@ -1,3 +1,5 @@
+import { CoverCritique } from "../components/CoverCritique";
+import { designReview, type Goal, type Recall } from "../utils/coverReview";
 import { containsFocus, inspectDetail } from "../utils/coverFocus";
 import { Workshop } from "../components/Workshop";
 import { useAuditTransfer } from "../context/useAuditTransfer";
@@ -81,7 +83,10 @@ export function CoverCheckerPage() {
   const focus:Frame=report?.frame ?? center;
   const suggested=focus.light?detail?.light:detail?.dark;
   const lockedOut=snapshot?.marked && suggested && !containsFocus(snapshot.report.source,suggested.frame,focus);
-  const text=snapshot ? coverReportText(snapshot.report,en,snapshot.marked) : "";
+  const [goal,setGoal]=useState<Goal>("other");
+  const [recall,setRecall]=useState<Recall>();
+  const critique=snapshot && designReview(snapshot.report,goal,snapshot.marked,en,recall);
+  const text=snapshot ? [snapshot.example?(en?"Example":"Учебный пример"):"",coverReportText(snapshot.report,en,snapshot.marked),critique?.text].filter(Boolean).join("\n\n") : "";
   const pending = checked!==snapshot;
   useEffect(()=>()=>{ epoch.current++;revision.current++;image.current?.close();image.current=null; },[]);
   useEffect(()=>{
@@ -105,7 +110,7 @@ export function CoverCheckerPage() {
   }
   function clear() {
     epoch.current++;invalidate();image.current?.close();image.current=null;
-    setDetail(null);setRestoreFrame(undefined);setBusy(false);setSnapshot(null);setChecked(null);setPrior(null);picker.current?.focus();
+    setRecall(undefined);setGoal("other");setDetail(null);setRestoreFrame(undefined);setBusy(false);setSnapshot(null);setChecked(null);setPrior(null);picker.current?.focus();
   }
   async function load(input: File|"wide"|"square") {
     const id=++epoch.current;
@@ -117,7 +122,7 @@ export function CoverCheckerPage() {
       if(id!==epoch.current) return;
       const item=previewCover(next,center,false,sample);
       try {setDetail(inspectDetail(next));} catch {setDetail(null);}
-      setRestoreFrame(undefined);
+      setGoal(sample?"poster":"other");setRecall(undefined);setRestoreFrame(undefined);
       image.current?.close();image.current=next;next=undefined;
       const compare=checked && checked.example===item.example;
       setPrior(compare?checked:null);setChecked(item);setSnapshot(item);
@@ -143,7 +148,7 @@ export function CoverCheckerPage() {
   function adjust(frame:Frame,marked=snapshot?.marked??false) {
     if(!image.current || !snapshot || busy) return;
     invalidate();
-    try { setSnapshot(previewCover(image.current,frame,marked,snapshot.example)); }
+    try { setRecall(undefined);setSnapshot(previewCover(image.current,frame,marked,snapshot.example)); }
     catch { setIssue("browser"); }
   }
   function point(event:PointerEvent<HTMLButtonElement>) {
@@ -187,8 +192,8 @@ export function CoverCheckerPage() {
     <main className="tg-width">
       <div className="tg-intro ct-intro">
         <div><h1>{en? <><span>Behance</span> cover checker</>:<>Проверка обложки <span>Behance</span></>}</h1>
-          <p>{en?"Preview a thumbnail, set your crop and compare versions. Export a ready-to-use PNG for free, without an account."
-            :"Посмотрите миниатюру, настройте кадр и сравните версии. Скачайте обложку в PNG бесплатно, без регистрации."}</p></div>
+          <p>{en?"Choose a goal, review composition and colours, compare crops and run a two-second viewer test. Get a free report and PNG without an account."
+            :"Выберите задачу, проверьте композицию и палитру. Сравните кадры и покажите обложку зрителю на две секунды. PNG и разбор бесплатно, без регистрации."}</p></div>
         <div className="cc-hero" aria-hidden="true"><Poster/><i/><i/></div>
       </div>
       <div className="ym-hide-content ym-disable-clickmap">
@@ -288,6 +293,9 @@ export function CoverCheckerPage() {
               <p className="cc-note" role="status">{pending
                 ? en?"Live preview. Check again to compare with the last result.":"Предпросмотр обновлён. Повторите проверку, чтобы сравнить с прошлым кадром."
                 : en?"Checked. View at normal browser zoom.":"Проверка выполнена. Смотрите при обычном масштабе браузера."}</p>
+              <CoverCritique snapshot={snapshot} en={en} goal={goal} recall={recall}
+                choose={g=>{invalidate();setGoal(g);setRecall(undefined);}}
+                remember={r=>{invalidate();setRecall(r);}}/>
               <h3>{en?"What to check first":"Что проверить в первую очередь"}</h3>
               <ol className="cc-advice">{recommendation(report,en,snapshot.marked).map((item,i)=><li data-kind={item.kind} key={i}>
                 <span>{i+1}</span><div>{item.text}</div>
@@ -341,6 +349,9 @@ export function CoverCheckerPage() {
         </div>
       </section>
       <section className="tg-help">
+        <details><summary>{en?"How do I test the design?":"Как проверить, понятна ли работа по обложке?"}<Icon name="down"/></summary>
+          <p>{en?"For a branding case, compare a product shot with a version showing your mark on the packaging. Choose Brand identity, show a viewer the thumbnail for two seconds and ask what they would hire you for. Record whether they named branding. The map shows detail, not what the viewer saw.":"Для кейса по айдентике сравните предметный кадр с версией, где виден знак на упаковке. Выберите «Айдентика», покажите миниатюру на две секунды и спросите, какую работу зритель заказал бы у вас. Отметьте, назвал ли он фирменный стиль. Карта деталей сама по себе этого не покажет."}</p>
+        </details>
         <details><summary>{en?"What size should a Behance cover be?":"Какой размер обложки нужен на Behance?"}<Icon name="down"/></summary>
           <p>{en?"Behance lists 808 × 632 px as the minimum upload and 202 × 158 px as a thumbnail size. We use that aspect ratio. Display may vary by screen.":"В справке Behance указаны минимальный размер файла 808 × 632 пикселя и миниатюра 202 × 158. Проверяем кадр в этих пропорциях. Вид карточки зависит от экрана."}</p>
           <a href={info} target="_blank" rel="noreferrer">{en?"Behance cover image guide":"Справка Behance об обложках"}</a>

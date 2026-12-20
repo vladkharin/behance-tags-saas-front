@@ -1,0 +1,58 @@
+{
+  "brand": {
+    "label":["Айдентика · знак","Brand identity · mark"],
+    "subject":["знак","brand mark"],
+    "change":["Сравните крупный план предмета с версией, где один и тот же знак виден на двух носителях. Оставьте предмет в том же масштабе, чтобы проверить именно роль знака.","Compare a product close-up with a version showing the same mark on two items. Keep the product size fixed to isolate the effect of the mark."],
+    "question":["Какую работу вы бы заказали у автора?","What would you hire the designer to do?"],
+    "success":["Зритель называет фирменный стиль или разработку знака без подсказки.","The viewer mentions identity or logo design without prompting."]
+  },
+  "ui": {
+    "label":["UI/UX · экран","UI/UX · screen"],
+    "subject":["главное действие на экране","main action on screen"],
+    "change":["Сравните общий вид интерфейса с фрагментом одного сценария. Во втором варианте оставьте рядом действие и его результат, а второстепенные панели уберите за кадр.","Compare the whole interface with one flow. Keep the action and its result together and crop out secondary panels."],
+    "question":["Что пользователь может сделать на этом экране?","What can a user do on this screen?"],
+    "success":["Зритель называет нужное действие, а не только тип устройства.","The viewer can name the intended action as well as the device."]
+  },
+  "poster": {
+    "label":["Афиша · заголовок","Poster · headline"],
+    "subject":["заголовок","headline"],
+    "change":["Соберите второй вариант с заголовком на спокойном участке. Сохраните кегль и цвет, уберите только детали под буквами. Сравните в размере карточки.","Place the headline on a quiet area. Keep size and colour fixed and remove detail behind the letters. Compare at thumbnail size."],
+    "question":["Какие слова вы успели прочитать?","Which words did you read?"],
+    "success":["Зритель повторяет ключевые слова без подсказки. Сверьте с оригиналом.","The viewer can repeat the key words unaided. Check against the original."]
+  },
+  "pack": {
+    "label":["Упаковка · этикетка","Packaging · label"],
+    "subject":["лицевую сторону упаковки","front of the pack"],
+    "change":["Для сравнения разверните один образец лицевой стороной к зрителю и увеличьте его. Сохраните тот же фон. Проверьте, помещаются ли название и форма целиком.","Turn one pack towards the viewer and enlarge it against the same background. Check that the name and silhouette fit."],
+    "question":["Что это за продукт и как он называется?","What is the product and what is it called?"],
+    "success":["Зритель может назвать категорию и прочитать название.","The viewer identifies the product category and reads the name."]
+  },
+  "photo": {
+    "label":["Съёмка · предмет","Photography · subject"],
+    "subject":["контур предмета","subject outline"],
+    "change":["Оставьте масштаб предмета и сделайте второй вариант с более ровным фоном вдоль силуэта. Сравните, где лучше видны форма и характер света.","Keep the subject size fixed. Try a more even background along the outline. Compare how well the form and lighting come through."],
+    "question":["Какой предмет запомнился и с какой стороны падает свет?","Which object stood out and where does the light come from?"],
+    "success":["Зритель узнаёт предмет и описывает задуманный свет.","The viewer identifies the subject and describes the intended lighting."]
+  },
+  "render": {
+    "label":["3D · материал","3D · material"],
+    "subject":["фактуру поверхности","surface texture"],
+    "change":["Сравните общий план с крупным фрагментом поверхности у перехода от света к тени. Оставьте видимым край формы, чтобы сохранить ощущение объёма.","Compare the full view with a close-up where light meets shadow. Keep part of the silhouette visible to preserve depth."],
+    "question":["Из чего кажется сделанным объект? Что подсказало ответ?","What does the object seem to be made of? What gave it away?"],
+    "success":["Зритель называет задуманный материал и указывает на его визуальный признак.","The viewer names the intended material and describes a visible cue."]
+  },
+  "art": {
+    "label":["Иллюстрация · герой","Illustration · character"],
+    "subject":["силуэт героя","character silhouette"],
+    "change":["Сохраните позу героя и ослабьте детализацию фона вдоль контура. Сравните, различимы ли жест и направление движения в маленьком размере.","Keep the pose fixed and simplify the background along the silhouette. Compare the gesture and direction of movement at small size."],
+    "question":["Кто здесь главный и что происходит?","Who is the main character and what is happening?"],
+    "success":["Зритель узнаёт героя и описывает действие, которое вы задумали.","The viewer recognises the character and describes the intended action."]
+  },
+  "other": {
+    "label":["Другая задача","Other goal"],
+    "subject":["главную деталь","main detail"],
+    "change":["Выберите одну деталь, по которой можно узнать вашу работу. Для второго варианта увеличьте её, сохранив окружение. Покажите варианты разным людям без названия проекта.","Choose a detail that identifies the work. Enlarge it in the second version and keep the surroundings. Show each version to a different person without the title."],
+    "question":["Что вы запомнили первым?","What do you remember first?"],
+    "success":["Зритель называет выбранную вами деталь без подсказки.","The viewer mentions your chosen detail without prompting."]
+  }
+}

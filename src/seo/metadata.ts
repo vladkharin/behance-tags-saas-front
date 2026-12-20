@@ -42,8 +42,8 @@ const STATIC_PAGES: Record<string, { ru: [string, string]; en: [string, string] 
     en: ["Behance project description generator — BeRanked", "Turn your notes, role and the outcome into a short Behance project description and a full case study. Edit both drafts before publishing."],
   },
   "/behance-cover-checker": {
-    ru: ["Проверка обложки Behance — размер и кадрирование | BeRanked", "Проверьте размер обложки для Behance, настройте кадр 808 × 632 и сравните два варианта в миниатюре 202 × 158. Изображение остаётся в браузере."],
-    en: ["Behance cover checker — size and crop preview | BeRanked", "Check your Behance cover size, adjust the 808 × 632 crop and compare two versions as 202 × 158 thumbnails. Your image stays in your browser."],
+    ru: ["Проверка обложки Behance — размер и кадрирование | BeRanked", "Разберите композицию и палитру обложки Behance. Настройте кадр 808 × 632, сравните миниатюры 202 × 158 и проверьте первое впечатление без регистрации."],
+    en: ["Behance cover checker — size and crop preview | BeRanked", "Review composition and colour, adjust the 808 × 632 crop and compare 202 × 158 thumbnails. Run a two-second Behance cover test for free in your browser."],
   },
   "/behance-project-audit": {
     ru: ["Аудит кейса Behance перед публикацией — BeRanked", "Проверьте название, направление, размер обложки и повторы в тегах. Получите список правок для кейса Behance. Изображение остаётся в браузере."],
@@ -133,7 +133,7 @@ export function getSitemapEntries(): SitemapEntry[] {
       path,
       ...(path === "/plans" ? { lastmod: "2026-12-18" } : {}),
       ...(path === "/" ? { lastmod: "2026-12-18" } : {}),
-      ...(["/behance-title-generator", "/behance-description-generator", "/behance-cover-checker", "/behance-project-audit", "/behance-competitor-analysis"].includes(path) ? { lastmod: "2026-12-18" } : {}),
+      ...(["/behance-title-generator", "/behance-description-generator", "/behance-cover-checker", "/behance-project-audit", "/behance-competitor-analysis"].includes(path) ? { lastmod: path==="/behance-cover-checker" ? "2026-12-20" : "2026-12-18" } : {}),
       ...(path === "/tags" ? { lastmod: "2026-12-15" } : {}),
       ...(path === "/behance-tag-generator" ? { lastmod: "2026-12-18" } : {}),
       ...(path === "/guides" ? { lastmod: GUIDES_ARTICLES.reduce((latest, article) => article.updatedAt > latest ? article.updatedAt : latest, "") } : {}),

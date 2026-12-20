@@ -1,3 +1,4 @@
+import { layout } from "./coverReview";
 export const coverSize = { width:808, height:632 };
 export const thumbnailSize = { width:202, height:158 };
 export const center = { x:50, y:50, zoom:100, light:true };
@@ -5,7 +6,7 @@ export type Frame = typeof center & {fit?:boolean};
 export type Dimensions = {width:number; height:number};
 export type Crop = Dimensions & {left:number; top:number; fraction:number; adequate:boolean; edgeGap:number; inset?:Dimensions & {left:number;top:number}};
 export type CoverMetrics = { range:number; border:number; alpha:number };
-export type CoverReport = { source:Dimensions; frame:Frame; crop:Crop; metrics:CoverMetrics };
+export type CoverReport = { source:Dimensions; frame:Frame; crop:Crop; metrics:CoverMetrics; layout?:ReturnType<typeof layout> };
 export const clamp = (n:number,min:number,max:number)=>Math.min(max,Math.max(n,min));
 
 // All coordinates refer to the displayed, EXIF-oriented source, including the
@@ -94,7 +95,7 @@ export function checkCover(image:ImageBitmap,frame:Frame,canvas:HTMLCanvasElemen
   const crop=cropCover(source,frame);
   const data=paintCrop(canvas,image,crop,thumbnailSize,frame.light);
   if (!data) throw Error("browser");
-  return { source,crop,frame,metrics:measureThumbnail(data,frame.light) };
+  return { source,crop,frame,metrics:measureThumbnail(data,frame.light), layout:layout(data,frame.light) };
 }
 
 export const pixels=(n:number)=>Math.floor(n+1e-6);
