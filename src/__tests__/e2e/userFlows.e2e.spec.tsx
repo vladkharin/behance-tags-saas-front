@@ -12,7 +12,10 @@ import { Plans } from '../../pages/Plans';
 import { analyticsService } from '../../services/analyticsService';
 
 // These journeys run in happy-dom; telemetry must never reach a local API.
-vi.mock('../../services/acquisition', () => ({ recordCtaClick: vi.fn().mockResolvedValue(undefined) }));
+vi.mock('../../services/acquisition', async original => ({
+  ...await original<typeof import("../../services/acquisition")>(),
+  recordCtaClick: vi.fn().mockResolvedValue(undefined),
+}));
 vi.mock('../../services/productEvents', () => ({ recordReportViewed: vi.fn().mockResolvedValue(undefined) }));
 
 vi.mock('../../services/analyticsService', () => ({

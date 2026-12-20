@@ -473,7 +473,15 @@ describe("TagGeneratorPage description mode", () => {
     const cards = within(section).getAllByRole("article");
     expect(cards).toHaveLength(3);
     expect(within(section).queryByRole("button")).not.toBeInTheDocument();
-    expect(within(section).queryByRole("link")).not.toBeInTheDocument();
+    const examples = within(section).getAllByRole("link");
+    expect(examples.map(link => link.getAttribute("href"))).toEqual([
+      "/tags/ui-ux-design", "/tags/branding-identity", "/tags/web-design-landing",
+    ]);
+    for (const link of examples) {
+      expect(link).toHaveAttribute("target", "_blank");
+      expect(link).toHaveAttribute("rel", "noopener noreferrer");
+      expect(link).toHaveAccessibleName(en ? /opens in a new tab/ : /в новой вкладке/);
+    }
     expect(recordTagGeneratorAction).not.toHaveBeenCalled();
     const input = screen.getByRole("textbox", { name: en ? "Project description" : "Описание проекта" });
     expect(input).toHaveValue("");

@@ -6,6 +6,13 @@ import { getSitemapEntries, getPageMetadata, legacyGuideRedirects, renderLegacyG
 
 const entries = getSitemapEntries();
 const sitemap = await readFile("dist/sitemap.xml", "utf8");
+const icon = await readFile("dist/favicon.ico");
+assert.ok(icon.length >= 30 && icon.readUInt32LE(0) === 65536 && icon.readUInt16LE(4) === 1,
+  "The default favicon must be a single-image ICO");
+assert.equal(icon[6], icon[7], "Use a square site icon");
+assert.ok(icon[6] >= 48);
+assert.equal(icon.readUInt32LE(14) + icon.readUInt32LE(18), icon.length);
+const diary = "/guides/statistika-behance-i-pozicii-po-tegam";
 const titles = new Set();
 const tagGuidePath = "/guides/kak-pravilno-podbirat-tegi-na-behance";
 
@@ -63,6 +70,22 @@ function inspectPage(html, expected, route) {
       if (to.origin === window.location.origin && paths.has(to.pathname)) links.add(to.pathname);
     }
     linkGraph.set(route, links);
+    one('head link[rel="icon"][href="/favicon.ico"]');
+    if (route === "/" || route === "/guides") {
+      assert.ok(links.has(tagGuidePath), route + ": tag guide should be reachable in one click");
+      one('a[href="' + diary + '#real-rank-diary"]');
+    }
+    if (route === diary) one('h2#real-rank-diary');
+    if (route === "/guides") {
+      for (const to of ["/", "/plans", "/tags"]) assert.ok(links.has(to), "Missing catalog link " + to);
+    }
+    if (route === "/behance-tag-generator") {
+      for (const slug of ["ui-ux-design", "branding-identity", "web-design-landing"]) {
+        const to = "/tags/" + slug;
+        assert.ok(paths.has(to));
+        one('#tg-case-examples a[href="' + to + '"][target="_blank"][rel~="noopener"]');
+      }
+    }
     const caseGuide = "/guides/kak-oformit-kejs-chtoby-ego-zametili-klienty";
     const companionTools = ["/behance-title-generator", "/behance-description-generator", "/behance-tag-generator"];
     const preparationTools = [...companionTools, "/behance-cover-checker"];

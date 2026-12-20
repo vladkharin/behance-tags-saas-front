@@ -30,18 +30,21 @@ type Feedback = "duplicate" | "limit" | "empty" | "copied" | "manual" | "downloa
 
 const examples = [
   { icon: "ui-ux-design", ru: "Приложение", en: "Banking app",
+    guide: { slug: "ui-ux-design", ru: "Теги для UI/UX", en: "UI/UX tags" },
     focus: ["mobile banking", "data visualization"],
     why: { ru: "Первый тег описывает мобильный банк, второй выделяет графики расходов как пример визуализации данных.",
       en: "The first tag identifies the type of app. The second highlights how the charts show spending." },
     text: { ru: "Мобильное приложение для банка на iOS. Тёмная тема, графики расходов и переводы. Дизайн в Figma.",
       en: "A mobile banking app for iOS. Dark mode, spending charts and money transfers. Designed in Figma." } },
   { icon: "cup", ru: "Кофейня", en: "Café",
+    guide: { slug: "branding-identity", ru: "Теги для айдентики", en: "Brand identity tags" },
     focus: ["cafe branding", "coffee packaging"],
     why: { ru: "Меню и вывеска раскрывают фирменный стиль кофейни. Для дизайна пачки кофе подходит отдельный тег.",
       en: "The menu and signage show the café’s visual identity. The coffee bag design deserves its own tag." },
     text: { ru: "Айдентика кофейни. Логотип, меню, вывеска и упаковка кофе.",
       en: "Brand identity for a coffee shop. A logo, menu, signage and coffee packaging." } },
   { icon: "web-design-landing", ru: "Магазин", en: "Online store",
+    guide: { slug: "web-design-landing", ru: "Теги для веб-дизайна", en: "Web design tags" },
     focus: ["product page", "checkout design"],
     why: { ru: "В работе видны два этапа покупки. На карточке покупатель выбирает товар, а затем оформляет заказ.",
       en: "These tags cover two steps in the shopping journey, from choosing an item on its product page to placing the order." },
@@ -66,7 +69,14 @@ const TagExamples = memo(function TagExamples({ lang }: { lang: "ru" | "en" }) {
               <ul aria-label={en ? "Two suggested tags" : "Два тега из подборки"}>
                 {matches.map(({ tag }) => <li key={tag} lang="en">{tag}</li>)}
               </ul>
-              <p className="tg-case-reason">{item.why[lang]}</p>
+              <div>
+                <p className="tg-case-reason">{item.why[lang]}</p>
+                <Link to={"/tags/" + item.guide.slug} target="_blank" rel="noopener noreferrer"
+                  className="mt-2 inline-flex min-h-11 items-center font-semibold text-blue-700 underline underline-offset-4 dark:text-blue-300">
+                  {item.guide[lang]} ↗
+                  <span className="sr-only">{en ? " (opens in a new tab)" : " (в новой вкладке)"}</span>
+                </Link>
+              </div>
             </article>
           );
         })}

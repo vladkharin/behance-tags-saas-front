@@ -12,7 +12,7 @@ describe("Public HTML without browser APIs", () => {
     expect(typeof window).toBe("undefined");
     const html = await renderPage("/");
     expect(html).toContain("<h1");
-    expect(html).toContain("Узнайте, где ваш кейс на Behance.");
+    expect(html).toContain("Проверка позиций проекта на Behance по тегам");
     expect(html).toContain('href="/behance-tag-generator"');
     expect(html).toContain('href="/behance-title-generator"');
     expect(html).toContain('href="/behance-description-generator"');
@@ -27,6 +27,9 @@ describe("Public HTML without browser APIs", () => {
     expect(tools).toContain("Анализ конкурентов на Behance");
     expect(html).toContain("Генератор названий для Behance");
     expect(html).toContain("По описанию проекта или вручную");
+    expect(html).toContain('href="/guides/kak-pravilno-podbirat-tegi-na-behance"');
+    expect(html).toContain('href="/guides/statistika-behance-i-pozicii-po-tegam#real-rank-diary"');
+    expect(html).toContain("Все 30 проверок завершились успешно");
     expect(html).not.toContain("aggregateRating");
   });
 
