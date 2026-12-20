@@ -1,6 +1,6 @@
 import { archived, findReferences } from "../utils/referenceProjects";
 import { Workshop } from "../components/Workshop";
-import { useState, useEffect, useContext, useMemo, useRef, type FormEvent } from "react";
+import { useState, useEffect, useLayoutEffect, useContext, useMemo, useRef, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { ToolHeader } from "../components/ToolHeader";
@@ -130,7 +130,7 @@ export function CompetitorAnalysisPage(){
   const full=(view?.own.tags.length??0)>=10;
   const incoming=audit.checked===audit.data ? audit.checked : null;
   useEffect(()=>()=>{revision.current++;},[]);
-  useEffect(()=>{ if(note==="manual"){manual.current?.focus();manual.current?.select();} },[note]);
+  useLayoutEffect(()=>{ if(note==="manual"){manual.current?.focus();manual.current?.select();} },[note]);
   function reset(){
     revision.current++;setNote(undefined);setError(null);setSwap("");
   }
