@@ -8,7 +8,16 @@ const campaigns = {
   "behance-control-search-20261213": "dsgners-control",
 } as const;
 const directories = ["unikist", "product-radar", "toools"];
-const allowed = new Set<string>([...ACQUISITION_SOURCES, ...Object.values(campaigns), ...directories]);
+const reviews = { cover: "telegram-cover", manual: "telegram-review" } as const;
+
+export function reviewSource(params: URLSearchParams) {
+  const name = params.get("utm_campaign");
+  if (params.get("utm_source") === "telegram" && params.get("utm_medium") === "review" &&
+      ["utm_source", "utm_medium", "utm_campaign"].every(key => params.getAll(key).length === 1) &&
+      name && Object.hasOwn(reviews, name)) return reviews[name as keyof typeof reviews];
+}
+
+const allowed = new Set<string>([...ACQUISITION_SOURCES, ...Object.values(campaigns), ...directories, ...Object.values(reviews)]);
 interface Entry {
   visitorId: string;
   entryId: string;
@@ -24,6 +33,8 @@ function sourceOf(url: URL, referrer: string) {
   const campaign = params.get("utm_campaign");
   if (source === "dsgners" && campaign && Object.hasOwn(campaigns, campaign))
     return campaigns[campaign as keyof typeof campaigns];
+  const review = reviewSource(params);
+  if (review) return review;
   const directory = params.get("utm_source");
   if (source === "campaign" && directory && directories.includes(directory) &&
       params.getAll("utm_source").length === 1 && params.getAll("utm_medium").length === 1 &&

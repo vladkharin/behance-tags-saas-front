@@ -7,6 +7,8 @@ const sourceLabels: Record<string, string> = {
   "dsgners-stats": "Dsgners · статистика Behance",
   "dsgners-diary": "Dsgners · дневник позиций",
   "dsgners-control": "Dsgners · контрольный поиск",
+  "telegram-review": "Telegram · разбор от Влада",
+  "telegram-cover": "Telegram · авторазбор обложки",
   "unikist": "Unikist",
   "product-radar": "Product Radar",
   "toools": "TOOOLS.design",

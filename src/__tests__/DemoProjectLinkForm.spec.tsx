@@ -132,3 +132,12 @@ describe("Demo own project form", () => {
     expect(readPendingProject()).toBeNull();
   });
 });
+
+it.each(["ru","en"])("explains the next step only for a review link (%s)", async lang => {
+  await i18n.changeLanguage(lang);
+  view("/demo?utm_source=telegram&utm_medium=review&utm_campaign=cover");
+  expect(screen.getByText(i18n.t("dashboard.demo.reviewTitle"))).toBeVisible();
+  expect(readPendingProject()).toBeNull();
+  submit(projectUrl);
+  expect(screen.getByLabelText("Current URL")).toHaveTextContent("/auth?mode=register");
+});
