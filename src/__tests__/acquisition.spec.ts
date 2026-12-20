@@ -5,6 +5,7 @@ import {
 } from "../services/sourceAttribution";
 const { post } = vi.hoisted(() => ({ post: vi.fn() }));
 vi.mock("../api/axios", () => ({ default: { post } }));
+const entryFields = { entryId: expect.any(String), entrySource: expect.any(String) };
 const base = "https://beranked.domcraft.digital";
 const dsgnersQuery = "?utm_source=dsgners&utm_medium=article&utm_campaign=behance-stats-20261210";
 const diaryQuery = "?utm_source=dsgners&utm_medium=article&utm_campaign=behance-search-diary-20261212";
@@ -506,7 +507,7 @@ describe("First-touch 30-day browser attribution", () => {
       acquisitionLandingPath: "/guides/test",
       analyticsInternal: false,
     });
-    expect(post).toHaveBeenLastCalledWith("/events/visit", {
+    expect(post).toHaveBeenLastCalledWith("/events/visit", { ...entryFields,
       visitorId: signup.visitorId,
       path: "/auth",
       source: "google",
@@ -614,7 +615,7 @@ describe("CTA observations without replacing acquisition", () => {
     expect(post).not.toHaveBeenCalled();
     await service.recordCtaClick(tagGuidePath, "guide_tags_generator");
     await service.recordCtaClick(tagGuidePath, "guide_tags_generator");
-    expect(post).toHaveBeenCalledExactlyOnceWith("/events/cta", {
+    expect(post).toHaveBeenCalledExactlyOnceWith("/events/cta", { ...entryFields,
       visitorId: service.acquisition().visitorId, path: tagGuidePath, landingPath: tagGuidePath,
       source: "direct", cta: "guide_tags_generator", internal: true,
     });
@@ -640,7 +641,7 @@ describe("CTA observations without replacing acquisition", () => {
     await service.recordVisit(path);
     await service.recordCtaClick(path, "generator_register");
     await service.recordCtaClick(path, "generator_register");
-    const observation = { visitorId: touch.visitorId, path, source: "google", landingPath: path, internal: false };
+    const observation = { ...entryFields, visitorId: touch.visitorId, path, source: "google", landingPath: path, internal: false };
     expect(post.mock.calls).toEqual([
       ["/events/visit", observation],
       ["/events/cta", { ...observation, cta: "generator_register" }],
@@ -663,7 +664,7 @@ describe("CTA observations without replacing acquisition", () => {
     await service.recordCtaClick("/demo", "demo_project_submit");
     await service.recordCtaClick("/demo", "demo_register");
     expect(post).toHaveBeenCalledTimes(2);
-    expect(post).toHaveBeenCalledWith("/events/cta", {
+    expect(post).toHaveBeenCalledWith("/events/cta", { ...entryFields,
       visitorId: before.visitorId, path: "/demo", cta: "demo_project_submit", source: "google", landingPath: "/demo", internal: false,
     });
     expect(post).toHaveBeenLastCalledWith("/events/cta", expect.objectContaining({ cta: "demo_register" }));
@@ -683,7 +684,7 @@ describe("CTA observations without replacing acquisition", () => {
     expect(post).not.toHaveBeenCalled();
     await service.recordCtaClick(path, cta);
     await service.recordCtaClick(path, cta);
-    expect(post).toHaveBeenCalledExactlyOnceWith("/events/cta", {
+    expect(post).toHaveBeenCalledExactlyOnceWith("/events/cta", { ...entryFields,
       visitorId: before.visitorId, path, cta, source: "google", landingPath: path, internal: false,
     });
     expect(service.acquisition()).toEqual(before);
@@ -700,7 +701,7 @@ describe("CTA observations without replacing acquisition", () => {
     window.history.replaceState({}, "", "/demo");
     await service.recordCtaClick("/demo", "demo_register");
     expect(post).toHaveBeenCalledTimes(2);
-    expect(post).toHaveBeenLastCalledWith("/events/cta", {
+    expect(post).toHaveBeenLastCalledWith("/events/cta", { ...entryFields,
       visitorId: before.visitorId,
       path: "/demo",
       cta: "demo_register",
@@ -759,7 +760,7 @@ describe.each([
     const tool = await documentAt(path + "?private=secret#note", "https://www.google.com/");
     const first = tool.acquisition();
     expect(first).toMatchObject({ acquisitionLandingPath: path, acquisitionSource: "google" });
-    const common = { visitorId: first.visitorId, path, source: "google", landingPath: path, internal: false };
+    const common = { ...entryFields, visitorId: first.visitorId, path, source: "google", landingPath: path, internal: false };
     await tool.recordVisit(path);
     expect(post).toHaveBeenCalledWith("/events/visit", common);
     post.mockClear();
@@ -808,7 +809,7 @@ it("keeps image, local file details and reports out of cover requests and attrib
   const path = "/behance-cover-checker";
   const tool = await documentAt(path + "?filename=private.png&width=8181#private-report");
   expect(tool.COVER_TOOL_PATH).toBe(path);
-  const fields = { visitorId: tool.acquisition().visitorId, landingPath: path, path, source: "direct", internal: false };
+  const fields = { ...entryFields, visitorId: tool.acquisition().visitorId, landingPath: path, path, source: "direct", internal: false };
   await tool.recordVisit(path);
   await tool.recordCaseToolAction(path, { action: "check", image: "data:image/png;base64,private" } as never, "custom");
   await tool.recordCaseToolAction(path, "check", "custom");
@@ -826,7 +827,7 @@ it("keeps cover and audit actions distinct and sends no project, report or image
   const audit = "/behance-project-audit";
   const service = await documentAt(cover, "https://www.google.com/");
   expect(service.AUDIT_TOOL_PATH).toBe(audit);
-  const fields = { visitorId: service.acquisition().visitorId, landingPath: cover, source: "google", internal: false };
+  const fields = { ...entryFields, visitorId: service.acquisition().visitorId, landingPath: cover, source: "google", internal: false };
   await service.recordVisit(cover);
   await service.recordCaseToolAction(cover, "check", "custom");
   window.history.replaceState({ photo: "data:image/png;base64,private" }, "", audit + "?title=private#report");
@@ -851,7 +852,7 @@ it("keeps the comparison landing distinct without sending project data, publicat
   const service = await documentAt(path + "?" + new URLSearchParams(project), "https://www.google.com/");
   expect(service.COMPETITOR_TOOL_PATH).toBe(path);
   window.history.replaceState({ projects: [project] }, "", window.location.href);
-  const fields = { visitorId: service.acquisition().visitorId, landingPath: path, source: "google", internal: false };
+  const fields = { ...entryFields, visitorId: service.acquisition().visitorId, landingPath: path, source: "google", internal: false };
   await service.recordVisit(path);
   await service.recordCaseToolAction(path, project as never, "custom");
   await service.recordCaseToolAction(path, "check", project as never);
@@ -879,7 +880,7 @@ describe("Title to description to tags", () => {
     const service = await documentAt(first + "?private=secret" + (internal ? "&beranked_qa=1" : ""), "https://yandex.ru/");
     expect(service.CASE_TOOL_PATH).toBe(first);
     expect(service.DESCRIPTION_TOOL_PATH).toBe(next);
-    const shared = { visitorId: service.acquisition().visitorId, landingPath: first, source: "yandex", internal };
+    const shared = { ...entryFields, visitorId: service.acquisition().visitorId, landingPath: first, source: "yandex", internal };
     const endpoint = "/events/case-tool?mode=custom";
     await service.recordVisit(first);
     await service.recordCaseToolAction(first, "generate", "custom");
@@ -906,7 +907,7 @@ describe("Tag generator observations", () => {
 
   it("counts each generator action once alongside the visit and signup CTA, with no free text", async () => {
     const service = await documentAt(`${path}?niche=packaging-label&utm_source=dsgners&utm_medium=article&utm_campaign=beranked-coffee-tags-202612&private=never-save`);
-    const common = { visitorId: service.acquisition().visitorId, path, landingPath: path, source: "dsgners-coffee-tags", internal: false };
+    const common = { ...entryFields, visitorId: service.acquisition().visitorId, path, landingPath: path, source: "dsgners-coffee-tags", internal: false };
     await service.recordVisit(path);
     for (const action of ["edit", "copy", "csv"] as const) {
       await Promise.all([service.recordTagGeneratorAction(path, action), service.recordTagGeneratorAction(path, action)]);
@@ -958,7 +959,7 @@ describe("Tag generator observations", () => {
     await expect(service.recordTagGeneratorAction(path, "edit")).resolves.toBeUndefined();
     await service.recordTagGeneratorAction(path, "edit");
     expect(post).toHaveBeenCalledTimes(2);
-    expect(post).toHaveBeenLastCalledWith("/events/tag-generator", {
+    expect(post).toHaveBeenLastCalledWith("/events/tag-generator", { ...entryFields,
       visitorId: first.visitorId, path, action: "edit", source: "google", landingPath: "/demo", internal: false,
     });
   });
@@ -995,7 +996,7 @@ describe("Tag helper observations without retaining entered content", () => {
     const calls = post.mock.calls.filter(([url]) => url === "/events/tag-helper");
     expect(calls).toHaveLength(2);
     expect(calls.map(([, body]) => body.action)).toEqual(["prepare", "copy"]);
-    expect(calls[0][1]).toEqual({ visitorId: first.visitorId, path: helperPath, action: "prepare", source: "dsgners", landingPath: "/demo", internal: false });
+    expect(calls[0][1]).toEqual({ ...entryFields, visitorId: first.visitorId, path: helperPath, action: "prepare", source: "dsgners", landingPath: "/demo", internal: false });
     expect(service.acquisition()).toEqual(first);
     expect(JSON.stringify(calls)).not.toMatch(/utm_|never-retain|behance-stats-20261210|tags|result|input/);
     expect(post.mock.calls.filter(([url]) => url === "/events/cta")).toHaveLength(0);
@@ -1073,7 +1074,7 @@ it("adopts cross-tab opt-in and its new shared identity instead of the sticky ex
   expect(tabA.analyticsInternal()).toBe(false);
   await tabA.recordVisit("/guides/new");
   expect(tabA.acquisition()).toEqual(fresh);
-  expect(post).toHaveBeenLastCalledWith("/events/visit", {
+  expect(post).toHaveBeenLastCalledWith("/events/visit", { ...entryFields,
     visitorId: fresh.visitorId,
     path: "/guides/new",
     source: "direct",
@@ -1126,5 +1127,48 @@ it.each(["workshop_example","workshop_pricing"] as const)("limits %s to fixed pl
   await service.recordCtaClick(path, cta);
   expect(post).toHaveBeenCalledTimes(1);
   expect(post).toHaveBeenCalledWith("/events/cta",expect.objectContaining({path,cta,internal:true}));
-  expect(Object.keys(post.mock.calls[0][1]).sort()).toEqual(["cta","internal","landingPath","path","source","visitorId"]);
+  expect(Object.keys(post.mock.calls[0][1]).sort()).toEqual(["cta","entryId","entrySource","internal","landingPath","path","source","visitorId"]);
+});
+
+describe("entry and first-touch coexistence", () => {
+  it("separates a repeat reader's campaign, keeps the signup and actions together and never records private values", async () => {
+    const first = await documentAt("/demo" + dsgnersQuery);
+    await first.recordVisit("/demo");
+    await first.recordDemoPreview();
+    await first.recordDemoPreview();
+    const [page, preview] = post.mock.calls.map(([,body])=>body);
+    expect(page.entrySource).toBe("dsgners-stats");
+    expect(preview.entryId).toBe(page.entryId);
+    expect(post).toHaveBeenCalledTimes(2);
+    const path = "/behance-description-generator";
+    const second = await documentAt(path + postingQuery("beranked-schedule-p06-202612") + "&code=private-string&beranked_qa=1");
+    await second.recordVisit(path);
+    await second.recordCaseToolAction(path,"generate","example");
+    const landing = post.mock.calls[2][1];
+    expect(landing.entryId).not.toBe(page.entryId);
+    expect(landing).toMatchObject({source:"dsgners",entrySource:"dsgners-schedule",visitorId:page.visitorId,internal:true});
+    expect(post.mock.calls[3][1].entryId).toBe(landing.entryId);
+    const signup = await documentAt("/auth?mode=register");
+    await signup.recordVisit("/auth");
+    expect(post.mock.calls[4][1].entryId).toBe(landing.entryId);
+    const {registrationEntry}=await import("../services/entry");
+    expect(registrationEntry(page.visitorId)).toEqual({entryId:landing.entryId});
+    expect(registrationEntry(crypto.randomUUID())).toEqual({});
+    expect(JSON.stringify(sessionStorage)+JSON.stringify(post.mock.calls)).not.toContain("private-string");
+  });
+
+  it("does not inflate a reload or merge repeated same-path UTM arrivals", async () => {
+    const page = await documentAt("/demo"+diaryQuery);
+    await page.recordVisit("/demo");
+    const first = post.mock.calls[0][1];
+    expect(first.entrySource).toBe("dsgners-diary");
+    vi.stubGlobal("performance",{ getEntriesByType:()=>[{type:"reload"}] });
+    const reload = await documentAt("/demo"+diaryQuery);
+    await reload.recordVisit("/demo");
+    expect(post.mock.calls[1][1].entryId).toBe(first.entryId);
+    window.history.replaceState({}, "", "/demo"+controlSearchQuery);
+    await reload.recordVisit("/demo");
+    expect(post.mock.calls[2][1].entrySource).toBe("dsgners-control");
+    expect(post.mock.calls[2][1].entryId).not.toBe(first.entryId);
+  });
 });

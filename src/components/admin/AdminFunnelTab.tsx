@@ -1,3 +1,4 @@
+import { EntryPanel, type EntryCounts } from "./EntryPanel";
 import { getNetworkMessage } from "../../utils/networkError";
 import { sourceLabel } from "./funnelSources";
 import {
@@ -22,6 +23,7 @@ interface Funnel {
   trackingSince: string | null;
   stages: { name: string; users: number; conversion: number | null }[];
   paidUsers: number;
+  entries?: EntryCounts[];
   acquisition?: AcquisitionReport;
   interactions?: InteractionReport;
   trafficQuality?: TrafficQuality;
@@ -184,6 +186,7 @@ export function AdminFunnelTab() {
         <TagGeneratorPanel report={funnel.tagGenerator} />
       )}
       {funnel?.caseTools && <CaseToolsPanel reports={funnel.caseTools} />}
+      {funnel?.entries && <EntryPanel rows={funnel.entries} />}
       {funnel && <AcquisitionFunnel report={funnel.acquisition} />}
       {funnel && <CtaInteractions report={funnel.interactions} />}
       <details className="space-y-4">
