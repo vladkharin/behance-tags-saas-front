@@ -44,13 +44,13 @@ describe('analyticsService', () => {
     expect(res).toEqual(mock);
   });
 
-  it('importCase calls POST /scraper/import-case with url', async () => {
+  it('importCase calls POST /scraper/import-case with only the confirmed quote and cost', async () => {
     const mock = { id: 'p1', title: 'Imported' };
     vi.mocked(api.post).mockResolvedValueOnce({ data: mock });
 
-    const res = await analyticsService.importCase('https://behance.net/gallery/123/test');
+    const res = await analyticsService.importCase('quote', 3);
     expect(api.post).toHaveBeenCalledWith('/scraper/import-case', {
-      url: 'https://behance.net/gallery/123/test',
+      id:'quote',cost:3,
     });
     expect(res).toEqual(mock);
   });

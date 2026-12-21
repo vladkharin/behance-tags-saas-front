@@ -104,3 +104,10 @@ describe('HybridTagInput', () => {
     });
   });
 });
+
+it("wraps clipboard actions in a narrow editor when the clear button appears", () => {
+  render(<Wrapper initialValue="brand design" />);
+  const clear = screen.getByText("modals.addProject.hybridClearAll");
+  expect(clear.parentElement).toHaveClass("flex-wrap");
+  expect(clear.parentElement).toContainElement(screen.getByText("modals.addProject.hybridPasteBtn"));
+});

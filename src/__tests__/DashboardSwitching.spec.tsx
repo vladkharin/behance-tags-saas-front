@@ -20,7 +20,7 @@ vi.mock('../utils/confetti', () => ({ fireConfetti: vi.fn() }));
 vi.mock('../services/analyticsService', () => ({
   analyticsService: {
     getUserProjects: vi.fn(),
-    importCase: vi.fn(),
+    importCase: vi.fn(), previewImport: vi.fn(),
     analyzeProject: vi.fn(),
     analyzeSelected: vi.fn(),
     removeTagFromProject: vi.fn().mockResolvedValue({ success: true }),
@@ -101,6 +101,7 @@ const mockDetailsB = {
 describe('Dashboard Demo to Real Project Switching', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    (analyticsService.previewImport as Mock).mockResolvedValue({state:'ready',id:'quote',owner:'user-123',url:mockProjectA.url,behanceId:mockProjectA.behanceId,title:'Test',phrases:['perfume'],balance:4,cost:1,expiresAt:Date.now()+600000});
     localStorage.setItem('onboarding_complete', 'true');
     (analyticsService.getUserProjects as Mock).mockResolvedValue([mockProjectA, mockProjectB]);
     (analyticsService.getProjectDetails as Mock).mockImplementation((id: string) => {
@@ -138,7 +139,7 @@ describe('Dashboard Demo to Real Project Switching', () => {
           <CaseOwner.Provider value={{epoch:1,owner:'account:user-123',suspended:false}}>
             <ThemeContext.Provider value={{ theme:'dark', toggleTheme:vi.fn() }}>
               <AuthContext.Provider value={mockAuthContextValue}>
-                <ToastProvider><ReportRoutes/><ToastContainer/></ToastProvider>
+                <ToastProvider><ReportRoutes/><ConfirmModal/><ToastContainer/></ToastProvider>
               </AuthContext.Provider>
             </ThemeContext.Provider>
           </CaseOwner.Provider>
@@ -177,6 +178,16 @@ describe('Dashboard Demo to Real Project Switching', () => {
       expect(await screen.findByText('Choose from monitoring')).toBeInTheDocument();
       expect(screen.getByText(/report preview has expired/)).toBeInTheDocument();
       expect(screen.getByText('return to monitoring')).toHaveAttribute('href','/');
+    });
+    it('guards a draft of search ideas before switching projects', async () => {
+      openReport();
+      fireEvent.click(await screen.findByText('Подобрать поисковые фразы'));
+      const field = screen.getByLabelText(/^Услуги/);
+      fireEvent.change(field, {target:{value:'my service'}});
+      fireEvent.click(screen.getAllByText(/Fintech Crypto Mobile App/i)[0]);
+      fireEvent.click(await screen.findByText('Остаться'));
+      expect(field).toHaveValue('my service');
+      expect(analyticsService.analyzeProject).not.toHaveBeenCalled();
     });
     it('protects unsent tags and rejects a replaced session', async () => {
       openReport();
@@ -284,6 +295,19 @@ describe('Dashboard Demo to Real Project Switching', () => {
       }
     });
 
+    it('leaves the draft in the form when the user declines a quote',async()=>{
+      (analyticsService.getUserProjects as Mock).mockResolvedValueOnce([]);
+      showImport('PENDING');
+      const input=await screen.findByPlaceholderText(/gallery\/19824219/);
+      fireEvent.change(input,{target:{value:mockProjectA.url}});
+      fireEvent.submit(input.closest('form')!);
+      await screen.findByText('Подтвердить списание · 1');
+      expect(analyticsService.importCase).not.toHaveBeenCalled();
+      fireEvent.click(screen.getByText('Вернуться к редактированию'));
+      expect(input).toHaveValue(mockProjectA.url);
+      expect(analyticsService.importCase).not.toHaveBeenCalled();
+    });
+
     it('checks the project list instead of repeating an import whose response was lost', async () => {
       (analyticsService.getUserProjects as Mock).mockResolvedValueOnce([]);
       (analyticsService.importCase as Mock).mockRejectedValueOnce({ code: 'ECONNABORTED' });
@@ -291,6 +315,7 @@ describe('Dashboard Demo to Real Project Switching', () => {
       const input = await screen.findByPlaceholderText(/gallery\/19824219/);
       fireEvent.change(input, { target: { value: mockProjectA.url } });
       fireEvent.submit(input.closest('form')!);
+      fireEvent.click(await screen.findByText('Подтвердить списание · 1'));
       expect(await screen.findByRole('alert')).toHaveTextContent('Возможно, запрос уже принят');
       expect(input).toHaveValue(mockProjectA.url);
       fireEvent.click(screen.getByRole('button', { name: 'Обновить данные' }));
@@ -324,9 +349,10 @@ describe('Dashboard Demo to Real Project Switching', () => {
         expect(screen.queryByText('У этого кейса пока нет тегов')).toBeNull();
         expect(analyticsService.importCase).not.toHaveBeenCalled();
         fireEvent.click(retry);
+        fireEvent.click(await screen.findByText(language==='ru'?'Подтвердить списание · 1':'Confirm and use · 1'));
         expect(retry).toBeDisabled();
         fireEvent.click(retry);
-        expect(analyticsService.importCase).toHaveBeenCalledExactlyOnceWith(mockProjectA.url);
+        expect(analyticsService.importCase).toHaveBeenCalledExactlyOnceWith('quote',1);
         expect(analyticsService.analyzeProject).not.toHaveBeenCalled();
       } finally {
         await act(async () => { await i18n.changeLanguage('ru'); });
@@ -454,7 +480,7 @@ describe('Dashboard Demo to Real Project Switching', () => {
       showSchedule(3);
       fireEvent.click(await screen.findByText(/Добавить тег/));
       const input = screen.getByPlaceholderText(i18n.t('modals.addProject.hybridTagPlaceholder'));
-      const submit = screen.getByRole('button', { name: 'Проверить' });
+      const submit = screen.getByRole('button', { name: /Запустить проверку · списать/ });
       fireEvent.change(input, { target: { value: '#Perfume, packaging   DESIGN' } });
       expect(submit).toBeDisabled();
       const over = '1. Poster\t#Packaging design|2. Textile';
@@ -473,7 +499,7 @@ describe('Dashboard Demo to Real Project Switching', () => {
 
     it('counts hidden active tags and leaves the schedule on until the owner toggles it', async () => {
       showSchedule(1);
-      const toggle = await screen.findByRole('button', { name: /РОБОТ.*НЕ ХВАТАЕТ/ });
+      const toggle = await screen.findByRole('button', { name: /АВТОПРОВЕРКА.*НЕ ХВАТАЕТ/ });
       expect(toggle).toHaveAttribute('aria-pressed', 'true');
       expect(toggle).toHaveAccessibleDescription(/нужно 2, доступно 1/);
       expect(analyticsService.toggleAutoUpdate).not.toHaveBeenCalled();
@@ -482,7 +508,7 @@ describe('Dashboard Demo to Real Project Switching', () => {
       await waitFor(() => expect(toggle).toHaveAttribute('aria-pressed', 'false'));
       expect(analyticsService.toggleAutoUpdate).toHaveBeenCalledExactlyOnceWith(mockProjectA.id, false);
       expect(toggle).not.toHaveAttribute('aria-describedby');
-      expect(screen.queryByText(/робот пропустит запуск/)).toBeNull();
+      expect(screen.queryByText(/сервис пропустит запуск/)).toBeNull();
     });
 
     it('keeps an existing report visible when a later scan failed and balance is low', async () => {
@@ -493,7 +519,7 @@ describe('Dashboard Demo to Real Project Switching', () => {
 
     it('explains why a measured project without active tags is skipped', async () => {
       showSchedule(0, { empty: true });
-      const toggle = await screen.findByRole('button', { name: /РОБОТ.*НЕТ АКТИВНЫХ ТЕГОВ/ });
+      const toggle = await screen.findByRole('button', { name: /АВТОПРОВЕРКА.*НЕТ АКТИВНЫХ ТЕГОВ/ });
       expect(toggle).toHaveAccessibleDescription(/загрузите.*из проекта/);
     });
 
@@ -511,9 +537,9 @@ describe('Dashboard Demo to Real Project Switching', () => {
     ])('avoids a false warning for $reason', async ({ balance, options }) => {
       showSchedule(balance, options);
       await screen.findByText('#perfume');
-      expect(screen.queryByText(/робот пропустит запуск/)).toBeNull();
+      expect(screen.queryByText(/сервис пропустит запуск/)).toBeNull();
       expect(screen.queryByText(/Ниже показаны результаты/)).toBeNull();
-      expect(screen.getByRole('button', { name: /РОБОТ:/ })).not.toHaveAttribute('aria-describedby');
+      expect(screen.getByRole('button', { name: /АВТОПРОВЕРКА:/ })).not.toHaveAttribute('aria-describedby');
     });
   });
 
@@ -691,6 +717,7 @@ describe('Dashboard Demo to Real Project Switching', () => {
     const {rerender} = render(view());
     await waitFor(() => expect(screen.getByText("#perfume")).toBeInTheDocument());
     fireEvent.click(screen.getByText(action === "refresh" ? "ОБНОВИТЬ ПОЗИЦИИ" : "Загрузить теги проекта"));
+    if(action!=="refresh") fireEvent.click(await screen.findByText("Подтвердить списание · 1"));
     expect(action === "refresh" ? analyticsService.analyzeProject : analyticsService.importCase).toHaveBeenCalled();
     localStorage.setItem("token", "session-b");
     (analyticsService.getUserProjects as Mock).mockResolvedValue([mockProjectB]);

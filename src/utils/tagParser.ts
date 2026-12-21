@@ -15,9 +15,10 @@ export function parseTagsInput(input: string): string[] {
     const tag = part
       .replace(/^[\s•\-*]+/g, "")
       .replace(/^\d+\.\s*/g, "")
-      .replace(/^#+/g, "")
+      .replace(/^#+\s*/g, "")
       .replace(/["']/g, "")
       .trim()
+      .replace(/\s+/g, " ")
       .toLowerCase();
 
     if (tag.length > 0 && !seen.has(tag)) {

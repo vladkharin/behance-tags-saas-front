@@ -48,7 +48,7 @@
       "name": "Behance project #{{id}}",
       "failed": "Could not load the project from Behance",
       "help": "No tags or rankings are available yet. Check that the project opens on Behance without signing in, then try again later.",
-      "limits": "After import, checking the project’s tags will use your plan’s quota.",
+      "limits": "Review the list and confirm the cost before the scan starts.",
       "retry": "Retry import",
       "busy": "Loading your project from Behance",
       "wait": "We’ll load the project’s tags and then check rankings. You only need to start this once."
@@ -91,6 +91,9 @@
       "top10CardSubtitle": "Case is on the first search places",
       "potentialCardTitle": "On the approach (11-30 rank)",
       "potentialCardSubtitle": "Positions 11 through 30",
+      "lowerTitle": "Positions 31–100",
+      "lowerHint": "In the first 100, below the top 30",
+      "unmeasured": "Not measured",
       "lostCardTitle": "Outside TOP-100",
       "lostCardSubtitle": "Not found in the first 100 results",
       "behanceStats": "Behance project stats:",
@@ -113,11 +116,13 @@
       "balance": "Tag Balance"
     },
     "header": {
-      "robot": "ROBOT",
+      "scheduledCost": "Each scheduled run checks all active phrases, including those hidden from the chart. Cost — {{count}} checks.",
+      "searchMethod": "We check up to 100 Behance project results per phrase. See the date beside each phrase. Hiring and personalized results may differ.",
+      "robot": "AUTO-CHECK",
       "robotOff": "OFF",
-      "robotActive24h": "ACTIVE (24H)",
-      "robotActive3d": "ACTIVE (3D)",
-      "robotActive7d": "ACTIVE (7D)",
+      "robotActive24h": "DAILY",
+      "robotActive3d": "EVERY 3 DAYS",
+      "robotActive7d": "EVERY 7 DAYS",
       "robotLowBalance": "LOW BALANCE",
       "robotNoTags": "NO ACTIVE TAGS",
       "scheduleNoTags": "The schedule is on. Add tags or reload them from the project to resume automatic scans.",
@@ -136,7 +141,7 @@
       "updateBtnPending": "⏳ QUEUED",
       "updateBtnProcessing": "🤖 SCANNING...",
       "reimportTags": "Sync project tags",
-      "reimportTagsHint": "Reimport the Behance link to add newly published native tags and start a check. Uses credits."
+      "reimportTagsHint": "Load Behance tags and review the cost before starting."
     },
     "chart": {
       "empty": "Select tags in the matrix below \nto visualize position history",
@@ -146,7 +151,7 @@
       "learnMore": "Learn More",
       "showDetailed": "Show Detailed Position History Charts",
       "hideDetailed": "Hide Detailed Charts",
-      "showDetailedSubtitle": "Click to view 14-day ranking changes",
+      "showDetailedSubtitle": "See changes on days with measurements",
       "hideDetailedSubtitle": "Track individual keyword positions over time",
       "expandBtn": "▼ Expand",
       "collapseBtn": "▲ Collapse",
@@ -176,13 +181,8 @@
       "combinedCost": "New tags — {{added}}. Including active tags, this scan needs {{needed}} checks. You have {{available}}.",
       "addNew": "Enter at least one new tag. Duplicates and active tags are skipped.",
       "inputLimit": "Add up to 500 new tags with up to 120 characters each.",
-      "suggestedCost": "Selecting a suggestion starts a scan of all active tags plus your selection. One new tag needs {{single}} checks in total, all suggestions need {{all}}. You have {{available}}.",
       "tagListSubtitle": "Positions from recorded Behance search checks.",
       "searchPlaceholder": "Search tags...",
-      "smartTagsTitle": "Phrase ideas from the project title:",
-      "smartTagsSubtitle": "Examples, not measured demand",
-      "addAllBtn": "⚡ Add All ({{count}})",
-      "addingAll": "⏳ Adding...",
       "addTagBtn": "＋ Add Tag",
       "cancelBtn": "✕ Cancel",
       "copyDropdown": "Copy Tags",
@@ -198,6 +198,7 @@
       "filterLost": "⚪ Outside TOP-100",
       "filterRising": "🚀 Rising",
       "inputPlaceholder": "Enter comma-separated tags (e.g. figma, branding, ui/ux)...",
+      "runCost": "Run scan · use {{count}} credits",
       "checkBtn": "Check",
       "checkingBtn": "Checking...",
       "statusTop": "At the very TOP of Behance search",
@@ -228,14 +229,14 @@
       "subtitle": "Check your project by tag and compare recorded search positions as you work on your case.",
       "inputLabel": "Paste Behance case URL to get started",
       "inputPlaceholder": "https://www.behance.net/gallery/12345678/My-Best-Case",
-      "submitBtn": "Launch Analysis 🚀",
-      "submittingBtn": "Analyzing case...",
+      "submitBtn": "Calculate cost",
+      "submittingBtn": "Adding project…",
       "noUrlText": "Don't have a link handy? See how analytics work on a live showcase example:",
       "tryDemoBtn": "✨ Try interactive demo project",
       "step1Title": "1. Import Case",
       "step1Desc": "Open a published Behance project and copy its /gallery/ URL. A profile link will not work.",
       "step2Title": "2. Rank Scanning",
-      "step2Desc": "Import and the first scan start automatically. Wait for completion without submitting the project again.",
+      "step2Desc": "Review the phrases and confirm the cost. The displayed amount is charged only after a successful scan.",
       "step3Title": "3. History & Trends",
       "step3Desc": "A number is a recorded rank; >100 means absent from the first 100 results; a dash means not yet checked. Scan failures are shown separately."
     },
@@ -253,7 +254,7 @@
       "scheduleDisabled": "Auto-update disabled",
       "demoChartNotice": "The demo shows preset rankings; it cannot start a new check.",
       "demoRobotNotice": "The demo schedule is an example; it does not run real automatic checks.",
-      "scheduleError": "Failed to update robot schedule",
+      "scheduleError": "Failed to update automatic checks",
       "customTagsAdded": "Added {{count}} tags to analysis! 🚀",
       "customTagsError": "Failed to add custom tags",
       "tagAdded": "Recommended tag #{{tag}} added to tracking! 🚀",
@@ -327,12 +328,12 @@
     "title": "Welcome to BeRanked! 🚀",
     "step1": {
       "h": "Step 1. Add your project",
-      "p": "Paste your Behance project link and click “Launch Case Analysis”.",
-      "prefilled": "Your project link is already in the field. Check it and click “Launch Case Analysis”."
+      "p": "Paste your Behance project link and click “Calculate cost”.",
+      "prefilled": "Your project link is already in the field. Check it and click “Calculate cost”."
     },
     "step2": {
-      "h": "Step 2. Wait for the results",
-      "p": "On Free, BeRanked imports your project tags automatically. You don’t need to select them. Paid plans let you add custom search phrases."
+      "h": "Step 2. Confirm the cost",
+      "p": "On Free, project tags load automatically. You don’t need to select them. Paid plans allow custom phrases. Review the list and confirm the charge."
     },
     "step3": {
       "h": "Step 3. Track positions",
@@ -352,8 +353,8 @@
       "step1StageTitle": "Paste Behance project URL",
       "step1Recognized": "✓ Recognized",
       "step1LaunchBtn": "🚀 Launch Project",
-      "step2Title": "2. Robot Scans Search",
-      "step2Desc": "BeRanked smart robot emulates native Behance search to locate case.",
+      "step2Title": "2. Check project rankings",
+      "step2Desc": "BeRanked looks for the project in up to 100 project results per phrase.",
       "step2Highlight": "Checks the first 100 search results for each tag",
       "step3Title": "3. Check results",
       "step3Desc": "See project positions for each tag and the history of recorded checks.",
@@ -366,7 +367,7 @@
       "customVideoBtn": "+ Add custom video URL (YouTube / Loom)",
       "customVideoPlaceholder": "Paste YouTube embed URL (e.g. https://www.youtube.com/embed/...)",
       "closeBtn": "Got it, let's try! 🚀",
-      "stage2Scanning": "Robot scanning Behance search...",
+      "stage2Scanning": "Checking Behance search results…",
       "stage2Searching": "Checking the first 100 search results",
       "stage3Results": "Rank Scan Results:",
       "stage3Visibility": "Visibility Index: 85% 🔥",
@@ -393,7 +394,7 @@
           },
           {
             "q": "How do I import new tags after editing Behance?",
-            "a": "Use Sync project tags in the report. It explicitly reimports your project and starts a check using credits. Tags you removed from monitoring stay removed; routine checks only measure the tracked list."
+            "a": "Use Sync project tags in the report. Review the full list and confirm the cost. Tags you removed from monitoring stay removed; routine checks only measure the tracked list."
           }
         ]
       },
@@ -402,14 +403,14 @@
         "items": [
           {
             "q": "How often are positions updated?",
-            "a": "Free checks every 7 days, Daily Fresh every 3 days and Pro Stream daily. Automatic checks require an enabled robot and enough credits. History charts are available on Pro Stream."
+            "a": "Free checks every 7 days, Daily Fresh every 3 days and Pro Stream daily. Automatic checks require an active schedule and enough credits. History charts are available on Pro Stream."
           },
           {
             "q": "What does Outside TOP-100 mean?",
             "a": "A successful check did not find the project in the first 100 results for that phrase. This does not mean the project is absent from all Behance search results. A failed check is a separate status, not proof that the project was not found."
           },
           {
-            "q": "What does the Robot button do?",
+            "q": "What does the Auto-check button do?",
             "a": "It enables or disables automatic checks for a project. Manual checks also use credits and follow your plan interval."
           }
         ]
@@ -737,14 +738,14 @@
     "addProject": {
       "myProjects": "My Projects",
       "title": "Connect Behance Case",
-      "subtitle": "Paste your case URL. The robot will automatically fetch all tags, views, appreciations and track rankings.",
+      "subtitle": "First, load the tags and review the exact cost for free.",
       "videoGuide": "Interface overview (30 sec)",
       "urlLabel": "Behance Project URL:",
       "pasteFromClipboard": "Paste from clipboard",
       "customTagsToggle": "Add custom additional tags",
       "customTagsPlaceholder": "figma, mobile app, dashboard, branding...",
-      "submitBtn": "🚀 Launch Case Analysis",
-      "submittingBtn": "🤖 Connecting and analyzing...",
+      "submitBtn": "Calculate cost",
+      "submittingBtn": "Adding project…",
       "demoBtn": "View Demo Project",
       "clipboardWarning": "Clipboard is not supported by your browser",
       "clipboardSuccess": "URL pasted from clipboard!",
@@ -753,12 +754,21 @@
       "orViewDemo": "Or view showcase demo project",
       "hybridTagPlaceholder": "Paste tags from Excel (column), list, or separated by commas (e.g. figma, mobile app, branding)...",
       "hybridPasteBtn": "📋 Paste from Excel / Clipboard",
-      "hybridRecognized": "✓ {{count}} tags recognized",
+      "hybridRecognized": "✓ Phrases recognized — {{count}}",
       "hybridClearAll": "Clear",
       "formatsHelpBtn": "💡 How to enter tags?",
       "formatsHelpTitle": "Supported input formats:",
       "formatExcel": "📊 Column from Excel / Google Sheets — copy a column and paste directly, each row becomes a separate tag.",
-      "formatComma": "💬 Comma or space separated — figma, mobile app, branding",
+      "phrases": "Your search phrases",
+      "truncated": "Showing the first 500 phrases. Shorten the list in the field above.",
+      "limitCount": "Limit of 500 phrases. Remove {{extra}} more.",
+      "limitLength": "Phrase #{{index}} exceeds 120 characters. Shorten it or split it across lines.",
+      "cost": "Your phrases — {{count}}.",
+      "balance": "Available checks — {{balance}}.",
+      "unknown": "Your balance will be checked with the quote.",
+      "costHint": "Project tags, tracked phrases and your list are combined without duplicates. The scan starts only after you confirm the cost.",
+      "insufficient": "At least {{missing}} more checks needed. Shorten your list or top up.",
+      "formatComma": "Separate phrases with commas, semicolons or line breaks. Spaces keep words together.",
       "formatHashtags": "#️⃣ With hashtags or dashes — #uiux, #3d-render",
       "formatNumbers": "🔢 Tags with numbers (3d max, 4k render) are preserved correctly.",
       "urlHint": "Use an HTTPS project link on behance.net/gallery/ followed by the project ID."
@@ -872,7 +882,7 @@
       "q2": "Do tags guarantee top rankings or Curated Galleries selection?",
       "a2": "No. BeRanked measures search positions for selected phrases. It does not control Behance search or curator selection, measure demand or guarantee more views.",
       "q3": "How often are rankings updated?",
-      "a3": "Free checks every 7 days, Daily Fresh every 3 days and Pro Stream daily. Automatic checks require an enabled robot and enough credits. History charts are available on Pro Stream.",
+      "a3": "Free checks every 7 days, Daily Fresh every 3 days and Pro Stream daily. Automatic checks require an active schedule and enough credits. History charts are available on Pro Stream.",
       "q4": "Can I import tags directly from Excel or Google Sheets?",
       "a4": "Yes! Our hybrid tag input supports column pasting from Excel or Sheets. Paste 50+ tags at once, and the parser cleans and formats them instantly.",
       "q5": "How many projects can I track?",
@@ -939,7 +949,7 @@
       "tagsDescription": "Start with a public project link. The list from the helper above is not transferred automatically: review your project in the dashboard before adding it.",
       "statsTitle": "From project statistics to search positions",
       "statsDescription": "Views and search positions measure different things. Add your public project to check its tag rankings within the first 100 Behance results.",
-      "guestHint": "Next, register or sign in and verify your email if needed. Your link will appear in the dashboard. A check starts only after you choose Add project; plan limits apply.",
+      "guestHint": "Next, register or sign in and verify your email if needed. Your link will appear in the dashboard. A scan starts only after you confirm the cost.",
       "accountHint": "Your link will open in your dashboard for review and adding. No scan starts here; your plan limits apply.",
       "accountLoading": "Wait for your account to load, then continue to the dashboard.",
       "guestButton": "Continue with this project",

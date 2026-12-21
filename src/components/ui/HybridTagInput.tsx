@@ -57,7 +57,7 @@ export const HybridTagInput: React.FC<HybridTagInputProps> = ({
   return (
     <div className="space-y-2.5 animate-in fade-in">
       {/* HEADER & QUICK ACTIONS */}
-      <div className="flex items-center justify-between gap-2 text-xs">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
         <div className="flex items-center gap-1.5 font-bold">
           {parsedTags.length > 0 ? (
             <span className="px-2.5 py-0.5 rounded-full bg-green-500/15 text-green-500 text-[10px] font-black uppercase font-mono tracking-wider border border-green-500/30">
@@ -75,11 +75,11 @@ export const HybridTagInput: React.FC<HybridTagInputProps> = ({
           )}
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={handlePasteFromClipboard}
-            className="text-[10px] uppercase font-bold text-behance-blue hover:underline cursor-pointer flex items-center gap-1 shrink-0"
+            className="text-[10px] uppercase font-bold text-behance-blue hover:underline cursor-pointer flex max-w-full items-center gap-1 text-left"
           >
             <span>{t("modals.addProject.hybridPasteBtn")}</span>
           </button>
@@ -120,6 +120,7 @@ export const HybridTagInput: React.FC<HybridTagInputProps> = ({
 
       {/* MULTI-LINE TEXTAREA FOR EXCEL & COMMA PASTES */}
       <textarea
+        aria-label={t("modals.addProject.phrases")}
         rows={3}
         placeholder={placeholder || t("modals.addProject.hybridTagPlaceholder")}
         value={value}
@@ -132,19 +133,20 @@ export const HybridTagInput: React.FC<HybridTagInputProps> = ({
       />
 
       {/* PARSED TAG CHIPS GALLERY */}
+      {parsedTags.length > 500 && <p className="text-xs">{t("modals.addProject.truncated")}</p>}
       {parsedTags.length > 0 && (
         <div className="space-y-1.5 pt-1">
           <div className="flex flex-wrap gap-1.5 max-h-36 overflow-y-auto pr-1 scrollbar-thin">
-            {parsedTags.map((tag) => (
+            {parsedTags.slice(0, 500).map((tag) => (
               <span
                 key={tag}
-                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium border transition-all ${
+                className={`inline-flex max-w-full items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium border transition-all ${
                   isDark
                     ? "bg-blue-500/10 border-blue-500/30 text-blue-300 hover:bg-blue-500/20"
                     : "bg-blue-50 border-blue-200 text-blue-700 hover:bg-blue-100"
                 }`}
               >
-                <span>#{tag}</span>
+                <span className="min-w-0 [overflow-wrap:anywhere]">#{tag}</span>
                 <button
                   type="button"
                   onClick={() => handleRemoveTag(tag)}

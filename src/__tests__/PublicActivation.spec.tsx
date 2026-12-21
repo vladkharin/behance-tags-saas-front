@@ -182,8 +182,14 @@ describe("Honest interactive demo", () => {
     fireEvent.click(screen.getByRole("button", { name: /^Проверить$/ }));
     const notice = i18n.t("dashboard.demo.tagActionNotice");
     await waitFor(() => expect(screen.getByLabelText("Feedback")).toHaveTextContent(JSON.stringify({ message: notice, type: "info" })));
-    expect(screen.queryByText("#new demo phrase")).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: /wearable/ }));
+    expect(screen.queryByRole("rowheader", { name: /new demo phrase/ })).toBeNull();
+    fireEvent.click(screen.getByText("Подобрать поисковые фразы"));
+    fireEvent.change(screen.getByLabelText(/^Услуги/), {target:{value:"wearable design"}});
+    fireEvent.click(screen.getByLabelText("wearable design"));
+    fireEvent.click(screen.getByText(/В редактор/));
+    expect(screen.getByLabelText("Свои поисковые фразы")).toHaveValue("new demo phrase\nwearable design");
+    fireEvent.click(screen.getByRole("button", { name: /^Проверить$/ }));
+    expect(screen.queryByRole("rowheader", { name: /wearable design/ })).toBeNull();
     const feedback = JSON.parse(screen.getByLabelText("Feedback").textContent!);
     expect(feedback.filter((item: { message: string }) => item.message === notice)).toHaveLength(2);
     expect(feedback.every((item: { type: string }) => item.type === "info")).toBe(true);

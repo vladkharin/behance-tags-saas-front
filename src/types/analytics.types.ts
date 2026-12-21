@@ -18,6 +18,7 @@ export interface TagMatrixItem {
   currentRank: number | null;
   bestRank?: number | null;
   previousRank?: number | null;
+  previousCheckedAt?: string;
   rankDelta?: number | null;
   onChart: boolean;
 }

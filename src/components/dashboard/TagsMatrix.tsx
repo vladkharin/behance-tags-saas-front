@@ -1,3 +1,6 @@
+import { rankCounts, rankGroup, type RankFilter } from "../../utils/rankGroup";
+import { parseTagsInput } from "../../utils/tagParser";
+import { SearchIdeas } from "./SearchIdeas";
 import { additionalTags } from "../../utils/scanChecks";
 import { copyText } from "../../utils/clipboard";
 import React, { useState, useMemo, useCallback } from "react";
@@ -19,9 +22,9 @@ interface TagsMatrixProps {
   tagBalance?: number;
   tags: TagMatrixItem[];
   visibleTags: string[];
-  suggestedTags?: string[];
+  projectTitle?: string;
   tagColors: Record<string, string>;
-  activeFilter: "all" | "top10" | "potential" | "lost";
+  activeFilter: RankFilter;
   hasCustomTags: boolean;
   hasTrends?: boolean;
   isDemoMode: boolean;
@@ -31,11 +34,10 @@ interface TagsMatrixProps {
   analysisError?: string | null;
   lastAnalyzedAt?: string | null;
   getTrend?: (tag: string, rank: number | null) => number;
-  onFilterChange?: (filter: "all" | "top10" | "potential" | "lost") => void;
+  onFilterChange?: (filter: RankFilter) => void;
   onToggleTag: (tagName: string) => void;
   onToggleAllTags: () => void;
   onAddCustomTags: (tags: string) => Promise<boolean | void>;
-  onAddSuggestedTag?: (tagName: string) => Promise<boolean | void>;
   onRemoveTag?: (tagName: string) => Promise<void>;
   onFocusTag: (tag: string | null) => void;
 }
@@ -47,7 +49,7 @@ export const TagsMatrix: React.FC<TagsMatrixProps> = ({
   visibleTags,
   onToggleTag,
   onToggleAllTags,
-  suggestedTags,
+  projectTitle,
   activeFilter,
   hasCustomTags,
   isBusy,
@@ -59,7 +61,6 @@ export const TagsMatrix: React.FC<TagsMatrixProps> = ({
   getTrend,
   onFilterChange,
   onAddCustomTags,
-  onAddSuggestedTag,
   onRemoveTag,
 }) => {
   const { t, i18n } = useTranslation();
@@ -71,21 +72,22 @@ export const TagsMatrix: React.FC<TagsMatrixProps> = ({
   const [newTagsInput, setNewTagsInput] = useState("");
   const [copiedTag, setCopiedTag] = useState<string | null>(null);
   const [isSubmittingTags, setIsSubmittingTags] = useState(false);
-  const [isAddingAll, setIsAddingAll] = useState(false);
+  const [ideasDirty, setIdeasDirty] = useState(false);
+  const editor = React.useRef<HTMLFormElement>(null);
   const [showAddForm, setShowAddForm] = useState(false);
   const [showCopyMenu, setShowCopyMenu] = useState(false);
   const [onlyRising, setOnlyRising] = useState(false);
 
   const titleRef = React.useRef<HTMLHeadingElement>(null);
   React.useImperativeHandle(ref, () => ({
-    hasDraft: () => !!newTagsInput.trim() || isSubmittingTags || isAddingAll,
+    hasDraft: () => !!newTagsInput.trim() || isSubmittingTags || ideasDirty,
     showAll: () => {
       onFilterChange?.("all");
       setSearchQuery("");
       setOnlyRising(false);
       titleRef.current?.focus();
     },
-  }), [onFilterChange, newTagsInput, isSubmittingTags, isAddingAll]);
+  }), [onFilterChange, newTagsInput, isSubmittingTags, ideasDirty]);
 
   const dateFormat = useMemo(() => new Intl.DateTimeFormat(
     i18n.language.startsWith("en") ? "en-US" : "ru-RU",
@@ -95,27 +97,7 @@ export const TagsMatrix: React.FC<TagsMatrixProps> = ({
   const needed = tags.length + additions.length;
   const overBudget = tagBalance !== undefined && needed > tagBalance;
   const inputInvalid = !additions.length || additions.length > 500 || additions.some(tag => [...tag].length > 120);
-  const suggestedCost = tags.length + (suggestedTags?.length ?? 0);
-
-  const handleAddAllSuggestedTags = async () => {
-    if (!suggestedTags || suggestedTags.length === 0 || isAddingAll || isBusy) return;
-    setIsAddingAll(true);
-    try {
-      await onAddCustomTags(suggestedTags.join(", "));
-    } finally {
-      setIsAddingAll(false);
-    }
-  };
-
-  // Stats calculation for filter chips
-  const top10Count = useMemo(
-    () => tags.filter((t) => typeof t.currentRank === "number" && t.currentRank >= 1 && t.currentRank <= 10).length,
-    [tags]
-  );
-  const potentialCount = useMemo(
-    () => tags.filter((t) => typeof t.currentRank === "number" && t.currentRank > 10 && t.currentRank <= 30).length,
-    [tags]
-  );
+  const { top10: top10Count, potential: potentialCount, lower, lost: lostCount, unmeasured } = useMemo(() => rankCounts(tags), [tags]);
   const getTagTrend = useCallback(
     (item: TagMatrixItem): number => {
       if (getTrend) return getTrend(item.tag, item.currentRank);
@@ -133,10 +115,6 @@ export const TagsMatrix: React.FC<TagsMatrixProps> = ({
     [getTrend]
   );
 
-  const lostCount = useMemo(
-    () => tags.filter((t) => t.currentRank === -1).length,
-    [tags]
-  );
   const risingCount = useMemo(
     () => tags.filter((t) => getTagTrend(t) > 0).length,
     [tags, getTagTrend]
@@ -146,12 +124,8 @@ export const TagsMatrix: React.FC<TagsMatrixProps> = ({
   const processedTags = useMemo(() => {
     let list = [...tags];
 
-    if (activeFilter === "top10") {
-      list = list.filter((t) => typeof t.currentRank === "number" && t.currentRank >= 1 && t.currentRank <= 10);
-    } else if (activeFilter === "potential") {
-      list = list.filter((t) => typeof t.currentRank === "number" && t.currentRank > 10 && t.currentRank <= 30);
-    } else if (activeFilter === "lost") {
-      list = list.filter((t) => t.currentRank === -1);
+    if (activeFilter !== "all") {
+      list = list.filter(t => rankGroup(t.currentRank) === activeFilter);
     }
 
     if (onlyRising) {
@@ -426,7 +400,7 @@ export const TagsMatrix: React.FC<TagsMatrixProps> = ({
         </button>
       </div>
       {/* 2. SMART FILTER CHIPS */}
-      <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none">
+      <div className="flex flex-wrap items-center gap-1.5 pb-1">
         <button
           onClick={() => {
             onFilterChange?.("all");
@@ -474,6 +448,13 @@ export const TagsMatrix: React.FC<TagsMatrixProps> = ({
           <span className="opacity-75 font-mono">({potentialCount})</span>
         </button>
 
+        {(["lower", "unmeasured"] as const).map(f => (
+          <button type="button" key={f} onClick={() => { onFilterChange?.(f); setOnlyRising(false); }}
+            aria-pressed={activeFilter === f && !onlyRising}
+            className="rounded-xl bg-zinc-100 px-3 py-1 text-xs font-bold aria-pressed:bg-blue-700 aria-pressed:text-white dark:bg-white/5 dark:aria-pressed:bg-blue-700">
+            {t(f === "lower" ? "dashboard.metrics.lowerTitle" : "dashboard.metrics.unmeasured")} ({f === "lower" ? lower : unmeasured})
+          </button>
+        ))}
         <button
           onClick={() => {
             onFilterChange?.("lost");
@@ -506,9 +487,23 @@ export const TagsMatrix: React.FC<TagsMatrixProps> = ({
         )}
       </div>
 
+      <p className="text-xs leading-relaxed text-zinc-600 dark:text-zinc-300">{t("dashboard.header.searchMethod")}</p>
+      {hasCustomTags && projectTitle && (
+        <SearchIdeas title={projectTitle} active={tags.map(t => t.tag)} en={i18n.language.startsWith("en")}
+          busy={isBusy || !!isResultLoading || isSubmittingTags} onDirty={setIdeasDirty}
+          onDraft={phrases => {
+            setNewTagsInput(prev => {
+              const draft = new Set(parseTagsInput(prev));
+              return [prev.trim(), ...phrases.filter(t => !draft.has(t))].filter(Boolean).join("\n");
+            });
+            setShowAddForm(true);
+            requestAnimationFrame(() => editor.current?.querySelector("textarea")?.focus());
+          }} />
+      )}
       {/* 3. EXPANDABLE ADD TAG FORM */}
       {showAddForm && hasCustomTags && (
         <form
+          ref={editor}
           onSubmit={handleAddTagsSubmit}
           className="p-4 rounded-2xl bg-behance-blue/5 border border-behance-blue/20 space-y-3 animate-in fade-in"
         >
@@ -540,70 +535,10 @@ export const TagsMatrix: React.FC<TagsMatrixProps> = ({
               aria-describedby={tagBalance !== undefined ? "custom-tag-cost" : undefined}
               className="px-5 py-2 rounded-xl bg-behance-blue text-white text-xs font-black uppercase tracking-wider disabled:opacity-50 cursor-pointer shadow-sm shadow-blue-500/20"
             >
-              {isSubmittingTags ? t("dashboard.matrix.checkingBtn") : t("dashboard.matrix.checkBtn")}
+              {isSubmittingTags ? t("dashboard.matrix.checkingBtn") : isDemoMode ? t("dashboard.matrix.checkBtn") : t("dashboard.matrix.runCost", { count: needed })}
             </button>
           </div>
         </form>
-      )}
-
-      {/* 3.1 SMART SUGGESTED TAGS FROM CASE TITLE & CONTENT */}
-      {hasCustomTags && suggestedTags && suggestedTags.length > 0 && onAddSuggestedTag && (
-        <div
-          className={`p-3.5 md:p-4 rounded-2xl border transition-all ${
-            isDark
-              ? "bg-gradient-to-r from-blue-950/30 via-purple-950/20 to-transparent border-blue-500/20"
-              : "bg-gradient-to-r from-blue-50 to-indigo-50/30 border-blue-200 shadow-xs"
-          }`}
-        >
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
-            <div className="flex items-center gap-2">
-              <span className="text-base">🪄</span>
-              <span className="text-xs font-black uppercase tracking-wider text-behance-blue">
-                {t("dashboard.matrix.smartTagsTitle")}
-              </span>
-              <span className="text-[10px] px-2 py-0.5 rounded-full bg-behance-blue/15 text-behance-blue font-black font-mono">
-                {suggestedTags.length}
-              </span>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2.5">
-              <span className="text-[10px] text-zinc-500 dark:text-zinc-400 font-medium hidden md:inline">
-                {t("dashboard.matrix.smartTagsSubtitle")}
-              </span>
-
-              <button
-                type="button"
-                onClick={handleAddAllSuggestedTags}
-                disabled={isBusy || isResultLoading || isAddingAll || (tagBalance !== undefined && suggestedCost > tagBalance)}
-                aria-describedby={tagBalance !== undefined ? "suggested-tag-cost" : undefined}
-                className="px-3.5 py-1.5 rounded-xl bg-behance-blue hover:bg-behance-darkBlue text-white text-xs font-bold shadow-sm cursor-pointer flex items-center gap-1.5 shrink-0 disabled:opacity-50 transition-all hover:scale-[1.02] active:scale-95"
-              >
-                <span>{isAddingAll ? t("dashboard.matrix.addingAll") : t("dashboard.matrix.addAllBtn", { count: suggestedTags.length })}</span>
-              </button>
-            </div>
-          </div>
-
-          {tagBalance !== undefined && (
-            <p className="mb-3 text-xs leading-relaxed" id="suggested-tag-cost">
-              {t("dashboard.matrix.suggestedCost", { single: tags.length + 1, all: suggestedCost, available: tagBalance })}
-            </p>
-          )}
-          <div className="flex flex-wrap gap-1.5 max-h-48 overflow-y-auto pr-1.5 scrollbar-thin scrollbar-thumb-behance-blue/20">
-            {suggestedTags.map((tag) => (
-              <button
-                key={tag}
-                type="button"
-                onClick={() => onAddSuggestedTag(tag)}
-                disabled={isBusy || isResultLoading || isAddingAll || (tagBalance !== undefined && tags.length + 1 > tagBalance)}
-                aria-describedby={tagBalance !== undefined ? "suggested-tag-cost" : undefined}
-                className="px-2.5 py-1 rounded-xl bg-white dark:bg-white/10 hover:bg-behance-blue hover:text-white dark:hover:bg-behance-blue border border-zinc-200 dark:border-white/10 text-xs font-medium transition-all shadow-xs cursor-pointer flex items-center gap-1 shrink-0 disabled:opacity-50"
-              >
-                <span className="font-bold text-behance-blue">＋</span>
-                <span>#{tag}</span>
-              </button>
-            ))}
-          </div>
-        </div>
       )}
 
       {notFoundHelp && <NotFoundHelp result={notFoundHelp} />}

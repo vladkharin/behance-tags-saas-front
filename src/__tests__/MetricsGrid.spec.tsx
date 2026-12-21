@@ -22,7 +22,7 @@ describe("MetricsGrid Component", () => {
       top10: 5,
       potential: 3,
       total: 20,
-      visibility: 40,
+      lower: 9, unmeasured: 1,
       lost: 2,
     },
     views: 1250,

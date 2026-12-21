@@ -95,7 +95,7 @@ describe('Public prerender after the real client tree mounts', () => {
     expect(screen.getByText(i18n.t('common.rankMethod.title'))).toBeInTheDocument();
     for (const tag of MOCK_DEMO_DETAILS.tagsMatrix) {
       expect(screen.getAllByText(`#${tag.tag}`, { exact: true })).toHaveLength(
-        ["ui ux", "dashboard", "animation"].includes(tag.tag) ? 2 : 1,
+        1 + Number(["ui ux","dashboard","animation"].includes(tag.tag)) + Number(tag.tag === "animation"),
       );
     }
     expect(screen.getAllByText('>100').length).toBeGreaterThan(0);

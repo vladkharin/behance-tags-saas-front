@@ -146,6 +146,11 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
             </button>
           )}
         </div>
+        {ready && scheduledTagCount > 0 && (
+          <p className="text-xs leading-relaxed text-zinc-600 dark:text-zinc-300">
+            {t("dashboard.header.scheduledCost", { count: scheduledTagCount })}
+          </p>
+        )}
         {needsTags && (
           <p id="schedule-warning" role="status" className="text-xs leading-relaxed text-amber-800 dark:text-amber-300">
             {t("dashboard.header.scheduleNoTags")}

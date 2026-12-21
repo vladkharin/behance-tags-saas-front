@@ -1,3 +1,4 @@
+import { rankCounts, type RankFilter } from "../utils/rankGroup";
 import { DemoPreview } from "../components/dashboard/DemoPreview";
 import { CaseOwner } from "../context/caseOwner";
 import { CaseWorkspace } from "../context/caseWorkspace";
@@ -12,13 +13,15 @@ import { getNetworkMessage } from "../utils/networkError";
 import { apiErrorMessage } from "../utils/apiErrorMessage";
 import { scanFailureMessage } from "../utils/scanFailureMessage";
 import { readLocalStorage } from "../utils/browserStorage";
-import { analyticsService } from "../services/analyticsService";
+import { ImportReview } from "../components/dashboard/ImportReview";
+import { analyticsService, type ImportQuote } from "../services/analyticsService";
 import { useToast } from "../context/ToastContext";
 import { useAuth } from "../hooks/useAuth";
 import { ProjectsSidebar } from "../components/dashboard/ProjectsSidebar";
 import { MetricsGrid } from "../components/dashboard/MetricsGrid";
 import { RankingsChart } from "../components/dashboard/RankingsChart";
 import { additionalTags, measurementDay } from "../utils/scanChecks";
+import { PositionDrops } from "../components/dashboard/PositionDrops";
 import { SelectedScan } from "../components/dashboard/SelectedScan";
 import { ScanStatus } from "../components/dashboard/ScanStatus";
 import { TagsMatrix, type TagsMatrixHandle } from "../components/dashboard/TagsMatrix";
@@ -143,7 +146,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
   const [actionLoading, setActionLoading] = useState(false);
   const [isPolling, setIsPolling] = useState(false);
   const [isAddingNew, setIsAddingNew] = useState(false);
-  const [activeFilter, setActiveFilter] = useState<"all" | "top10" | "potential" | "lost">("all");
+  const [activeFilter, setActiveFilter] = useState<RankFilter>("all");
   const [isShareCardOpen, setIsShareCardOpen] = useState(false);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
   const [pendingProject, setPendingProject] = useState<AccountPendingProject | null>(null);
@@ -232,12 +235,11 @@ export const Dashboard: React.FC<DashboardProps> = ({
     return projects.find((p) => p.id === selectedProjectId) || projectData?.activeProject;
   }, [projects, selectedProjectId, projectData, isDemoMode]);
 
-  // The backend creates this placeholder before it can read any Behance metadata.
+  // A confirmed import has a real title before its first measurement.
   // Never replace a measured report, even when a later refresh fails.
   const firstImportUrl = !isDemoMode && selectedProjectId &&
     selectedProjectInSidebar?.id === selectedProjectId &&
     projectData?.activeProject?.id === selectedProjectId &&
-    selectedProjectInSidebar.title === "Importing..." &&
     selectedProjectInSidebar.lastAnalyzedAt === null &&
     projectData.lastAnalyzedAt === null && projectData.tagsMatrix.length === 0 &&
     Object.keys(history).length === 0 &&
@@ -282,18 +284,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
     report && report.userId === accountId && report.behanceId && report.behanceId === selectedProjectInSidebar?.behanceId &&
     selectedProjectInSidebar.userId === accountId && report.title?.trim() && report.title !== "Importing...";
 
-  const stats = useMemo(() => {
-    if (!projectData || !projectData.tagsMatrix) {
-      return { top10: 0, potential: 0, total: 0, lost: 0, visibility: 0 };
-    }
-    const matrix = projectData.tagsMatrix;
-    const top10 = matrix.filter((t) => typeof t.currentRank === "number" && t.currentRank >= 1 && t.currentRank <= 10).length;
-    const potential = matrix.filter((t) => typeof t.currentRank === "number" && t.currentRank > 10 && t.currentRank <= 30).length;
-    const total = matrix.length;
-    const lost = matrix.filter(t => t.currentRank === -1).length;
-    const visibility = total > 0 ? Math.round((top10 / total) * 100) : 0;
-    return { top10, potential, total, lost, visibility };
-  }, [projectData]);
+  const stats = useMemo(() => rankCounts(projectData?.tagsMatrix ?? []), [projectData]);
 
   // Color assignments for tags on charts
   const tagColors = useMemo(() => {
@@ -310,66 +301,15 @@ export const Dashboard: React.FC<DashboardProps> = ({
     if (!projectData?.tagsMatrix) return [];
     return projectData.tagsMatrix.map(item => ({
       ...item,
-      checkedAt: hasCurrentDetails ? measurementDay(item, history[item.tag]) : undefined,
+      checkedAt: hasCurrentDetails
+        ? (item.checkedAt && Number.isFinite(Date.parse(item.checkedAt)) ? item.checkedAt : measurementDay(item, history[item.tag]))
+        : undefined,
     })).sort((a, b) => {
       const rankA = typeof a.currentRank === "number" ? a.currentRank : 9999;
       const rankB = typeof b.currentRank === "number" ? b.currentRank : 9999;
       return rankA - rankB;
     });
   }, [projectData, history, hasCurrentDetails]);
-
-  // Dynamic smart suggestions based on active project title and niche
-  const suggestedTags = useMemo(() => {
-    if (isDemoMode || selectedProjectId === MOCK_DEMO_PROJECT.id) {
-      return ["smartwatch", "applewatch", "wearable", "uidesign", "fitnessapp"];
-    }
-
-    const title = selectedProjectInSidebar?.title || "";
-    if (!title) return [];
-
-    const words = title
-      .toLowerCase()
-      .replace(/[^a-zа-я0-9\s]/gi, " ")
-      .split(/\s+/)
-      .filter((w) => w.length >= 3 && !["the", "and", "for", "with", "case", "study"].includes(w));
-
-    const existingTags = new Set(
-      (projectData?.tagsMatrix || []).map((t) => t.tag.toLowerCase().replace(/^#/, "").trim())
-    );
-
-    const candidates = new Set<string>();
-
-    for (const word of words) {
-      if (!existingTags.has(word) && candidates.size < 5) {
-        candidates.add(word);
-      }
-    }
-
-    const lowerTitle = title.toLowerCase();
-    const nichePresets: Record<string, string[]> = {
-      perfume: ["packaging", "branding", "identity", "cosmetics", "bottle"],
-      identity: ["branding", "logodesign", "visualidentity", "stationery"],
-      packaging: ["packagingsociety", "boxdesign", "labeldesign", "mockup"],
-      brand: ["branding", "identity", "packaging", "typography"],
-      ui: ["uidesign", "uxdesign", "figma", "appdesign", "webdesign"],
-      ux: ["uxdesign", "uidesign", "wireframe", "userexperience"],
-      web: ["webdesign", "landingpage", "responsive", "website"],
-      "3d": ["3drender", "octane", "blender", "cinema4d", "cgi"],
-      motion: ["motiondesign", "animation", "aftereffects", "motiongraphics"],
-    };
-
-    for (const [key, preset] of Object.entries(nichePresets)) {
-      if (lowerTitle.includes(key)) {
-        for (const tag of preset) {
-          if (!existingTags.has(tag) && candidates.size < 5) {
-            candidates.add(tag);
-          }
-        }
-      }
-    }
-
-    return Array.from(candidates);
-  }, [isDemoMode, selectedProjectId, selectedProjectInSidebar?.title, projectData?.tagsMatrix]);
 
   // Count an actual visible, ready report rather than polling API requests.
   useEffect(() => {
@@ -600,6 +540,18 @@ export const Dashboard: React.FC<DashboardProps> = ({
     setLoadError({ message: `${reason} ${advice}`, importUrl });
   };
 
+  function leaveDraft(next: () => void) {
+    if (!tagsRef.current?.hasDraft()) return next();
+    const isCurrent = captureAction();
+    confirm({
+      title: en ? "Leave this project?" : "Выйти из проекта?",
+      message: en ? "Your draft and selected ideas will be lost. Copy them before leaving." : "Черновик и выбранные идеи исчезнут. Скопируйте их перед выходом.",
+      confirmText: en ? "Discard and leave" : "Выйти без сохранения",
+      cancelText: en ? "Stay" : "Остаться",
+      onConfirm: () => { if (isCurrent()) next(); },
+    });
+  }
+
   // --- USER ACTIONS ---
   const handleProjectSelect = async (id: string) => {
     if (id === selectedProjectId && !isAddingNew && !isDemoMode) return;
@@ -612,6 +564,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
     setLoadError(null);
     setProjectData(null);
     setSelectedProjectId(id);
+    setActiveFilter("all");
     setIsDemoMode(false);
     setDetailsLoading(true);
     setIsAddingNew(false);
@@ -665,15 +618,55 @@ export const Dashboard: React.FC<DashboardProps> = ({
     setSelectedProjectId(null);
   };
 
-  // IMPORT CASE
+  // Opening the review never creates a project or resolves a pending link.
+  const [review,setReview] = useState<{
+    url:string; tags?:string[]; owner:string; request:AbortController;
+    valid:()=>boolean; quote?:ImportQuote; error?:string;
+  } | null>(null);
+  const reviewRequest=useRef<AbortController|null>(null);
+  useEffect(()=>()=>{reviewRequest.current?.abort(); reviewRequest.current=null;},[accountId,sessionToken]);
+  const dismissReview=()=>{
+    reviewRequest.current?.abort();
+    reviewRequest.current=null;
+    setReview(null);
+  };
   const handleImport = async (url: string, customTags?: string[]) => {
+    const valid=captureAction();
+    if (!valid() || !accountId || isDemoMode || actionLoading || loadError) return;
+    reviewRequest.current?.abort();
+    const request=new AbortController();
+    reviewRequest.current=request;
+    const draft={url,tags:customTags,owner:accountId,request,valid};
+    setReview(draft);
+    try {
+      const quote=await analyticsService.previewImport(url,customTags,request.signal);
+      if(!valid() || request.signal.aborted) return;
+      if(!quote.id || quote.owner!==accountId || !quote.behanceId ||
+        new URL(url).pathname.split("/")[2]!==quote.behanceId ||
+        !Number.isSafeInteger(quote.cost)||quote.cost<0||!Number.isSafeInteger(quote.balance)||quote.balance<0||
+        !Number.isSafeInteger(quote.expiresAt)||!Array.isArray(quote.phrases)||
+        quote.phrases.length!==quote.cost || new Set(quote.phrases).size!==quote.cost ||
+        quote.phrases.some(t=>typeof t!=="string"||!t.trim())) throw new Error("Invalid quote");
+      setReview({...draft,quote});
+    } catch (error) {
+      if(!valid()||request.signal.aborted)return;
+      const fallback=en?"Could not load the project. Check the link or retry later. No credits used.":"Не удалось получить состав проекта. Проверьте ссылку или повторите позже. Списания не было.";
+      setReview({...draft,error:en?fallback:apiErrorMessage(error,fallback)});
+    }
+  };
+
+  const confirmImport = async (quote: ImportQuote) => {
+    if(!review || review.quote!==quote || !review.valid() || review.request.signal.aborted ||
+      quote.owner!==accountId || quote.cost<=0 || quote.balance<quote.cost || quote.expiresAt<=Date.now())return;
+    const url=review.url;
+    dismissReview();
     const isCurrent = captureAction();
     if (!isCurrent() || isDemoMode || actionLoading || loadError) return;
     const pendingAtStart = !initialDemo && isAuthenticated ? readAccountPendingProject(accountId) : null;
     invalidateRefresh();
     setActionLoading(true);
     try {
-      const newProj = await analyticsService.importCase(url, customTags);
+      const newProj = await analyticsService.importCase(quote.id, quote.cost);
       if (!isCurrent()) return;
       if (!initialDemo && accountId) {
         if (pendingAtStart && normalizeBehanceProjectUrl(url) === pendingAtStart.url) {
@@ -691,6 +684,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
       setProjects((prev) => [newProj, ...prev.filter(project => project.id !== newProj.id)]);
       if (newProj.id !== selectedProjectId) setProjectData(null);
       setSelectedProjectId(newProj.id);
+      setActiveFilter("all");
       setIsAddingNew(false);
       setIsDemoMode(false);
 
@@ -716,6 +710,9 @@ export const Dashboard: React.FC<DashboardProps> = ({
       return;
     }
 
+    if (!projectData?.tagsMatrix.length && selectedProjectInSidebar?.url) {
+      return handleImport(selectedProjectInSidebar.url);
+    }
     if (!hasEnoughBalance) {
       confirm({
         title: t("dashboard.dialogs.fuelTitle"),
@@ -733,11 +730,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
     invalidateRefresh();
     setActionLoading(true);
     try {
-      if (!projectData?.tagsMatrix.length && selectedProjectInSidebar?.url) {
-        await analyticsService.importCase(selectedProjectInSidebar.url);
-      } else {
-        await analyticsService.analyzeProject(selectedProjectId);
-      }
+      await analyticsService.analyzeProject(selectedProjectId);
       if (!isCurrent()) return;
       setIsPolling(true);
       showToast(t("dashboard.toasts.refreshSent"), "info");
@@ -878,7 +871,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
     if (isDemoMode) {
       showToast(t("dashboard.demo.tagActionNotice"), "info");
-      return;
+      return false;
     }
 
     if (!hasCurrentDetails || !projectData || isSelectedProjectBusy) return false;
@@ -999,6 +992,12 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
   return (
     <div className="flex h-screen overflow-hidden bg-behance-grayBg dark:bg-behance-darkBg">
+      {review && !isDemoMode && review.owner===accountId && review.valid() && (
+        <ImportReview key={review.quote?.id || "loading"} en={en} account={user?.id===accountId && user.email || accountId}
+          url={review.url} quote={review.quote} error={review.error}
+          onEdit={dismissReview} onRetry={()=>void handleImport(review.url,review.tags)}
+          onConfirm={quote=>void confirmImport(quote)} />
+      )}
       {/* ONBOARDING WELCOME MODAL */}
       <WelcomeModal
         isOpen={showWelcome && !loading && !loadError && !isDemoMode && Boolean(isAuthenticated)}
@@ -1038,9 +1037,11 @@ export const Dashboard: React.FC<DashboardProps> = ({
         isAuthenticated={isAuthenticated}
         isOpenMobile={isMobileSidebarOpen}
         onCloseMobile={() => setIsMobileSidebarOpen(false)}
-        onSelectProject={handleProjectSelect}
-        onAddNewProject={handleAddNewProjectClick}
-        onTryDemo={handleTryDemo}
+        onSelectProject={id => {
+          if (id !== selectedProjectId || isAddingNew || isDemoMode) leaveDraft(() => void handleProjectSelect(id));
+        }}
+        onAddNewProject={() => leaveDraft(handleAddNewProjectClick)}
+        onTryDemo={() => leaveDraft(() => void handleTryDemo())}
         onOpenProfile={() => setIsProfileModalOpen(true)}
         onNavigateAuth={onNavigateAuth ? handleNavigateAuth : undefined}
         onNavigatePricing={onNavigatePricing}
@@ -1104,6 +1105,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
           {isAddingNew && !isDemoMode ? (
             <AddProjectView
               key={accountId || "guest"}
+              balance={user?.tagBalance}
               hasCustomTags={planLimits.hasCustomTags}
               actionLoading={actionLoading || pendingResolveLoading}
               awaitingStatus={Boolean(loadError)}
@@ -1126,6 +1128,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
           ) : firstImportUrl && projectData ? (
             <FirstImportStatus
               projectUrl={firstImportUrl}
+              reason={projectData.analysisError || undefined}
               failed={projectData.status === "FAILED"}
               disabled={actionLoading || Boolean(loadError) || detailsLoading || loading || isSelectedProjectBusy}
               onRetry={handleRefreshRankings}
@@ -1220,6 +1223,9 @@ export const Dashboard: React.FC<DashboardProps> = ({
                     .map((t) => t.tag)}
                 />
 
+                {(hasCurrentDetails || isDemoMode) && (
+                  <PositionDrops key={selectedProjectId} tags={projectData.tagsMatrix} status={projectData.status} en={en} />
+                )}
                 {canAudit && openReportAudit && (
                   <section className="flex flex-col gap-3 rounded-xl border border-blue-500/20 bg-blue-500/5 px-4 py-3 text-sm sm:flex-row sm:items-center sm:justify-between">
                     <div className="min-w-0 [overflow-wrap:anywhere]">
@@ -1247,7 +1253,8 @@ export const Dashboard: React.FC<DashboardProps> = ({
                   onFilterChange={setActiveFilter}
                   tags={sortedAndFilteredTags}
                   visibleTags={visibleTags}
-                  suggestedTags={suggestedTags}
+                  key={selectedProjectId}
+                  projectTitle={projectData.activeProject.title}
                   tagColors={tagColors}
                   activeFilter={activeFilter}
                   hasCustomTags={planLimits.hasCustomTags}
@@ -1260,7 +1267,6 @@ export const Dashboard: React.FC<DashboardProps> = ({
                   onToggleTag={handleToggleTag}
                   onToggleAllTags={() => void handleToggleAllTags(visibleTags.length === 0)}
                   onAddCustomTags={handleAddCustomTags}
-                  onAddSuggestedTag={handleAddCustomTags}
                   onRemoveTag={handleRemoveTag}
                   onFocusTag={(t) => setFocusedTag((prev) => (prev === t ? null : t))}
                 />
