@@ -117,7 +117,7 @@
     },
     "header": {
       "scheduledCost": "Each scheduled run checks all active phrases, including those hidden from the chart. Cost — {{count}} checks.",
-      "searchMethod": "We check up to 100 Behance project results per phrase. See the date beside each phrase. Hiring and personalized results may differ.",
+      "searchMethod": "We check up to 100 Behance project results per phrase while signed out. See the date beside each phrase. Clients and creatives may see different rankings.",
       "robot": "AUTO-CHECK",
       "robotOff": "OFF",
       "robotActive24h": "DAILY",

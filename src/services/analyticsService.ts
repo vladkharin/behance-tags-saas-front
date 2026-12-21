@@ -77,8 +77,8 @@ export const analyticsService = {
     return response.data;
   },
 
-  importCase: async (id: string, cost: number): Promise<BehanceProject> => {
-    const response = await api.post<BehanceProject>("/scraper/import-case", {id,cost});
+  importCase: async (id: string, cost: number, selected?:string[]): Promise<BehanceProject> => {
+    const response = await api.post<BehanceProject>("/scraper/import-case", {id,cost,...(selected ? {selected} : {})});
     return response.data;
   },
 
@@ -239,7 +239,7 @@ export const analyticsService = {
 };
 
 export type ImportQuote = {
-  isCompetitor?: boolean; existing?: boolean;
+  isCompetitor?: boolean; existing?: boolean; canSelect?: boolean;
   state:"ready"; scheduled:boolean; id:string; owner:string; title:string; behanceId:string;
   url:string; phrases:string[]; cost:number; balance:number; expiresAt:number;
 };

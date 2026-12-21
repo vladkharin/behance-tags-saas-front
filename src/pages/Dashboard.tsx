@@ -622,7 +622,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
   // Opening the review never creates a project or resolves a pending link.
   const [review,setReview] = useState<{
     url:string; tags?:string[]; isCompetitor:boolean; owner:string; request:AbortController;
-    valid:()=>boolean; quote?:ImportQuote; error?:string; accountConflict?:boolean;
+    valid:()=>boolean; selection?:string[]; quote?:ImportQuote; error?:string; accountConflict?:boolean;
   } | null>(null);
   const reviewRequest=useRef<AbortController|null>(null);
   useEffect(()=>()=>{reviewRequest.current?.abort(); reviewRequest.current=null;},[accountId,sessionToken]);
@@ -631,13 +631,13 @@ export const Dashboard: React.FC<DashboardProps> = ({
     reviewRequest.current=null;
     setReview(null);
   };
-  const handleImport = async (url: string, customTags?: string[], isCompetitor = false) => {
+  const handleImport = async (url: string, customTags?: string[], isCompetitor = false, selection?:string[]) => {
     const valid=captureAction();
     if (!valid() || !accountId || isDemoMode || actionLoading || loadError) return;
     reviewRequest.current?.abort();
     const request=new AbortController();
     reviewRequest.current=request;
-    const draft={url,tags:customTags,isCompetitor,owner:accountId,request,valid};
+    const draft={url,tags:customTags,isCompetitor,selection,owner:accountId,request,valid};
     setReview(draft);
     try {
       const quote=await analyticsService.previewImport(url,customTags,request.signal,isCompetitor);
@@ -660,9 +660,11 @@ export const Dashboard: React.FC<DashboardProps> = ({
     }
   };
 
-  const confirmImport = async (quote: ImportQuote) => {
+  const confirmImport = async (quote: ImportQuote, selected?:string[]) => {
+    const cost=selected?.length ?? quote.cost;
+    if(selected && (!quote.canSelect || new Set(selected).size!==cost || selected.some(t=>!quote.phrases.includes(t))))return;
     if(!review || review.quote!==quote || !review.valid() || review.request.signal.aborted ||
-      quote.owner!==accountId || quote.cost<=0 || quote.balance<quote.cost || quote.expiresAt<=Date.now())return;
+      quote.owner!==accountId || cost<=0 || quote.balance<cost || quote.expiresAt<=Date.now())return;
     const url=review.url;
     dismissReview();
     const isCurrent = captureAction();
@@ -671,7 +673,9 @@ export const Dashboard: React.FC<DashboardProps> = ({
     invalidateRefresh();
     setActionLoading(true);
     try {
-      const newProj = await analyticsService.importCase(quote.id, quote.cost);
+      const newProj = selected
+        ? await analyticsService.importCase(quote.id, cost, selected)
+        : await analyticsService.importCase(quote.id, cost);
       if (!isCurrent()) return;
       if (!initialDemo && accountId) {
         if (pendingAtStart && normalizeBehanceProjectUrl(url) === pendingAtStart.url) {
@@ -1036,8 +1040,8 @@ export const Dashboard: React.FC<DashboardProps> = ({
       {review && !isDemoMode && review.owner===accountId && review.valid() && (
         <ImportReview key={review.accountConflict ? "conflict" : review.quote?.id || "loading"} en={en} account={user?.id===accountId && user.email || accountId}
           url={review.url} quote={review.quote} error={review.error} accountConflict={review.accountConflict}
-          onEdit={dismissReview} onRetry={()=>void handleImport(review.url,review.tags,review.isCompetitor)}
-          onConfirm={quote=>void confirmImport(quote)} />
+          initialSelection={review.selection} onEdit={dismissReview} onRetry={selected=>void handleImport(review.url,review.tags,review.isCompetitor,selected ?? review.selection)}
+          onConfirm={(quote,selected)=>void confirmImport(quote,selected)} />
       )}
       {/* ONBOARDING WELCOME MODAL */}
       <WelcomeModal
