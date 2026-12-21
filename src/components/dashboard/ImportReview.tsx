@@ -10,8 +10,9 @@ type Props = {
   error?: string;
   accountConflict?: boolean;
   onEdit: () => void;
-  onRetry: () => void;
-  onConfirm: (quote: ImportQuote) => void;
+  initialSelection?: string[];
+  onRetry: (selected?: string[]) => void;
+  onConfirm: (quote: ImportQuote, selected?: string[]) => void;
 };
 export function ImportReview({
   en,
@@ -21,6 +22,7 @@ export function ImportReview({
   error,
   accountConflict,
   onEdit,
+  initialSelection,
   onRetry,
   onConfirm,
 }: Props) {
@@ -47,8 +49,19 @@ export function ImportReview({
   const remaining = quote
     ? Math.max(0, Math.min(600, Math.ceil((quote.expiresAt - now) / 1000)))
     : 0;
-  const allowed =
-    quote && quote.cost > 0 && quote.cost <= quote.balance && remaining > 0;
+  const selectable = quote?.canSelect === true;
+  const [picked, setPicked] = useState(
+    () => new Set(initialSelection ?? quote?.phrases ?? []),
+  );
+  const selected = selectable
+    ? quote!.phrases.filter((t) => picked.has(t))
+    : (quote?.phrases ?? []);
+  const cost = selected.length;
+  const allowed = quote && cost > 0 && cost <= quote.balance && remaining > 0;
+  function choose(list: Set<string>) {
+    setPicked(list);
+    setCopy("");
+  }
   const btn =
     "min-h-11 rounded-xl border border-zinc-400/50 px-4 py-2 text-sm font-bold focus-visible:outline-blue-500";
   return (
@@ -96,10 +109,21 @@ export function ImportReview({
           >
             {url}
           </a>
-          {quote && <p className="font-semibold">
-            {quote.isCompetitor ? (en ? "Competitor" : "Конкурент") : (en ? "My project" : "Мой кейс")}
-            {quote.existing && (en ? " · Already tracked. This will update your project and keep its label and schedule." : " · Уже отслеживается. Обновим этот кейс, сохранив метку и расписание.")}
-          </p>}
+          {quote && (
+            <p className="font-semibold">
+              {quote.isCompetitor
+                ? en
+                  ? "Competitor"
+                  : "Конкурент"
+                : en
+                  ? "My project"
+                  : "Мой кейс"}
+              {quote.existing &&
+                (en
+                  ? " · Already tracked. This will update your project and keep its label and schedule."
+                  : " · Уже отслеживается. Обновим этот кейс, сохранив метку и расписание.")}
+            </p>
+          )}
           <p>
             {accountConflict
               ? en
@@ -146,23 +170,27 @@ export function ImportReview({
               className="space-y-1 rounded-2xl bg-blue-50 p-4 text-sm text-blue-950 dark:bg-blue-950 dark:text-blue-100"
             >
               <div className="text-2xl font-black">
-                {en ? "Cost in checks" : "К списанию"} · {quote.cost}
+                {en ? "Cost in checks" : "К списанию"} · {cost}
               </div>
               <p>
                 {en ? "Available" : "Доступно"} · {quote.balance}
               </p>
-              {quote.cost > quote.balance ? (
+              {cost > quote.balance ? (
                 <p className="font-bold">
                   {en ? "Short by" : "Не хватает проверок"} ·{" "}
-                  {quote.cost - quote.balance}.{" "}
-                  {en
-                    ? "Edit your list or top up."
-                    : "Сократите список или пополните баланс."}
+                  {cost - quote.balance}.{" "}
+                  {selectable
+                    ? en
+                      ? "Uncheck phrases below or top up."
+                      : "Снимите часть галочек ниже или пополните баланс."
+                    : en
+                      ? "Review tracked phrases or top up."
+                      : "Проверьте отслеживаемые фразы или пополните баланс."}
                 </p>
               ) : (
                 <p>
                   {en ? "After this scan" : "Останется после проверки"} ·{" "}
-                  {quote.balance - quote.cost}
+                  {quote.balance - cost}
                 </p>
               )}
             </section>
@@ -179,24 +207,86 @@ export function ImportReview({
                     ? "One check per unique phrase. You pay only after a successful scan. If the set changes, we stop without charging."
                     : "Одна проверка за уникальную фразу. Спишем только после успешной проверки. Если состав изменится, остановимся без списания."}
                 </p>
-                <details>
-                  <summary className="cursor-pointer text-sm font-bold">
-                    {en ? "All phrases" : "Все фразы"} · {quote.phrases.length}
-                  </summary>
-                  <ol
-                    tabIndex={0}
-                    className="mt-2 max-h-40 list-decimal space-y-1 overflow-y-auto rounded-xl bg-zinc-100 p-3 pl-10 text-sm dark:bg-zinc-800"
-                  >
-                    {quote.phrases.map((t) => (
-                      <li key={t}>{t}</li>
-                    ))}
-                  </ol>
+                {selectable ? (
+                  <fieldset className="min-w-0 space-y-2">
+                    <legend className="font-bold text-sm">
+                      {en ? "Selected for tracking" : "Выбрано для мониторинга"}{" "}
+                      · {cost} / {quote.phrases.length}
+                    </legend>
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        className={btn}
+                        onClick={() => choose(new Set(quote.phrases))}
+                      >
+                        {en ? "Select all" : "Выбрать все"}
+                      </button>
+                      <button
+                        type="button"
+                        className={btn}
+                        onClick={() => choose(new Set())}
+                      >
+                        {en ? "Clear selection" : "Снять все"}
+                      </button>
+                    </div>
+                    <div className="max-h-[min(32dvh,17rem)] overflow-y-auto rounded-xl border border-zinc-400/40">
+                      {quote.phrases.map((t) => (
+                        <label
+                          key={t}
+                          className="flex gap-3 items-center min-h-11 px-3 py-1 text-sm cursor-pointer hover:bg-blue-500/10 focus-within:ring-2 focus-within:ring-inset focus-within:ring-blue-500"
+                        >
+                          <input
+                            type="checkbox"
+                            className="size-4 shrink-0 accent-blue-600"
+                            checked={picked.has(t)}
+                            onChange={(e) => {
+                              const next = new Set(picked);
+                              if (e.target.checked) next.add(t);
+                              else next.delete(t);
+                              choose(next);
+                            }}
+                          />
+                          <span className="min-w-0">{t}</span>
+                        </label>
+                      ))}
+                    </div>
+                    {cost === 0 && (
+                      <p role="alert" className="text-sm font-bold">
+                        {en
+                          ? "Select at least one phrase."
+                          : "Выберите хотя бы одну фразу."}
+                      </p>
+                    )}
+                    <p className="text-xs">
+                      {en
+                        ? "Only selected phrases will be tracked. Going back to edit the link resets the selection."
+                        : "Отслеживаться будут только отмеченные фразы. При возврате к редактированию ссылки выбор сбросится."}
+                    </p>
+                  </fieldset>
+                ) : (
+                  <details>
+                    <summary className="cursor-pointer text-sm font-bold">
+                      {en ? "All phrases" : "Все фразы"} ·{" "}
+                      {quote.phrases.length}
+                    </summary>
+                    <ol
+                      tabIndex={0}
+                      className="mt-2 max-h-40 list-decimal space-y-1 overflow-y-auto rounded-xl bg-zinc-100 p-3 pl-10 text-sm dark:bg-zinc-800"
+                    >
+                      {quote.phrases.map((t) => (
+                        <li key={t}>{t}</li>
+                      ))}
+                    </ol>
+                  </details>
+                )}
+                <div>
                   <button
                     type="button"
-                    className="mt-2 text-xs underline"
+                    disabled={!cost}
+                    className="text-xs underline disabled:opacity-50"
                     onClick={async () =>
                       setCopy(
-                        (await copyText(quote.phrases.join("\n")))
+                        (await copyText(selected.join("\n")))
                           ? en
                             ? "Copied"
                             : "Скопировано"
@@ -206,15 +296,25 @@ export function ImportReview({
                       )
                     }
                   >
-                    {en ? "Copy column" : "Скопировать столбцом"}
+                    {selectable
+                      ? en
+                        ? "Copy selected"
+                        : "Скопировать выбранные"
+                      : en
+                        ? "Copy column"
+                        : "Скопировать столбцом"}
                   </button>
                   <span className="ml-2 text-xs" role="status">
                     {copy}
                   </span>
-                </details>
+                </div>
               </>
             )}
-            {!quote.scheduled && <p className="text-xs">{en ? "Automatic checks are off." : "Автопроверка выключена."}</p>}
+            {!quote.scheduled && (
+              <p className="text-xs">
+                {en ? "Automatic checks are off." : "Автопроверка выключена."}
+              </p>
+            )}
             {quote.scheduled && (
               <p className="text-xs leading-relaxed">
                 {en
@@ -248,7 +348,11 @@ export function ImportReview({
                 : "Вернуться к редактированию"}
           </button>
           {!accountConflict && (error || (quote && !remaining)) && (
-            <button type="button" className={btn} onClick={onRetry}>
+            <button
+              type="button"
+              className={btn}
+              onClick={() => onRetry(selectable ? selected : undefined)}
+            >
               {en ? "Recalculate" : "Пересчитать"}
             </button>
           )}
@@ -259,11 +363,12 @@ export function ImportReview({
               onClick={() => {
                 if (!lock.current && Date.now() < quote.expiresAt) {
                   lock.current = true;
-                  onConfirm(quote);
+                  if (selectable) onConfirm(quote, selected);
+                  else onConfirm(quote);
                 }
               }}
             >
-              {en ? "Confirm and use" : "Подтвердить списание"} · {quote.cost}
+              {en ? "Confirm and use" : "Подтвердить списание"} · {cost}
             </button>
           )}
         </div>

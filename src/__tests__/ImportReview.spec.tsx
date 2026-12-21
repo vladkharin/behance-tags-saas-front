@@ -87,12 +87,58 @@ it("offers support and editing instead of retrying a blocked English import", ()
 });
 
 it("identifies the private label, automatic scans and reuse before payment", () => {
-  const p = {...quote, isCompetitor:true, scheduled:false};
-  const {rerender}=render(<ImportReview {...base} quote={p}/>);
+  const p = { ...quote, isCompetitor: true, scheduled: false };
+  const { rerender } = render(<ImportReview {...base} quote={p} />);
   expect(screen.getByText("Конкурент")).toBeVisible();
   expect(screen.getByText("Автопроверка выключена.")).toBeVisible();
-  rerender(<ImportReview {...base} en quote={{...p, existing:true, scheduled:true}} />);
+  rerender(
+    <ImportReview
+      {...base}
+      en
+      quote={{ ...p, existing: true, scheduled: true }}
+    />,
+  );
   expect(screen.getByText(/Competitor.*Already tracked/)).toBeVisible();
   expect(screen.getByText(/Automatic checks are on/)).toBeVisible();
   expect(base.onConfirm).not.toHaveBeenCalled();
+});
+it("recalculates during a first import with insufficient funds and authorizes one phrase once", () => {
+  const first = {
+    ...quote,
+    canSelect: true,
+    isCompetitor: true,
+    scheduled: false,
+    balance: 1,
+  };
+  render(<ImportReview {...base} quote={first} />);
+  expect(screen.getByText(/Не хватает проверок/)).toBeVisible();
+  fireEvent.click(screen.getByText("Снять все"));
+  expect(screen.getByText(/Выберите хотя бы/)).toBeVisible();
+  expect(screen.queryByText(/Подтвердить списание/)).toBeNull();
+  fireEvent.click(screen.getByText("Выбрать все"));
+  expect(screen.getByText(/К списанию/)).toHaveTextContent("2");
+  fireEvent.click(screen.getByRole("checkbox", { name: "design" }));
+  expect(screen.getByText(/Останется после проверки/)).toHaveTextContent("0");
+  const button = screen.getByRole("button", {
+    name: "Подтвердить списание · 1",
+  });
+  expect(base.onConfirm).not.toHaveBeenCalled();
+  fireEvent.click(button);
+  fireEvent.click(button);
+  expect(base.onConfirm).toHaveBeenCalledExactlyOnceWith(first, ["brand"]);
+});
+it("retains a subset by name on renewal without silently adding new phrases", () => {
+  render(
+    <ImportReview
+      {...base}
+      en
+      initialSelection={["brand", "missing"]}
+      quote={{ ...quote, canSelect: true, expiresAt: Date.now() - 1 }}
+    />,
+  );
+  expect(screen.getByRole("checkbox", { name: "brand" })).toBeChecked();
+  expect(screen.getByRole("checkbox", { name: "design" })).not.toBeChecked();
+  expect(screen.queryByText(/Confirm and use/)).toBeNull();
+  fireEvent.click(screen.getByText("Recalculate"));
+  expect(base.onRetry).toHaveBeenCalledWith(["brand"]);
 });
