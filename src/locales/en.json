@@ -48,7 +48,7 @@
       "name": "Behance project #{{id}}",
       "failed": "Could not load the project from Behance",
       "help": "No tags or rankings are available yet. Check that the project opens on Behance without signing in, then try again later.",
-      "limits": "After import, checking the project’s tags will use your plan’s quota.",
+      "limits": "Review the list and confirm the cost before the scan starts.",
       "retry": "Retry import",
       "busy": "Loading your project from Behance",
       "wait": "We’ll load the project’s tags and then check rankings. You only need to start this once."
@@ -141,7 +141,7 @@
       "updateBtnPending": "⏳ QUEUED",
       "updateBtnProcessing": "🤖 SCANNING...",
       "reimportTags": "Sync project tags",
-      "reimportTagsHint": "Reimport the Behance link to add newly published native tags and start a check. Uses credits."
+      "reimportTagsHint": "Load Behance tags and review the cost before starting."
     },
     "chart": {
       "empty": "Select tags in the matrix below \nto visualize position history",
@@ -229,14 +229,14 @@
       "subtitle": "Check your project by tag and compare recorded search positions as you work on your case.",
       "inputLabel": "Paste Behance case URL to get started",
       "inputPlaceholder": "https://www.behance.net/gallery/12345678/My-Best-Case",
-      "submitBtn": "Launch Analysis 🚀",
-      "submittingBtn": "Analyzing case...",
+      "submitBtn": "Calculate cost",
+      "submittingBtn": "Adding project…",
       "noUrlText": "Don't have a link handy? See how analytics work on a live showcase example:",
       "tryDemoBtn": "✨ Try interactive demo project",
       "step1Title": "1. Import Case",
       "step1Desc": "Open a published Behance project and copy its /gallery/ URL. A profile link will not work.",
       "step2Title": "2. Rank Scanning",
-      "step2Desc": "Import and the first scan start automatically. Wait for completion without submitting the project again.",
+      "step2Desc": "Review the phrases and confirm the cost. The displayed amount is charged only after a successful scan.",
       "step3Title": "3. History & Trends",
       "step3Desc": "A number is a recorded rank; >100 means absent from the first 100 results; a dash means not yet checked. Scan failures are shown separately."
     },
@@ -328,12 +328,12 @@
     "title": "Welcome to BeRanked! 🚀",
     "step1": {
       "h": "Step 1. Add your project",
-      "p": "Paste your Behance project link and click “Launch Case Analysis”.",
-      "prefilled": "Your project link is already in the field. Check it and click “Launch Case Analysis”."
+      "p": "Paste your Behance project link and click “Calculate cost”.",
+      "prefilled": "Your project link is already in the field. Check it and click “Calculate cost”."
     },
     "step2": {
-      "h": "Step 2. Wait for the results",
-      "p": "On Free, BeRanked imports your project tags automatically. You don’t need to select them. Paid plans let you add custom search phrases."
+      "h": "Step 2. Confirm the cost",
+      "p": "On Free, project tags load automatically. You don’t need to select them. Paid plans allow custom phrases. Review the list and confirm the charge."
     },
     "step3": {
       "h": "Step 3. Track positions",
@@ -394,7 +394,7 @@
           },
           {
             "q": "How do I import new tags after editing Behance?",
-            "a": "Use Sync project tags in the report. It explicitly reimports your project and starts a check using credits. Tags you removed from monitoring stay removed; routine checks only measure the tracked list."
+            "a": "Use Sync project tags in the report. Review the full list and confirm the cost. Tags you removed from monitoring stay removed; routine checks only measure the tracked list."
           }
         ]
       },
@@ -738,14 +738,14 @@
     "addProject": {
       "myProjects": "My Projects",
       "title": "Connect Behance Case",
-      "subtitle": "Paste your case URL. BeRanked will load project tags and stats and check rankings.",
+      "subtitle": "First, load the tags and review the exact cost for free.",
       "videoGuide": "Interface overview (30 sec)",
       "urlLabel": "Behance Project URL:",
       "pasteFromClipboard": "Paste from clipboard",
       "customTagsToggle": "Add custom additional tags",
       "customTagsPlaceholder": "figma, mobile app, dashboard, branding...",
-      "submitBtn": "🚀 Launch Case Analysis",
-      "submittingBtn": "🤖 Connecting and analyzing...",
+      "submitBtn": "Calculate cost",
+      "submittingBtn": "Adding project…",
       "demoBtn": "View Demo Project",
       "clipboardWarning": "Clipboard is not supported by your browser",
       "clipboardSuccess": "URL pasted from clipboard!",
@@ -763,10 +763,10 @@
       "truncated": "Showing the first 500 phrases. Shorten the list in the field above.",
       "limitCount": "Limit of 500 phrases. Remove {{extra}} more.",
       "limitLength": "Phrase #{{index}} exceeds 120 characters. Shorten it or split it across lines.",
-      "cost": "Estimated minimum cost — {{minimum}}. Custom phrases — {{count}}.",
+      "cost": "Your phrases — {{count}}.",
       "balance": "Available checks — {{balance}}.",
-      "unknown": "Balance will be checked on submission.",
-      "costHint": "Each unique phrase costs one check, including project tags and existing tracked phrases. For example, 175 custom phrases plus 10 new tags cost 185 checks. Starting the scan authorizes the full amount, up to your available balance, without another confirmation. Insufficient balance means no charge.",
+      "unknown": "Your balance will be checked with the quote.",
+      "costHint": "Project tags, tracked phrases and your list are combined without duplicates. The scan starts only after you confirm the cost.",
       "insufficient": "At least {{missing}} more checks needed. Shorten your list or top up.",
       "formatComma": "Separate phrases with commas, semicolons or line breaks. Spaces keep words together.",
       "formatHashtags": "#️⃣ With hashtags or dashes — #uiux, #3d-render",
@@ -949,7 +949,7 @@
       "tagsDescription": "Start with a public project link. The list from the helper above is not transferred automatically: review your project in the dashboard before adding it.",
       "statsTitle": "From project statistics to search positions",
       "statsDescription": "Views and search positions measure different things. Add your public project to check its tag rankings within the first 100 Behance results.",
-      "guestHint": "Next, register or sign in and verify your email if needed. Your link will appear in the dashboard. A check starts only after you choose Add project; plan limits apply.",
+      "guestHint": "Next, register or sign in and verify your email if needed. Your link will appear in the dashboard. A scan starts only after you confirm the cost.",
       "accountHint": "Your link will open in your dashboard for review and adding. No scan starts here; your plan limits apply.",
       "accountLoading": "Wait for your account to load, then continue to the dashboard.",
       "guestButton": "Continue with this project",

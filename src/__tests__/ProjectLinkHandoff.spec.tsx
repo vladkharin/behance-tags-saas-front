@@ -147,9 +147,11 @@ beforeEach(async () => {
       return response(config, { cleared });
     }
     if (config.url === "/scraper/projects") return response(config, projects);
+    if (config.url === "/scraper/import-preview") return response(config,{id:"quote"});
+    if (config.url === "/scraper/import-preview/status") return response(config,{state:"ready",id:"quote",owner:accountA,title:"Test",url:projectUrl,behanceId:"123456789",phrases:["design"],balance:90,cost:1,expiresAt:Date.now()+600000});
     if (config.url === "/scraper/import-case") {
       if (failImport) return rejectHttp(config, 500, "Не удалось добавить проект. Повторите попытку.");
-      const project = pendingImport ? await pendingImport : makeProject(data.url);
+      const project = pendingImport ? await pendingImport : makeProject(projectUrl);
       return response(config, project);
     }
     if (config.url?.startsWith("/scraper/project/")) return response(config, { activeProject: projects[0] || makeProject(), tagsMatrix: [], plan, tagBalance: 90, status: "IDLE", lastAnalyzedAt: new Date().toISOString() });
@@ -203,8 +205,9 @@ describe("A project link through real authentication components", () => {
     const beforeImport = adapter.mock.calls.filter(([config]) => config.url !== "/auth/register").map(([config]) => ({ url: config.url, data: config.data }));
     expect(JSON.stringify(beforeImport)).not.toMatch(/123456789|Private-Case|private=|never-send|secret/);
     fireEvent.click(screen.getByRole("button", { name: i18n.t("modals.addProject.submitBtn") }));
+    fireEvent.click(await screen.findByText("Подтвердить списание · 1"));
     await waitFor(() => expect(callsTo("/scraper/import-case")).toHaveLength(1));
-    expect(JSON.parse(callsTo("/scraper/import-case")[0][0].data)).toEqual({ url: projectUrl });
+    expect(JSON.parse(callsTo("/scraper/import-case")[0][0].data)).toEqual({ id:"quote",cost:1 });
     const queued = await screen.findByText(i18n.t("dashboard.toasts.importQueued"));
     expect(queued.parentElement?.parentElement).toHaveTextContent("ℹ️");
   });
@@ -268,6 +271,7 @@ describe("A project link through real authentication components", () => {
     expect(callsTo("/auth/verify-code")[1][0].data).not.toContain("behance.net");
     failImport = true;
     fireEvent.click(screen.getByRole("button", { name: i18n.t("modals.addProject.submitBtn") }));
+    fireEvent.click(await screen.findByText("Подтвердить списание · 1"));
     await screen.findByText(/Возможно, запрос уже принят/);
     expect(screen.getByDisplayValue(projectUrl)).toBeDisabled();
     fireEvent.click(screen.getByRole("button", { name: "Обновить данные" }));
@@ -276,6 +280,7 @@ describe("A project link through real authentication components", () => {
     expect(readPendingProject()?.url).toBe(projectUrl);
     failImport = false;
     fireEvent.click(screen.getByRole("button", { name: i18n.t("modals.addProject.submitBtn") }));
+    fireEvent.click(await screen.findByText("Подтвердить списание · 1"));
     await waitFor(() => expect(readPendingProject()).toBeNull());
     expect(callsTo("/scraper/import-case")).toHaveLength(2);
   });
@@ -546,6 +551,7 @@ describe("Safe cabinet handoff", () => {
     await screen.findByDisplayValue(projectUrl);
     expect(callsTo("/scraper/import-case")).toHaveLength(0);
     fireEvent.click(screen.getByRole("button", { name: i18n.t("modals.addProject.submitBtn") }));
+    fireEvent.click(await screen.findByText("Подтвердить списание · 1"));
     await waitFor(() => expect(readAccountPendingProject(accountA)).toBeNull());
     expect(callsTo("/scraper/import-case")).toHaveLength(1);
     expect(JSON.parse(callsTo("/auth/pending-project")[0][0].data)).toEqual({ draftId: serverDraftId });
@@ -636,6 +642,7 @@ describe("Safe cabinet handoff", () => {
     await screen.findByDisplayValue(projectUrl);
     const oldId = readPendingProject()!.draftId;
     fireEvent.click(screen.getByRole("button", { name: i18n.t("modals.addProject.submitBtn") }));
+    fireEvent.click(await screen.findByText("Подтвердить списание · 1"));
     await waitFor(() => expect(callsTo("/scraper/import-case")).toHaveLength(1));
     savePendingProject(projectUrl);
     bindPendingProject(accountA);

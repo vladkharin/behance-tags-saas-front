@@ -3,13 +3,14 @@ import { useTranslation } from "react-i18next";
 interface Props {
   projectUrl: string;
   failed: boolean;
+  reason?: string;
   disabled: boolean;
   onRetry: () => void;
   onOpenMenu: () => void;
   onDelete: () => void;
 }
 
-export function FirstImportStatus({ projectUrl, failed, disabled, onRetry, onOpenMenu, onDelete }: Props) {
+export function FirstImportStatus({ projectUrl, failed, reason, disabled, onRetry, onOpenMenu, onDelete }: Props) {
   const { t } = useTranslation();
   return (
     <section aria-labelledby="first-import-title" className="mx-auto w-full max-w-2xl space-y-5">
@@ -28,7 +29,7 @@ export function FirstImportStatus({ projectUrl, failed, disabled, onRetry, onOpe
             {t(failed ? "dashboard.firstImport.failed" : "dashboard.firstImport.busy")}
           </h1>
           <p className="text-sm leading-relaxed">
-            {t(failed ? "dashboard.firstImport.help" : "dashboard.firstImport.wait")}
+            {failed && reason ? reason : t(failed ? "dashboard.firstImport.help" : "dashboard.firstImport.wait")}
           </p>
         </div>
         {failed && <>

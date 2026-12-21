@@ -25,7 +25,7 @@ const tags = [
   previousCheckedAt: "2026-12-01T10:00:00Z",
   checkedAt: "2026-12-01T12:00:00Z",
 }));
-it("preserves phrases and blocks malformed or over-budget imports before submission", () => {
+it("preserves phrases and blocks malformed or oversized imports before submission", () => {
   const onImport = vi.fn();
   render(
     <ThemeContext.Provider value={{ theme: "light", toggleTheme: vi.fn() }}>
@@ -44,7 +44,7 @@ it("preserves phrases and blocks malformed or over-budget imports before submiss
   );
   fireEvent.click(screen.getByText(/дополнительные кастомные/));
   const field = screen.getByLabelText("Свои поисковые фразы");
-  const button = screen.getByText(/Запустить анализ кейса/).closest("button")!;
+  const button = screen.getByText(/Рассчитать стоимость/).closest("button")!;
   const phrases = Array.from({ length: 501 }, (_, i) => "logo design " + i);
   const write = (value: string) =>
     fireEvent.change(field, { target: { value } });
@@ -52,7 +52,7 @@ it("preserves phrases and blocks malformed or over-budget imports before submiss
     "#,,",
     "x".repeat(121),
     phrases.join("\n"),
-    phrases.slice(0, 176).join("\n"),
+
   ]) {
     write(value);
     expect(button).toBeDisabled();
@@ -60,8 +60,8 @@ it("preserves phrases and blocks malformed or over-budget imports before submiss
   }
   expect(onImport).not.toHaveBeenCalled();
   write(phrases.slice(0, 175).join("\r\n") + "\n#Logo   Design 1");
-  expect(screen.getByText(/Минимальный расход — 175/)).toBeInTheDocument();
-  expect(screen.getByText(/без повторного подтверждения/)).toHaveTextContent("185");
+  expect(screen.getByText(/Своих фраз — 175/)).toBeInTheDocument();
+  expect(screen.getByText(/только после подтверждения суммы/)).toBeInTheDocument();
   expect(button).toHaveAttribute("aria-describedby", "import-cost");
   expect(button).toBeEnabled();
   fireEvent.click(button);

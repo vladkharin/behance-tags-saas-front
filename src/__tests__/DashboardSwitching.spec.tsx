@@ -20,7 +20,7 @@ vi.mock('../utils/confetti', () => ({ fireConfetti: vi.fn() }));
 vi.mock('../services/analyticsService', () => ({
   analyticsService: {
     getUserProjects: vi.fn(),
-    importCase: vi.fn(),
+    importCase: vi.fn(), previewImport: vi.fn(),
     analyzeProject: vi.fn(),
     analyzeSelected: vi.fn(),
     removeTagFromProject: vi.fn().mockResolvedValue({ success: true }),
@@ -101,6 +101,7 @@ const mockDetailsB = {
 describe('Dashboard Demo to Real Project Switching', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    (analyticsService.previewImport as Mock).mockResolvedValue({state:'ready',id:'quote',owner:'user-123',url:mockProjectA.url,behanceId:mockProjectA.behanceId,title:'Test',phrases:['perfume'],balance:4,cost:1,expiresAt:Date.now()+600000});
     localStorage.setItem('onboarding_complete', 'true');
     (analyticsService.getUserProjects as Mock).mockResolvedValue([mockProjectA, mockProjectB]);
     (analyticsService.getProjectDetails as Mock).mockImplementation((id: string) => {
@@ -294,6 +295,19 @@ describe('Dashboard Demo to Real Project Switching', () => {
       }
     });
 
+    it('leaves the draft in the form when the user declines a quote',async()=>{
+      (analyticsService.getUserProjects as Mock).mockResolvedValueOnce([]);
+      showImport('PENDING');
+      const input=await screen.findByPlaceholderText(/gallery\/19824219/);
+      fireEvent.change(input,{target:{value:mockProjectA.url}});
+      fireEvent.submit(input.closest('form')!);
+      await screen.findByText('Подтвердить списание · 1');
+      expect(analyticsService.importCase).not.toHaveBeenCalled();
+      fireEvent.click(screen.getByText('Вернуться к редактированию'));
+      expect(input).toHaveValue(mockProjectA.url);
+      expect(analyticsService.importCase).not.toHaveBeenCalled();
+    });
+
     it('checks the project list instead of repeating an import whose response was lost', async () => {
       (analyticsService.getUserProjects as Mock).mockResolvedValueOnce([]);
       (analyticsService.importCase as Mock).mockRejectedValueOnce({ code: 'ECONNABORTED' });
@@ -301,6 +315,7 @@ describe('Dashboard Demo to Real Project Switching', () => {
       const input = await screen.findByPlaceholderText(/gallery\/19824219/);
       fireEvent.change(input, { target: { value: mockProjectA.url } });
       fireEvent.submit(input.closest('form')!);
+      fireEvent.click(await screen.findByText('Подтвердить списание · 1'));
       expect(await screen.findByRole('alert')).toHaveTextContent('Возможно, запрос уже принят');
       expect(input).toHaveValue(mockProjectA.url);
       fireEvent.click(screen.getByRole('button', { name: 'Обновить данные' }));
@@ -334,9 +349,10 @@ describe('Dashboard Demo to Real Project Switching', () => {
         expect(screen.queryByText('У этого кейса пока нет тегов')).toBeNull();
         expect(analyticsService.importCase).not.toHaveBeenCalled();
         fireEvent.click(retry);
+        fireEvent.click(await screen.findByText(language==='ru'?'Подтвердить списание · 1':'Confirm and use · 1'));
         expect(retry).toBeDisabled();
         fireEvent.click(retry);
-        expect(analyticsService.importCase).toHaveBeenCalledExactlyOnceWith(mockProjectA.url);
+        expect(analyticsService.importCase).toHaveBeenCalledExactlyOnceWith('quote',1);
         expect(analyticsService.analyzeProject).not.toHaveBeenCalled();
       } finally {
         await act(async () => { await i18n.changeLanguage('ru'); });
@@ -701,6 +717,7 @@ describe('Dashboard Demo to Real Project Switching', () => {
     const {rerender} = render(view());
     await waitFor(() => expect(screen.getByText("#perfume")).toBeInTheDocument());
     fireEvent.click(screen.getByText(action === "refresh" ? "ОБНОВИТЬ ПОЗИЦИИ" : "Загрузить теги проекта"));
+    if(action!=="refresh") fireEvent.click(await screen.findByText("Подтвердить списание · 1"));
     expect(action === "refresh" ? analyticsService.analyzeProject : analyticsService.importCase).toHaveBeenCalled();
     localStorage.setItem("token", "session-b");
     (analyticsService.getUserProjects as Mock).mockResolvedValue([mockProjectB]);

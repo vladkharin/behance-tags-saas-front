@@ -52,11 +52,21 @@ export const analyticsService = {
   },
 
   // 2. Импорт кейса
-  importCase: async (url: string, tags?: string[]): Promise<BehanceProject> => {
-    const response = await api.post<BehanceProject>("/scraper/import-case", {
-      url,
-      ...(tags?.length ? { tags } : {}),
-    });
+  previewImport: async (url: string, tags: string[] | undefined, signal: AbortSignal): Promise<ImportQuote> => {
+    const {data:{id}} = await api.post<{id:string}>("/scraper/import-preview", { url, ...(tags?.length ? {tags} : {}) }, {signal});
+    if (!id) throw new Error("Missing preview");
+    const until = Date.now()+150000;
+    while (!signal.aborted && Date.now()<until) {
+      const {data} = await api.post<ImportQuote | {state:"pending"|"failed"}>("/scraper/import-preview/status", {id}, {signal});
+      if (data.state==="ready" && data.id===id) return data;
+      if (data.state!=="pending") break;
+      await new Promise(resolve=>setTimeout(resolve,2000));
+    }
+    throw new Error("Preview unavailable");
+  },
+
+  importCase: async (id: string, cost: number): Promise<BehanceProject> => {
+    const response = await api.post<BehanceProject>("/scraper/import-case", {id,cost});
     return response.data;
   },
 
@@ -214,4 +224,9 @@ export const analyticsService = {
     const response = await api.get<BehanceProject>("/scraper/demo");
     return response.data;
   },
+};
+
+export type ImportQuote = {
+  state:"ready"; scheduled:boolean; id:string; owner:string; title:string; behanceId:string;
+  url:string; phrases:string[]; cost:number; balance:number; expiresAt:number;
 };

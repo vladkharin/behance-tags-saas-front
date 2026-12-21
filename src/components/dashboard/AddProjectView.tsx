@@ -47,16 +47,13 @@ export const AddProjectView: React.FC<AddProjectViewProps> = ({
   const count = customTagsList.length;
   const tooLong = customTagsList.findIndex(tag => [...tag].length > 120);
   const knownBalance = typeof balance === "number" && Number.isSafeInteger(balance) && balance >= 0;
-  const minimum = Math.max(1, count);
   const problem = count > 500
     ? t("modals.addProject.limitCount", { extra: count - 500 })
     : tooLong >= 0
       ? t("modals.addProject.limitLength", { index: tooLong + 1 })
       : hasCustomTags && tagsInput.trim() && count === 0
         ? t("dashboard.matrix.addNew")
-        : knownBalance && balance < minimum
-          ? t("modals.addProject.insufficient", { missing: minimum - balance })
-          : "";
+        : "";
 
   const handlePasteFromClipboard = async () => {
     try {
@@ -202,7 +199,7 @@ export const AddProjectView: React.FC<AddProjectViewProps> = ({
           )}
 
           <div id="import-cost" role="status" className="space-y-1 rounded-xl border border-blue-500/25 bg-blue-500/5 p-3 text-xs leading-relaxed">
-            <p className="font-semibold">{t("modals.addProject.cost", { count, minimum })}{" "}
+            <p className="font-semibold">{t("modals.addProject.cost", { count })}{" "}
               {knownBalance ? t("modals.addProject.balance", { balance }) : t("modals.addProject.unknown")}
             </p>
             <p>{t("modals.addProject.costHint")}</p>
