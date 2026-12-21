@@ -42,13 +42,13 @@ export function SelectedScan({ tags, available, en, busy, project, submit }: Pro
       setSending(false);
     }
   }
-  if (limit <= 0 || available >= tags.length) return null;
+  if (!Number.isSafeInteger(limit) || limit <= 0) return null;
   const button = "rounded-lg border border-current px-3 py-2 font-semibold disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2";
   return (
     <section className="my-3 rounded-xl border border-blue-500/30 bg-blue-50 p-4 text-sm text-slate-900 dark:bg-blue-950/30 dark:text-slate-100 [overflow-wrap:anywhere]">
       <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="cursor-pointer font-bold">{en ? "Check selected tags only" : "Проверить только выбранные теги"}</button>
       {open && <>
-      <p className="mt-2">{en ? "Only measured tags will change. The full scan date and the other positions stay as they are." : "Обновятся только выбранные позиции. Дата полной проверки и остальные позиции сохранятся."}</p>
+      <p className="mt-2">{en ? "Pick part of the list. Only these positions will update. The full scan date, chart selection and schedule stay unchanged." : "Выберите часть списка. Обновятся только эти позиции. Дата полной проверки, выбор линий графика и расписание сохранятся."}</p>
       <p className="my-2 font-semibold">{project}</p>
       {!review && <>
         <input type="search" aria-label={en ? "Find a tag" : "Найти тег"} placeholder={en ? "Find a tag" : "Найти тег"}
@@ -72,6 +72,12 @@ export function SelectedScan({ tags, available, en, busy, project, submit }: Pro
       <p aria-live="polite" className="mb-3">{en
         ? `Selected ${chosen.length} of ${limit} available. Credits after success: ${available - chosen.length}.`
         : `Выбрано ${chosen.length} из ${limit} доступных. После успешной проверки останется ${available - chosen.length}.`}</p>
+      {available >= tags.length && <p className="mb-2">{en
+        ? "Use the full refresh button to check every tag."
+        : "Чтобы проверить все теги, нажмите «Обновить позиции»."}</p>}
+      {review && !valid && <p role="alert">{en
+        ? "The selection or balance changed. Edit your selection."
+        : "Состав тегов или баланс изменился. Исправьте выбор."}</p>}
       <div className="flex flex-wrap gap-2">
         {review ? <>
           <button type="button" className={button} disabled={disabled} onClick={() => setReview(false)}>{en ? "Edit" : "Изменить"}</button>

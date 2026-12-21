@@ -19,6 +19,7 @@ import { ProjectsSidebar } from "../components/dashboard/ProjectsSidebar";
 import { MetricsGrid } from "../components/dashboard/MetricsGrid";
 import { RankingsChart } from "../components/dashboard/RankingsChart";
 import { additionalTags, measurementDay } from "../utils/scanChecks";
+import { PositionDrops } from "../components/dashboard/PositionDrops";
 import { SelectedScan } from "../components/dashboard/SelectedScan";
 import { ScanStatus } from "../components/dashboard/ScanStatus";
 import { TagsMatrix, type TagsMatrixHandle } from "../components/dashboard/TagsMatrix";
@@ -1104,6 +1105,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
           {isAddingNew && !isDemoMode ? (
             <AddProjectView
               key={accountId || "guest"}
+              balance={user?.tagBalance}
               hasCustomTags={planLimits.hasCustomTags}
               actionLoading={actionLoading || pendingResolveLoading}
               awaitingStatus={Boolean(loadError)}
@@ -1220,6 +1222,9 @@ export const Dashboard: React.FC<DashboardProps> = ({
                     .map((t) => t.tag)}
                 />
 
+                {(hasCurrentDetails || isDemoMode) && (
+                  <PositionDrops key={selectedProjectId} tags={projectData.tagsMatrix} status={projectData.status} en={en} />
+                )}
                 {canAudit && openReportAudit && (
                   <section className="flex flex-col gap-3 rounded-xl border border-blue-500/20 bg-blue-500/5 px-4 py-3 text-sm sm:flex-row sm:items-center sm:justify-between">
                     <div className="min-w-0 [overflow-wrap:anywhere]">

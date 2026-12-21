@@ -7,6 +7,7 @@ import { HybridTagInput } from "../ui/HybridTagInput";
 import { parseTagsInput } from "../../utils/tagParser";
 
 interface AddProjectViewProps {
+  balance?: number;
   hasCustomTags: boolean;
   actionLoading: boolean;
   awaitingStatus?: boolean;
@@ -19,6 +20,7 @@ interface AddProjectViewProps {
 }
 
 export const AddProjectView: React.FC<AddProjectViewProps> = ({
+  balance,
   hasCustomTags,
   actionLoading,
   awaitingStatus = false,
@@ -41,6 +43,20 @@ export const AddProjectView: React.FC<AddProjectViewProps> = ({
 
   const isValidBehanceUrl = isBehanceProjectUrl(urlInput);
   const disabled = actionLoading || awaitingStatus;
+  const customTagsList = hasCustomTags ? parseTagsInput(tagsInput) : [];
+  const count = customTagsList.length;
+  const tooLong = customTagsList.findIndex(tag => [...tag].length > 120);
+  const knownBalance = typeof balance === "number" && Number.isSafeInteger(balance) && balance >= 0;
+  const minimum = Math.max(1, count);
+  const problem = count > 500
+    ? t("modals.addProject.limitCount", { extra: count - 500 })
+    : tooLong >= 0
+      ? t("modals.addProject.limitLength", { index: tooLong + 1 })
+      : hasCustomTags && tagsInput.trim() && count === 0
+        ? t("dashboard.matrix.addNew")
+        : knownBalance && balance < minimum
+          ? t("modals.addProject.insufficient", { missing: minimum - balance })
+          : "";
 
   const handlePasteFromClipboard = async () => {
     try {
@@ -62,9 +78,7 @@ export const AddProjectView: React.FC<AddProjectViewProps> = ({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!isValidBehanceUrl || disabled) return;
-
-    const customTagsList = hasCustomTags ? parseTagsInput(tagsInput) : [];
+    if (!isValidBehanceUrl || disabled || problem) return;
 
     onImport(urlInput.trim(), customTagsList.length > 0 ? customTagsList : undefined);
   };
@@ -169,6 +183,7 @@ export const AddProjectView: React.FC<AddProjectViewProps> = ({
             <div className="space-y-2">
               <button
                 type="button"
+                aria-expanded={showTagsInput}
                 onClick={() => setShowTagsInput(!showTagsInput)}
                 className="text-[11px] font-bold text-behance-blue hover:underline cursor-pointer flex items-center gap-1"
               >
@@ -186,10 +201,18 @@ export const AddProjectView: React.FC<AddProjectViewProps> = ({
             </div>
           )}
 
+          <div id="import-cost" role="status" className="space-y-1 rounded-xl border border-blue-500/25 bg-blue-500/5 p-3 text-xs leading-relaxed">
+            <p className="font-semibold">{t("modals.addProject.cost", { count, minimum })}{" "}
+              {knownBalance ? t("modals.addProject.balance", { balance }) : t("modals.addProject.unknown")}
+            </p>
+            <p>{t("modals.addProject.costHint")}</p>
+            {problem && <p className="font-semibold text-red-700 dark:text-red-300">{problem}</p>}
+          </div>
           {/* SUBMIT BUTTON */}
           <button
             type="submit"
-            disabled={disabled || !isValidBehanceUrl}
+            aria-describedby="import-cost"
+            disabled={disabled || !isValidBehanceUrl || !!problem}
             className="w-full py-3.5 rounded-xl bg-behance-blue hover:bg-behance-darkBlue text-white text-xs font-black uppercase tracking-wider transition-all disabled:opacity-40 shadow-sm shadow-blue-500/20 cursor-pointer"
           >
             {actionLoading ? t("modals.addProject.submittingBtn") : t("modals.addProject.submitBtn")}
