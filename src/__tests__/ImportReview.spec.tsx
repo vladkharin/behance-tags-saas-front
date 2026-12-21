@@ -68,3 +68,20 @@ it("expires an open quote without a charge", () => {
   expect(screen.queryByText(/Подтвердить списание/)).toBeNull();
   expect(screen.getByText(/Расчёт устарел/)).toBeVisible();
 });
+
+it("offers support and editing instead of retrying a blocked English import", () => {
+  render(<ImportReview {...base} en accountConflict />);
+  expect(screen.getByRole("dialog")).toHaveAccessibleName(
+    "Project already added to another BeRanked account",
+  );
+  expect(screen.getByRole("alert")).toHaveTextContent(
+    "No checks were deducted.",
+  );
+  expect(screen.getByRole("link", { name: "contact support" })).toHaveAttribute(
+    "href",
+    "mailto:dom.craft.digital@gmail.com",
+  );
+  expect(screen.queryByText(/Recalculate|Confirm and use/)).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Change link" }));
+  expect(base.onEdit).toHaveBeenCalledOnce();
+});

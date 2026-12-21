@@ -295,6 +295,42 @@ describe('Dashboard Demo to Real Project Switching', () => {
       }
     });
 
+    it.each(['preview', 'confirmation'])('explains a different account at %s and keeps the link editable', async stage => {
+      (analyticsService.getUserProjects as Mock).mockResolvedValueOnce([]);
+      const method = stage === 'preview' ? analyticsService.previewImport : analyticsService.importCase;
+      (method as Mock).mockRejectedValueOnce({
+        isAxiosError: true, response: { status: 409, data: { code: 'PROJECT_IN_ANOTHER_ACCOUNT', message: 'private details' } },
+      });
+      showImport('PENDING');
+      const input = await screen.findByPlaceholderText(/gallery\/19824219/);
+      fireEvent.change(input, { target: { value: mockProjectA.url } });
+      fireEvent.submit(input.closest('form')!);
+      if (stage === 'confirmation') fireEvent.click(await screen.findByText('Подтвердить списание · 1'));
+      expect(await screen.findByText(/Кейс уже добавлен в другой аккаунт/)).toBeVisible();
+      expect(screen.getByRole('alert')).toHaveTextContent('Проверки не списаны');
+      expect(screen.queryByText('private details')).toBeNull();
+      expect(screen.queryByText(/Пересчитать|Подтвердить списание/)).toBeNull();
+      fireEvent.click(screen.getByText('Изменить ссылку'));
+      expect(input).toHaveValue(mockProjectA.url);
+      expect(analyticsService.importCase).toHaveBeenCalledTimes(stage === 'preview' ? 0 : 1);
+    });
+
+    it('keeps retry available for a different conflict and can calculate again', async () => {
+      (analyticsService.getUserProjects as Mock).mockResolvedValueOnce([]);
+      (analyticsService.previewImport as Mock).mockRejectedValueOnce({
+        isAxiosError: true, response: { status: 409, data: { message: 'Проект уже проверяется.' } },
+      });
+      showImport('PENDING');
+      const input = await screen.findByPlaceholderText(/gallery\/19824219/);
+      fireEvent.change(input, { target: { value: mockProjectA.url } });
+      fireEvent.submit(input.closest('form')!);
+      expect(await screen.findByRole('alert')).toHaveTextContent('Проект уже проверяется.');
+      expect(screen.queryByText(/другой аккаунт/)).toBeNull();
+      fireEvent.click(screen.getByText('Пересчитать'));
+      expect(await screen.findByText('Подтвердить списание · 1')).toBeVisible();
+      expect(analyticsService.importCase).not.toHaveBeenCalled();
+    });
+
     it('leaves the draft in the form when the user declines a quote',async()=>{
       (analyticsService.getUserProjects as Mock).mockResolvedValueOnce([]);
       showImport('PENDING');
