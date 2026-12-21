@@ -11,7 +11,7 @@ interface AddProjectViewProps {
   hasCustomTags: boolean;
   actionLoading: boolean;
   awaitingStatus?: boolean;
-  onImport: (url: string, customTags?: string[]) => Promise<void>;
+  onImport: (url: string, customTags?: string[], isCompetitor?: boolean) => Promise<void>;
   onTryDemo: () => Promise<void>;
   onOpenMobileMenu: () => void;
   onOpenVideoTutorial?: () => void;
@@ -38,6 +38,7 @@ export const AddProjectView: React.FC<AddProjectViewProps> = ({
 
   const [editedUrl, setUrlInput] = useState<string | null>(null);
   const urlInput = editedUrl ?? initialUrl;
+  const [isCompetitor, setCompetitor] = useState(false);
   const [tagsInput, setTagsInput] = useState("");
   const [showTagsInput, setShowTagsInput] = useState(false);
 
@@ -77,7 +78,9 @@ export const AddProjectView: React.FC<AddProjectViewProps> = ({
     e.preventDefault();
     if (!isValidBehanceUrl || disabled || problem) return;
 
-    onImport(urlInput.trim(), customTagsList.length > 0 ? customTagsList : undefined);
+    const tags = customTagsList.length ? customTagsList : undefined;
+    if (isCompetitor) void onImport(urlInput.trim(), tags, true);
+    else void onImport(urlInput.trim(), tags);
   };
 
   return (
@@ -176,6 +179,18 @@ export const AddProjectView: React.FC<AddProjectViewProps> = ({
           )}
 
           {/* CUSTOM TAGS ACCORDION */}
+          <fieldset className="min-w-0 space-y-2" disabled={disabled}>
+            <legend className="text-xs font-bold">{t("modals.addProject.trackAs")}</legend>
+            <div className="grid grid-cols-2 gap-2">
+              {[false, true].map(value => (
+                <label key={String(value)} className={`flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border p-2 text-xs font-semibold ${isCompetitor === value ? "border-blue-500 bg-blue-500/10" : "border-zinc-300 dark:border-zinc-700"}`}>
+                  <input type="radio" name="monitor-label" value={value ? "competitor" : "own"} checked={isCompetitor === value} onChange={() => setCompetitor(value)} />
+                  {t(value ? "modals.addProject.competitor" : "modals.addProject.mine")}
+                </label>
+              ))}
+            </div>
+            {isCompetitor && <p className="text-xs leading-relaxed">{t("modals.addProject.monitorHint")}</p>}
+          </fieldset>
           {hasCustomTags && (
             <div className="space-y-2">
               <button

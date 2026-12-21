@@ -2,7 +2,15 @@ import { useMemo, useState } from "react";
 import { searchIdeas, type IdeaKind } from "../../utils/searchIdeas";
 import { copyText } from "../../utils/clipboard";
 
-type Props = {
+export type IdeaActions = {
+  publicTags?: string[];
+  savedIdeas?: string[];
+  updateIdeas?: (
+    action: "save" | "remove",
+    phrases: string[],
+  ) => Promise<boolean>;
+};
+type Props = IdeaActions & {
   title: string;
   active: string[];
   en: boolean;
@@ -20,8 +28,37 @@ export function SearchIdeas({
   en,
   busy,
   onDraft,
+  publicTags = [],
+  savedIdeas = [],
+  updateIdeas,
   onDirty,
 }: Props) {
+  const [saving, setSaving] = useState(false);
+  const [notice, setNotice] = useState("");
+  const [evidence, setEvidence] = useState("");
+  const [supportedOnly, setSupportedOnly] = useState(false);
+  const words = (s: string) => s.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+  const fields = new Set(words([title, ...publicTags].join(" ")));
+  const known = new Set([...fields, ...words(evidence)]);
+  function supported(phrase: string, source = known) {
+    const tokens = words(phrase);
+    return tokens.length > 0 && tokens.every((token) => source.has(token));
+  }
+  async function persist(action: "save" | "remove", phrases: string[]) {
+    if (!updateIdeas || busy || saving || !phrases.length) return;
+    setSaving(true);
+    const ok = await updateIdeas(action, phrases).catch(() => false);
+    setSaving(false);
+    setNotice(
+      ok
+        ? en
+          ? "Saved list updated. No checks used."
+          : "Список обновлён. Проверки не списаны."
+        : en
+          ? "Could not save. Check the 500 phrase limit and retry."
+          : "Не удалось сохранить. Проверьте лимит в 500 фраз и попробуйте снова.",
+    );
+  }
   const [services, setServices] = useState("");
   const [niches, setNiches] = useState("");
   const [choice, setChoice] = useState<string[]>([]);
@@ -42,8 +79,9 @@ export function SearchIdeas({
     combined: en ? "Service and niche" : "Услуга и ниша",
     candidate: en ? "Title contains" : "В названии",
   };
-  const visible = ideas.filter((i) => group === "all" || i.kind === group);
-  const picked = ideas
+  const eligible = ideas.filter((i) => !supportedOnly || supported(i.phrase));
+  const visible = eligible.filter((i) => group === "all" || i.kind === group);
+  const picked = eligible
     .filter((i) => choice.includes(i.phrase))
     .map((i) => i.phrase);
   function edit(a: string, b: string) {
@@ -59,7 +97,7 @@ export function SearchIdeas({
     setChoice(list);
     setCopied("");
     setFallback("");
-    onDirty(Boolean(a.trim() || b.trim() || list.length));
+    onDirty(Boolean(a.trim() || b.trim() || list.length || evidence.trim()));
   }
   async function copy() {
     const text = picked.join("\n");
@@ -86,6 +124,109 @@ export function SearchIdeas({
             ? "Use only services and niches shown in this project. Separate phrases with commas or new lines. Up to 200 combinations. Demand and rankings are unknown."
             : "Укажите только то, что есть в кейсе. Разделяйте фразы запятыми или переносами строк. Получится до 200 сочетаний. Спрос и позиции пока неизвестны."}
         </p>
+        {updateIdeas && (
+          <section className="space-y-2 rounded-xl border border-zinc-400/30 p-3">
+            <h4 className="font-semibold">
+              {en ? "Saved for this project" : "Отложено для кейса"} ·{" "}
+              {savedIdeas.length}/500
+            </h4>
+            <p className="text-xs [overflow-wrap:anywhere]">
+              {title} ·{" "}
+              {en
+                ? "Only in your account. Saving a phrase does not start tracking it."
+                : "Только в вашем аккаунте. Отложенные фразы не запускают проверку."}
+            </p>
+            {savedIdeas.length > 0 && (
+              <ul className="max-h-52 overflow-auto">
+                {savedIdeas.map((phrase) => (
+                  <li
+                    className="flex flex-wrap items-center gap-2 border-t border-zinc-400/20 py-2 [overflow-wrap:anywhere]"
+                    key={phrase}
+                  >
+                    <span className="min-w-0 flex-1">{phrase}</span>
+                    {active.includes(phrase) ? (
+                      <small>{en ? "Tracked" : "На проверке"}</small>
+                    ) : (
+                      <button
+                        type="button"
+                        className={button}
+                        disabled={busy || saving}
+                        onClick={() => onDraft([phrase])}
+                      >
+                        {en ? "To editor" : "В редактор"}
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      disabled={saving || busy}
+                      className={button}
+                      aria-label={
+                        (en ? "Remove from saved" : "Убрать из отложенных") +
+                        " " +
+                        phrase
+                      }
+                      onClick={() => persist("remove", [phrase])}
+                    >
+                      {en ? "Remove" : "Убрать"}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <span role="status" className="block text-xs">
+              {notice}
+            </span>
+          </section>
+        )}
+        <label className="block text-xs font-semibold">
+          {en
+            ? "What the project shows (optional)"
+            : "Что показано в кейсе (необязательно)"}
+          <textarea
+            className={controls + " mt-1 ym-disable-keys"}
+            maxLength={2000}
+            rows={2}
+            placeholder={
+              en
+                ? "Coffee shop logo and packaging"
+                : "Логотип и упаковка для кафе"
+            }
+            value={evidence}
+            onChange={(e) => {
+              setEvidence(e.target.value);
+              if (supportedOnly) {
+                const next = new Set([...fields, ...words(e.target.value)]);
+                select(choice.filter((phrase) => supported(phrase, next)));
+              }
+              onDirty(
+                Boolean(
+                  e.target.value.trim() ||
+                  services.trim() ||
+                  niches.trim() ||
+                  choice.length,
+                ),
+              );
+            }}
+          />
+        </label>
+        <p className="text-xs">
+          {en
+            ? "Use the description to judge relevance. Behance does not use it to match search terms."
+            : "Описание помогает оценить смысл фразы. Behance не использует описание для поиска по словам."}
+        </p>
+        <label className="flex items-center gap-2 text-xs">
+          <input
+            type="checkbox"
+            checked={supportedOnly}
+            onChange={(e) => {
+              setSupportedOnly(e.target.checked);
+              select([]);
+            }}
+          />
+          {en
+            ? "Only phrases whose words occur in the title, public tags or your description. Changing this filter clears the selection."
+            : "Только фразы, все слова которых есть в названии, публичных тегах или вашем описании. Смена фильтра снимает выбор."}
+        </label>
         {(services || niches || choice.length > 0) && (
           <button
             type="button"
@@ -187,8 +328,8 @@ export function SearchIdeas({
                 >
                   {g === "all" ? (en ? "All" : "Все") : labels[g]} ·{" "}
                   {g === "all"
-                    ? ideas.length
-                    : ideas.filter((i) => i.kind === g).length}
+                    ? eligible.length
+                    : eligible.filter((i) => i.kind === g).length}
                 </button>
               ))}
             </div>
@@ -222,7 +363,18 @@ export function SearchIdeas({
                       <span className="min-w-0">
                         <b>{phrase}</b>
                         <small className="block opacity-80">
-                          {reasons[kind]} · {source}
+                          {reasons[kind]} · {source} ·{" "}
+                          {supported(phrase, fields)
+                            ? en
+                              ? "All words in the title or public tags"
+                              : "Все слова есть в названии или публичных тегах"
+                            : supported(phrase)
+                              ? en
+                                ? "Some words found only in your description"
+                                : "Есть слова только из вашего описания"
+                              : en
+                                ? "Check relevance"
+                                : "Проверьте соответствие"}
                         </small>
                       </span>
                     </label>
@@ -242,6 +394,16 @@ export function SearchIdeas({
               </>
             )}
             <div className="flex flex-wrap items-center gap-2">
+              {updateIdeas && (
+                <button
+                  type="button"
+                  className={button}
+                  disabled={busy || saving || !picked.length}
+                  onClick={() => persist("save", picked)}
+                >
+                  {en ? "Save for later" : "Отложить"} · {picked.length}
+                </button>
+              )}
               <button
                 type="button"
                 className={button + " bg-blue-700 text-white"}

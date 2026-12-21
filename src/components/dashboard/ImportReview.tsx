@@ -71,8 +71,8 @@ export function ImportReview({
           >
             {accountConflict
               ? en
-                ? "Project already added to another BeRanked account"
-                : "Кейс уже добавлен в другой аккаунт BeRanked"
+                ? "Refresh the project list"
+                : "Обновите список проектов"
               : en
                 ? "Review scan cost"
                 : "Стоимость проверки"}
@@ -96,6 +96,10 @@ export function ImportReview({
           >
             {url}
           </a>
+          {quote && <p className="font-semibold">
+            {quote.isCompetitor ? (en ? "Competitor" : "Конкурент") : (en ? "My project" : "Мой кейс")}
+            {quote.existing && (en ? " · Already tracked. This will update your project and keep its label and schedule." : " · Уже отслеживается. Обновим этот кейс, сохранив метку и расписание.")}
+          </p>}
           <p>
             {accountConflict
               ? en
@@ -114,8 +118,8 @@ export function ImportReview({
             </p>
             <p>
               {en
-                ? "If you added this project, sign in to the account you used. If this is your work and you need help, "
-                : "Если вы добавляли кейс, войдите в тот аккаунт. Если вы автор работы и вам нужна помощь, "}
+                ? "Check the link and try again. If this keeps happening, "
+                : "Проверьте ссылку и повторите расчёт. Если проблема осталась, "}
               <a
                 className="font-bold underline underline-offset-2"
                 href="mailto:dom.craft.digital@gmail.com"
@@ -210,6 +214,7 @@ export function ImportReview({
                 </details>
               </>
             )}
+            {!quote.scheduled && <p className="text-xs">{en ? "Automatic checks are off." : "Автопроверка выключена."}</p>}
             {quote.scheduled && (
               <p className="text-xs leading-relaxed">
                 {en

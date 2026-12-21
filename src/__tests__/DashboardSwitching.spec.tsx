@@ -295,7 +295,7 @@ describe('Dashboard Demo to Real Project Switching', () => {
       }
     });
 
-    it.each(['preview', 'confirmation'])('explains a different account at %s and keeps the link editable', async stage => {
+    it.each(['preview', 'confirmation'])('handles legacy servers privately at %s and keeps the link editable', async stage => {
       (analyticsService.getUserProjects as Mock).mockResolvedValueOnce([]);
       const method = stage === 'preview' ? analyticsService.previewImport : analyticsService.importCase;
       (method as Mock).mockRejectedValueOnce({
@@ -306,7 +306,8 @@ describe('Dashboard Demo to Real Project Switching', () => {
       fireEvent.change(input, { target: { value: mockProjectA.url } });
       fireEvent.submit(input.closest('form')!);
       if (stage === 'confirmation') fireEvent.click(await screen.findByText('Подтвердить списание · 1'));
-      expect(await screen.findByText(/Кейс уже добавлен в другой аккаунт/)).toBeVisible();
+      expect(await screen.findByText("Обновите список проектов")).toBeVisible();
+      expect(screen.queryByText(/другой аккаунт/)).toBeNull();
       expect(screen.getByRole('alert')).toHaveTextContent('Проверки не списаны');
       expect(screen.queryByText('private details')).toBeNull();
       expect(screen.queryByText(/Пересчитать|Подтвердить списание/)).toBeNull();

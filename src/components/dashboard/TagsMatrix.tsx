@@ -1,6 +1,6 @@
 import { rankCounts, rankGroup, type RankFilter } from "../../utils/rankGroup";
 import { parseTagsInput } from "../../utils/tagParser";
-import { SearchIdeas } from "./SearchIdeas";
+import { SearchIdeas, type IdeaActions } from "./SearchIdeas";
 import { additionalTags } from "../../utils/scanChecks";
 import { copyText } from "../../utils/clipboard";
 import React, { useState, useMemo, useCallback } from "react";
@@ -13,11 +13,12 @@ import { getNotFoundHelp } from "../../utils/notFoundHelp";
 import { NotFoundHelp } from "./NotFoundHelp";
 
 export interface TagsMatrixHandle {
+  appendDraft: (phrases: string[]) => void;
   hasDraft: () => boolean;
   showAll: () => void;
 }
 
-interface TagsMatrixProps {
+interface TagsMatrixProps extends IdeaActions {
   ref?: React.Ref<TagsMatrixHandle>;
   tagBalance?: number;
   tags: TagMatrixItem[];
@@ -49,7 +50,7 @@ export const TagsMatrix: React.FC<TagsMatrixProps> = ({
   visibleTags,
   onToggleTag,
   onToggleAllTags,
-  projectTitle,
+  projectTitle, publicTags, savedIdeas, updateIdeas,
   activeFilter,
   hasCustomTags,
   isBusy,
@@ -79,7 +80,16 @@ export const TagsMatrix: React.FC<TagsMatrixProps> = ({
   const [onlyRising, setOnlyRising] = useState(false);
 
   const titleRef = React.useRef<HTMLHeadingElement>(null);
+  const appendDraft = useCallback((phrases: string[]) => {
+    setNewTagsInput(prev => {
+      const draft = new Set(parseTagsInput(prev));
+      return [prev.trim(), ...phrases.filter(t => !draft.has(t))].filter(Boolean).join("\n");
+    });
+    setShowAddForm(true);
+    requestAnimationFrame(() => editor.current?.querySelector("textarea")?.focus());
+  }, []);
   React.useImperativeHandle(ref, () => ({
+    appendDraft,
     hasDraft: () => !!newTagsInput.trim() || isSubmittingTags || ideasDirty,
     showAll: () => {
       onFilterChange?.("all");
@@ -87,7 +97,7 @@ export const TagsMatrix: React.FC<TagsMatrixProps> = ({
       setOnlyRising(false);
       titleRef.current?.focus();
     },
-  }), [onFilterChange, newTagsInput, isSubmittingTags, ideasDirty]);
+  }), [appendDraft, onFilterChange, newTagsInput, isSubmittingTags, ideasDirty]);
 
   const dateFormat = useMemo(() => new Intl.DateTimeFormat(
     i18n.language.startsWith("en") ? "en-US" : "ru-RU",
@@ -491,14 +501,8 @@ export const TagsMatrix: React.FC<TagsMatrixProps> = ({
       {hasCustomTags && projectTitle && (
         <SearchIdeas title={projectTitle} active={tags.map(t => t.tag)} en={i18n.language.startsWith("en")}
           busy={isBusy || !!isResultLoading || isSubmittingTags} onDirty={setIdeasDirty}
-          onDraft={phrases => {
-            setNewTagsInput(prev => {
-              const draft = new Set(parseTagsInput(prev));
-              return [prev.trim(), ...phrases.filter(t => !draft.has(t))].filter(Boolean).join("\n");
-            });
-            setShowAddForm(true);
-            requestAnimationFrame(() => editor.current?.querySelector("textarea")?.focus());
-          }} />
+          publicTags={publicTags} savedIdeas={savedIdeas} updateIdeas={updateIdeas}
+          onDraft={appendDraft} />
       )}
       {/* 3. EXPANDABLE ADD TAG FORM */}
       {showAddForm && hasCustomTags && (

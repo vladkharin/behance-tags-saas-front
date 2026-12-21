@@ -72,7 +72,7 @@ it("expires an open quote without a charge", () => {
 it("offers support and editing instead of retrying a blocked English import", () => {
   render(<ImportReview {...base} en accountConflict />);
   expect(screen.getByRole("dialog")).toHaveAccessibleName(
-    "Project already added to another BeRanked account",
+    "Refresh the project list",
   );
   expect(screen.getByRole("alert")).toHaveTextContent(
     "No checks were deducted.",
@@ -84,4 +84,15 @@ it("offers support and editing instead of retrying a blocked English import", ()
   expect(screen.queryByText(/Recalculate|Confirm and use/)).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Change link" }));
   expect(base.onEdit).toHaveBeenCalledOnce();
+});
+
+it("identifies the private label, automatic scans and reuse before payment", () => {
+  const p = {...quote, isCompetitor:true, scheduled:false};
+  const {rerender}=render(<ImportReview {...base} quote={p}/>);
+  expect(screen.getByText("Конкурент")).toBeVisible();
+  expect(screen.getByText("Автопроверка выключена.")).toBeVisible();
+  rerender(<ImportReview {...base} en quote={{...p, existing:true, scheduled:true}} />);
+  expect(screen.getByText(/Competitor.*Already tracked/)).toBeVisible();
+  expect(screen.getByText(/Automatic checks are on/)).toBeVisible();
+  expect(base.onConfirm).not.toHaveBeenCalled();
 });

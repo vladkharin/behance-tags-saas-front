@@ -52,8 +52,8 @@ export const analyticsService = {
   },
 
   // 2. Импорт кейса
-  previewImport: async (url: string, tags: string[] | undefined, signal: AbortSignal): Promise<ImportQuote> => {
-    const {data:{id}} = await api.post<{id:string}>("/scraper/import-preview", { url, ...(tags?.length ? {tags} : {}) }, {signal});
+  previewImport: async (url: string, tags: string[] | undefined, signal: AbortSignal, isCompetitor = false): Promise<ImportQuote> => {
+    const {data:{id}} = await api.post<{id:string}>("/scraper/import-preview", { url, ...(isCompetitor ? {isCompetitor} : {}), ...(tags?.length ? {tags} : {}) }, {signal});
     if (!id) throw new Error("Missing preview");
     const until = Date.now()+150000;
     while (!signal.aborted && Date.now()<until) {
@@ -63,6 +63,18 @@ export const analyticsService = {
       await new Promise(resolve=>setTimeout(resolve,2000));
     }
     throw new Error("Preview unavailable");
+  },
+
+  updateIdeas: async (id:string,action:"save"|"remove",phrases:string[]) => {
+    const {data} = await api.patch<{projectId:string;savedIdeas:string[]}>(`/scraper/projects/${id}/ideas`, {action,phrases});
+    if (data.projectId!==id || !Array.isArray(data.savedIdeas) || !data.savedIdeas.every(p=>typeof p==="string")) throw new Error("Invalid saved list");
+    return data.savedIdeas;
+  },
+
+  setProjectLabel: async (id: string, isCompetitor: boolean) => {
+    const response = await api.patch<{id:string; isCompetitor:boolean}>(`/scraper/projects/${id}/label`, {isCompetitor});
+    if (response.data.id !== id || response.data.isCompetitor !== isCompetitor) throw new Error("Invalid label response");
+    return response.data;
   },
 
   importCase: async (id: string, cost: number): Promise<BehanceProject> => {
@@ -227,6 +239,7 @@ export const analyticsService = {
 };
 
 export type ImportQuote = {
+  isCompetitor?: boolean; existing?: boolean;
   state:"ready"; scheduled:boolean; id:string; owner:string; title:string; behanceId:string;
   url:string; phrases:string[]; cost:number; balance:number; expiresAt:number;
 };

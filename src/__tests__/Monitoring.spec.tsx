@@ -172,3 +172,23 @@ it("offers the reviewed column for manual copy when clipboard access fails", asy
   );
   expect(onDraft).not.toHaveBeenCalled();
 });
+
+it("marks a public project as a competitor without starting an import", () => {
+  const onImport = vi.fn();
+  const url = "https://www.behance.net/gallery/255061209/BeRanked";
+  render(
+    <ThemeContext.Provider value={{theme:"dark",toggleTheme:vi.fn()}}>
+      <ToastProvider>
+        <AddProjectView hasCustomTags actionLoading={false} onImport={onImport} initialUrl={url}
+          onTryDemo={vi.fn()} onOpenMobileMenu={vi.fn()} />
+      </ToastProvider>
+    </ThemeContext.Provider>
+  );
+  expect(screen.getByRole("radio", {name:"Мой кейс"})).toBeChecked();
+  const competitor = screen.getByRole("radio", {name:"Конкурент"});
+  fireEvent.click(competitor);
+  expect(screen.getByText(/Для нового конкурента автопроверка выключена/)).toBeVisible();
+  expect(onImport).not.toHaveBeenCalled();
+  fireEvent.submit(competitor.closest("form")!);
+  expect(onImport).toHaveBeenCalledWith(url, undefined, true);
+});

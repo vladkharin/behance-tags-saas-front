@@ -26,6 +26,10 @@ export interface TagMatrixItem {
 export interface BehanceProject {
   id: string;
   behanceId: string;
+  isCompetitor?: boolean;
+  publicTags?: string[];
+  publicTagsAt?: string | null;
+  savedIdeas?: {phrase:string}[];
   thumbnail?: string;
   authorName?: string;
   title: string;
@@ -108,6 +112,7 @@ export interface DashboardSummaryResponse {
 export interface ProjectOverviewItem {
   id: string;
   behanceId: string;
+  isCompetitor?: boolean;
   title: string;
   url: string;
   views: number;

@@ -1,3 +1,4 @@
+import { CompetitorPositions } from "../components/dashboard/CompetitorPositions";
 import { rankCounts, type RankFilter } from "../utils/rankGroup";
 import { DemoPreview } from "../components/dashboard/DemoPreview";
 import { CaseOwner } from "../context/caseOwner";
@@ -620,7 +621,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
   // Opening the review never creates a project or resolves a pending link.
   const [review,setReview] = useState<{
-    url:string; tags?:string[]; owner:string; request:AbortController;
+    url:string; tags?:string[]; isCompetitor:boolean; owner:string; request:AbortController;
     valid:()=>boolean; quote?:ImportQuote; error?:string; accountConflict?:boolean;
   } | null>(null);
   const reviewRequest=useRef<AbortController|null>(null);
@@ -630,18 +631,18 @@ export const Dashboard: React.FC<DashboardProps> = ({
     reviewRequest.current=null;
     setReview(null);
   };
-  const handleImport = async (url: string, customTags?: string[]) => {
+  const handleImport = async (url: string, customTags?: string[], isCompetitor = false) => {
     const valid=captureAction();
     if (!valid() || !accountId || isDemoMode || actionLoading || loadError) return;
     reviewRequest.current?.abort();
     const request=new AbortController();
     reviewRequest.current=request;
-    const draft={url,tags:customTags,owner:accountId,request,valid};
+    const draft={url,tags:customTags,isCompetitor,owner:accountId,request,valid};
     setReview(draft);
     try {
-      const quote=await analyticsService.previewImport(url,customTags,request.signal);
+      const quote=await analyticsService.previewImport(url,customTags,request.signal,isCompetitor);
       if(!valid() || request.signal.aborted) return;
-      if(!quote.id || quote.owner!==accountId || !quote.behanceId ||
+      if((isCompetitor && !quote.existing && (!quote.isCompetitor || quote.scheduled !== false)) || !quote.id || quote.owner!==accountId || !quote.behanceId ||
         new URL(url).pathname.split("/")[2]!==quote.behanceId ||
         !Number.isSafeInteger(quote.cost)||quote.cost<0||!Number.isSafeInteger(quote.balance)||quote.balance<0||
         !Number.isSafeInteger(quote.expiresAt)||!Array.isArray(quote.phrases)||
@@ -748,6 +749,38 @@ export const Dashboard: React.FC<DashboardProps> = ({
     } catch (err) {
       if (!isCurrent()) return;
       reportScanError(err, t("dashboard.toasts.importError"));
+    } finally {
+      if (isCurrent()) setActionLoading(false);
+    }
+  };
+
+  const updateIdeas = async (action: "save" | "remove", phrases: string[]) => {
+    const valid = captureAction();
+    if (!valid() || !hasCurrentDetails || !report || report.userId !== accountId || !phrases.length || isDemoMode) return false;
+    try {
+      const result = await analyticsService.updateIdeas(report.id, action, phrases);
+      if (!valid()) return false;
+      setProjectData(data => data?.activeProject.id === report.id ? {
+        ...data, activeProject: {...data.activeProject, savedIdeas:result.map(phrase=>({phrase}))}
+      } : data);
+      return true;
+    } catch { return false; }
+  };
+
+  const changeLabel = async (id: string, isCompetitor: boolean) => {
+    const isCurrent = captureAction();
+    if (!isCurrent() || !hasCurrentDetails || isDemoMode || id !== selectedProjectId ||
+        report?.userId !== accountId || actionLoading || isSelectedProjectBusy) return;
+    setActionLoading(true);
+    try {
+      await analyticsService.setProjectLabel(id, isCompetitor);
+      if (!isCurrent()) return;
+      setProjects(list => list.map(p => p.id === id ? {...p, isCompetitor} : p));
+      setProjectData(data => data?.activeProject.id === id ? {...data,activeProject:{...data.activeProject,isCompetitor}} : data);
+      showToast(en ? "Label saved. Schedule unchanged." : "Метка сохранена. Расписание осталось прежним.", "success");
+      await refreshData(id, "open");
+    } catch {
+      if (isCurrent()) showToast(en ? "Could not verify the label. Refresh the list." : "Не удалось подтвердить смену метки. Обновите список.", "error");
     } finally {
       if (isCurrent()) setActionLoading(false);
     }
@@ -1003,7 +1036,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
       {review && !isDemoMode && review.owner===accountId && review.valid() && (
         <ImportReview key={review.accountConflict ? "conflict" : review.quote?.id || "loading"} en={en} account={user?.id===accountId && user.email || accountId}
           url={review.url} quote={review.quote} error={review.error} accountConflict={review.accountConflict}
-          onEdit={dismissReview} onRetry={()=>void handleImport(review.url,review.tags)}
+          onEdit={dismissReview} onRetry={()=>void handleImport(review.url,review.tags,review.isCompetitor)}
           onConfirm={quote=>void confirmImport(quote)} />
       )}
       {/* ONBOARDING WELCOME MODAL */}
@@ -1186,6 +1219,21 @@ export const Dashboard: React.FC<DashboardProps> = ({
                   onDeleteProject={handleDeleteProject}
                 />
 
+                {hasCurrentDetails && selectedProjectInSidebar?.userId === accountId && report?.userId === accountId && (
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
+                    <label className="flex items-center gap-2 font-semibold">
+                      {en ? "Label" : "Метка"}
+                      <select className="min-h-10 rounded-xl border border-zinc-300 bg-white px-3 dark:border-zinc-700 dark:bg-zinc-900"
+                        disabled={actionLoading || isSelectedProjectBusy}
+                        value={selectedProjectInSidebar.isCompetitor ? "competitor" : "own"}
+                        onChange={event => void changeLabel(selectedProjectInSidebar.id, event.target.value === "competitor")}>
+                        <option value="own">{t("modals.addProject.mine")}</option>
+                        <option value="competitor">{t("modals.addProject.competitor")}</option>
+                      </select>
+                    </label>
+                    <span>{en ? "Only visible to you. Changing the label keeps the schedule." : "Видна только вам. Смена метки сохраняет расписание."}</span>
+                  </div>
+                )}
                 {hasCurrentDetails && projectData.tagsMatrix.length > 0 && (
                   <ScanStatus
                     lastAnalyzedAt={projectData.lastAnalyzedAt}
@@ -1215,6 +1263,12 @@ export const Dashboard: React.FC<DashboardProps> = ({
                 {hasCurrentDetails && projectData.activeProject.updatedAt && (
                   <SelectedScan key={`scan-${selectedProjectId}`} en={en} tags={projectData.tagsMatrix} project={projectData.activeProject.title}
                     available={projectData.tagBalance} busy={actionLoading || isSelectedProjectBusy} submit={handleSelectedScan} />
+                )}
+
+                {hasCurrentDetails && accountId && report && report.userId === accountId && !report.isCompetitor && (
+                  <CompetitorPositions key={accountId + ":" + report.id} project={report} projects={projects} en={en}
+                    busy={actionLoading || isSelectedProjectBusy} capture={captureAction}
+                    onDraft={planLimits.hasCustomTags ? phrases=>tagsRef.current?.appendDraft(phrases) : undefined} />
                 )}
 
                 {/* 2. VERDICT STATUS & TRAFFIC LIGHT */}
@@ -1263,6 +1317,9 @@ export const Dashboard: React.FC<DashboardProps> = ({
                   visibleTags={visibleTags}
                   key={`matrix-${selectedProjectId}`}
                   projectTitle={projectData.activeProject.title}
+                  publicTags={report?.publicTagsAt ? report.publicTags : undefined}
+                  savedIdeas={report?.savedIdeas?.map(i=>i.phrase)}
+                  updateIdeas={hasCurrentDetails && report?.userId === accountId && !isDemoMode ? updateIdeas : undefined}
                   tagColors={tagColors}
                   activeFilter={activeFilter}
                   hasCustomTags={planLimits.hasCustomTags}

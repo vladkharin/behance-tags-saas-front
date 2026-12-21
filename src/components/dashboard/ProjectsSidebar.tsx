@@ -215,6 +215,7 @@ export const ProjectsSidebar: React.FC<ProjectsSidebarProps> = ({
                         isActive ? "text-white/80" : "opacity-50"
                       }`}
                     >
+                      {p.isCompetitor && <strong>{t("modals.addProject.competitor")} · </strong>}
                       {status === "FAILED"
                         ? t("dashboard.status.failed")
                         : status === "PENDING"
