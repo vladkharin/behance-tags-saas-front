@@ -1,3 +1,4 @@
+import { type RankFilter } from "../../utils/rankGroup";
 import { copyText } from "../../utils/clipboard";
 import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -8,7 +9,8 @@ interface Stats {
   top10: number;
   potential: number;
   total: number;
-  visibility: number;
+  lower: number;
+  unmeasured: number;
   lost: number;
 }
 
@@ -17,8 +19,8 @@ interface MetricsGridProps {
   views: number;
   appreciations: number;
   comments: number;
-  activeFilter: "all" | "top10" | "potential" | "lost";
-  onFilterChange: (filter: "all" | "top10" | "potential" | "lost") => void;
+  activeFilter: RankFilter;
+  onFilterChange: (filter: RankFilter) => void;
   tags?: string[];
   top10Tags?: string[];
   onCopyTags?: () => void;
@@ -221,7 +223,7 @@ export const MetricsGrid: React.FC<MetricsGridProps> = ({
       </div>
 
       {/* 2. TRAFFIC LIGHT STATUS BUTTONS */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 pt-4">
         {/* 🟢 TOP 10 */}
         <button
           onClick={() => onFilterChange(activeFilter === "top10" ? "all" : "top10")}
@@ -270,6 +272,14 @@ export const MetricsGrid: React.FC<MetricsGridProps> = ({
           </span>
         </button>
 
+        <button type="button" aria-pressed={activeFilter === "lower"}
+          onClick={() => onFilterChange(activeFilter === "lower" ? "all" : "lower")}
+          className="rounded-xl border border-blue-500/30 bg-blue-500/5 p-3.5 text-left hover:border-blue-500 aria-pressed:ring-2 aria-pressed:ring-blue-500">
+          <span className="flex items-center justify-between gap-2 text-xs font-bold">
+            {t("dashboard.metrics.lowerTitle")}<strong className="text-lg">{stats.lower}</strong>
+          </span>
+          <span className="mt-1 block text-[10px] opacity-80">{t("dashboard.metrics.lowerHint")}</span>
+        </button>
         {/* ⚪ OUT OF TOP */}
         <button
           onClick={() => onFilterChange(activeFilter === "lost" ? "all" : "lost")}
@@ -295,6 +305,11 @@ export const MetricsGrid: React.FC<MetricsGridProps> = ({
         </button>
       </div>
 
+      {stats.unmeasured > 0 && <button type="button" aria-pressed={activeFilter === "unmeasured"}
+        className="mt-2 text-xs underline underline-offset-4 aria-pressed:font-bold"
+        onClick={() => onFilterChange(activeFilter === "unmeasured" ? "all" : "unmeasured")}>
+        {t("dashboard.metrics.unmeasured")} ({stats.unmeasured})
+      </button>}
       {/* 3. CASE STATS (VIEWS, LIKES, COMMENTS) */}
       <div className="flex items-center gap-4 md:gap-6 pt-4 mt-4 border-t border-zinc-200 dark:border-white/10 text-xs font-medium opacity-70 flex-wrap">
         <span>{t("dashboard.metrics.behanceStats")}</span>

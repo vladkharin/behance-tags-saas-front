@@ -454,7 +454,7 @@ describe('Dashboard Demo to Real Project Switching', () => {
       showSchedule(3);
       fireEvent.click(await screen.findByText(/Добавить тег/));
       const input = screen.getByPlaceholderText(i18n.t('modals.addProject.hybridTagPlaceholder'));
-      const submit = screen.getByRole('button', { name: 'Проверить' });
+      const submit = screen.getByRole('button', { name: /Запустить проверку · списать/ });
       fireEvent.change(input, { target: { value: '#Perfume, packaging   DESIGN' } });
       expect(submit).toBeDisabled();
       const over = '1. Poster\t#Packaging design|2. Textile';

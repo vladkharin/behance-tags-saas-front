@@ -1,3 +1,4 @@
+import { rankCounts, type RankFilter } from "../utils/rankGroup";
 import { DemoPreview } from "../components/dashboard/DemoPreview";
 import { CaseOwner } from "../context/caseOwner";
 import { CaseWorkspace } from "../context/caseWorkspace";
@@ -144,7 +145,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
   const [actionLoading, setActionLoading] = useState(false);
   const [isPolling, setIsPolling] = useState(false);
   const [isAddingNew, setIsAddingNew] = useState(false);
-  const [activeFilter, setActiveFilter] = useState<"all" | "top10" | "potential" | "lost">("all");
+  const [activeFilter, setActiveFilter] = useState<RankFilter>("all");
   const [isShareCardOpen, setIsShareCardOpen] = useState(false);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
   const [pendingProject, setPendingProject] = useState<AccountPendingProject | null>(null);
@@ -283,18 +284,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
     report && report.userId === accountId && report.behanceId && report.behanceId === selectedProjectInSidebar?.behanceId &&
     selectedProjectInSidebar.userId === accountId && report.title?.trim() && report.title !== "Importing...";
 
-  const stats = useMemo(() => {
-    if (!projectData || !projectData.tagsMatrix) {
-      return { top10: 0, potential: 0, total: 0, lost: 0, visibility: 0 };
-    }
-    const matrix = projectData.tagsMatrix;
-    const top10 = matrix.filter((t) => typeof t.currentRank === "number" && t.currentRank >= 1 && t.currentRank <= 10).length;
-    const potential = matrix.filter((t) => typeof t.currentRank === "number" && t.currentRank > 10 && t.currentRank <= 30).length;
-    const total = matrix.length;
-    const lost = matrix.filter(t => t.currentRank === -1).length;
-    const visibility = total > 0 ? Math.round((top10 / total) * 100) : 0;
-    return { top10, potential, total, lost, visibility };
-  }, [projectData]);
+  const stats = useMemo(() => rankCounts(projectData?.tagsMatrix ?? []), [projectData]);
 
   // Color assignments for tags on charts
   const tagColors = useMemo(() => {
@@ -318,59 +308,6 @@ export const Dashboard: React.FC<DashboardProps> = ({
       return rankA - rankB;
     });
   }, [projectData, history, hasCurrentDetails]);
-
-  // Dynamic smart suggestions based on active project title and niche
-  const suggestedTags = useMemo(() => {
-    if (isDemoMode || selectedProjectId === MOCK_DEMO_PROJECT.id) {
-      return ["smartwatch", "applewatch", "wearable", "uidesign", "fitnessapp"];
-    }
-
-    const title = selectedProjectInSidebar?.title || "";
-    if (!title) return [];
-
-    const words = title
-      .toLowerCase()
-      .replace(/[^a-zа-я0-9\s]/gi, " ")
-      .split(/\s+/)
-      .filter((w) => w.length >= 3 && !["the", "and", "for", "with", "case", "study"].includes(w));
-
-    const existingTags = new Set(
-      (projectData?.tagsMatrix || []).map((t) => t.tag.toLowerCase().replace(/^#/, "").trim())
-    );
-
-    const candidates = new Set<string>();
-
-    for (const word of words) {
-      if (!existingTags.has(word) && candidates.size < 5) {
-        candidates.add(word);
-      }
-    }
-
-    const lowerTitle = title.toLowerCase();
-    const nichePresets: Record<string, string[]> = {
-      perfume: ["packaging", "branding", "identity", "cosmetics", "bottle"],
-      identity: ["branding", "logodesign", "visualidentity", "stationery"],
-      packaging: ["packagingsociety", "boxdesign", "labeldesign", "mockup"],
-      brand: ["branding", "identity", "packaging", "typography"],
-      ui: ["uidesign", "uxdesign", "figma", "appdesign", "webdesign"],
-      ux: ["uxdesign", "uidesign", "wireframe", "userexperience"],
-      web: ["webdesign", "landingpage", "responsive", "website"],
-      "3d": ["3drender", "octane", "blender", "cinema4d", "cgi"],
-      motion: ["motiondesign", "animation", "aftereffects", "motiongraphics"],
-    };
-
-    for (const [key, preset] of Object.entries(nichePresets)) {
-      if (lowerTitle.includes(key)) {
-        for (const tag of preset) {
-          if (!existingTags.has(tag) && candidates.size < 5) {
-            candidates.add(tag);
-          }
-        }
-      }
-    }
-
-    return Array.from(candidates);
-  }, [isDemoMode, selectedProjectId, selectedProjectInSidebar?.title, projectData?.tagsMatrix]);
 
   // Count an actual visible, ready report rather than polling API requests.
   useEffect(() => {
@@ -613,6 +550,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
     setLoadError(null);
     setProjectData(null);
     setSelectedProjectId(id);
+    setActiveFilter("all");
     setIsDemoMode(false);
     setDetailsLoading(true);
     setIsAddingNew(false);
@@ -692,6 +630,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
       setProjects((prev) => [newProj, ...prev.filter(project => project.id !== newProj.id)]);
       if (newProj.id !== selectedProjectId) setProjectData(null);
       setSelectedProjectId(newProj.id);
+      setActiveFilter("all");
       setIsAddingNew(false);
       setIsDemoMode(false);
 
@@ -879,7 +818,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
     if (isDemoMode) {
       showToast(t("dashboard.demo.tagActionNotice"), "info");
-      return;
+      return false;
     }
 
     if (!hasCurrentDetails || !projectData || isSelectedProjectBusy) return false;
@@ -1252,7 +1191,8 @@ export const Dashboard: React.FC<DashboardProps> = ({
                   onFilterChange={setActiveFilter}
                   tags={sortedAndFilteredTags}
                   visibleTags={visibleTags}
-                  suggestedTags={suggestedTags}
+                  key={selectedProjectId}
+                  projectTitle={projectData.activeProject.title}
                   tagColors={tagColors}
                   activeFilter={activeFilter}
                   hasCustomTags={planLimits.hasCustomTags}
@@ -1265,7 +1205,6 @@ export const Dashboard: React.FC<DashboardProps> = ({
                   onToggleTag={handleToggleTag}
                   onToggleAllTags={() => void handleToggleAllTags(visibleTags.length === 0)}
                   onAddCustomTags={handleAddCustomTags}
-                  onAddSuggestedTag={handleAddCustomTags}
                   onRemoveTag={handleRemoveTag}
                   onFocusTag={(t) => setFocusedTag((prev) => (prev === t ? null : t))}
                 />

@@ -20,7 +20,6 @@ describe('TagsMatrix Component', () => {
     const onToggleTagOnChart = vi.fn();
     const onRemoveTag = vi.fn();
     const onToggleAllOnChart = vi.fn();
-    const onAddSuggestedTag = vi.fn();
     const onAddCustomTags = vi.fn();
 
     render(
@@ -29,9 +28,8 @@ describe('TagsMatrix Component', () => {
           <TagsMatrix
             tags={mockTags}
             visibleTags={[]} tagColors={{}} activeFilter="all" isDemoMode={false} isBusy={false} onFocusTag={vi.fn()}
-            suggestedTags={['motion 3d', 'render', 'cinema 4d']}
+            projectTitle="Coffee logo design"
             hasCustomTags={true}
-            onAddSuggestedTag={onAddSuggestedTag}
             onAddCustomTags={onAddCustomTags}
             getTrend={() => 0}
             onToggleTag={onToggleTagOnChart}
@@ -42,16 +40,15 @@ describe('TagsMatrix Component', () => {
       </ToastProvider>
     );
 
-    expect(screen.getByText(/motion design/i)).toBeInTheDocument();
-    expect(screen.getByText(/3d animation/i)).toBeInTheDocument();
-    expect(screen.getByText(/blender 3d/i)).toBeInTheDocument();
+    expect(screen.getByText('#motion design')).toBeInTheDocument();
+    expect(screen.getByText('#3d animation')).toBeInTheDocument();
+    expect(screen.getByText('#blender 3d')).toBeInTheDocument();
   });
 
-  it('triggers onAddCustomTags when clicking ⚡ Добавить все button', () => {
+  it('stages reviewed ideas without any charge until the explicit submit', () => {
     const onToggleTagOnChart = vi.fn();
     const onRemoveTag = vi.fn();
     const onToggleAllOnChart = vi.fn();
-    const onAddSuggestedTag = vi.fn();
     const onAddCustomTags = vi.fn();
 
     render(
@@ -60,9 +57,8 @@ describe('TagsMatrix Component', () => {
           <TagsMatrix
             tags={mockTags}
             visibleTags={[]} tagColors={{}} activeFilter="all" isDemoMode={false} isBusy={false} onFocusTag={vi.fn()}
-            suggestedTags={['motion 3d', 'render', 'cinema 4d']}
+            projectTitle="Coffee logo design"
             hasCustomTags={true}
-            onAddSuggestedTag={onAddSuggestedTag}
             onAddCustomTags={onAddCustomTags}
             getTrend={() => 0}
             onToggleTag={onToggleTagOnChart}
@@ -73,10 +69,15 @@ describe('TagsMatrix Component', () => {
       </ToastProvider>
     );
 
-    const addAllBtn = screen.getByText(/Добавить все/i);
-    expect(addAllBtn).toBeInTheDocument();
-    fireEvent.click(addAllBtn);
-    expect(onAddCustomTags).toHaveBeenCalledWith('motion 3d, render, cinema 4d');
+    fireEvent.click(screen.getByText("Подобрать поисковые фразы"));
+    fireEvent.change(screen.getByLabelText(/^Услуги/), {target:{value:"брендбук"}});
+    fireEvent.change(screen.getByLabelText(/^Ниши/), {target:{value:"ресторана"}});
+    fireEvent.click(screen.getByLabelText("брендбук ресторана"));
+    fireEvent.click(screen.getByText(/В редактор/));
+    expect(onAddCustomTags).not.toHaveBeenCalled();
+    expect(screen.getByLabelText("Свои поисковые фразы")).toHaveValue("брендбук ресторана");
+    fireEvent.click(screen.getByText(/Запустить проверку · списать 4/));
+    expect(onAddCustomTags).toHaveBeenCalledWith("брендбук ресторана");
   });
 });
 
