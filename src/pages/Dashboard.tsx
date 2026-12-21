@@ -1,3 +1,4 @@
+import { CompetitorPositions } from "../components/dashboard/CompetitorPositions";
 import { rankCounts, type RankFilter } from "../utils/rankGroup";
 import { DemoPreview } from "../components/dashboard/DemoPreview";
 import { CaseOwner } from "../context/caseOwner";
@@ -753,6 +754,19 @@ export const Dashboard: React.FC<DashboardProps> = ({
     }
   };
 
+  const updateIdeas = async (action: "save" | "remove", phrases: string[]) => {
+    const valid = captureAction();
+    if (!valid() || !hasCurrentDetails || !report || report.userId !== accountId || !phrases.length || isDemoMode) return false;
+    try {
+      const result = await analyticsService.updateIdeas(report.id, action, phrases);
+      if (!valid()) return false;
+      setProjectData(data => data?.activeProject.id === report.id ? {
+        ...data, activeProject: {...data.activeProject, savedIdeas:result.map(phrase=>({phrase}))}
+      } : data);
+      return true;
+    } catch { return false; }
+  };
+
   const changeLabel = async (id: string, isCompetitor: boolean) => {
     const isCurrent = captureAction();
     if (!isCurrent() || !hasCurrentDetails || isDemoMode || id !== selectedProjectId ||
@@ -1251,6 +1265,12 @@ export const Dashboard: React.FC<DashboardProps> = ({
                     available={projectData.tagBalance} busy={actionLoading || isSelectedProjectBusy} submit={handleSelectedScan} />
                 )}
 
+                {hasCurrentDetails && accountId && report && report.userId === accountId && !report.isCompetitor && (
+                  <CompetitorPositions key={accountId + ":" + report.id} project={report} projects={projects} en={en}
+                    busy={actionLoading || isSelectedProjectBusy} capture={captureAction}
+                    onDraft={planLimits.hasCustomTags ? phrases=>tagsRef.current?.appendDraft(phrases) : undefined} />
+                )}
+
                 {/* 2. VERDICT STATUS & TRAFFIC LIGHT */}
                 <MetricsGrid
                   stats={stats}
@@ -1297,6 +1317,9 @@ export const Dashboard: React.FC<DashboardProps> = ({
                   visibleTags={visibleTags}
                   key={`matrix-${selectedProjectId}`}
                   projectTitle={projectData.activeProject.title}
+                  publicTags={report?.publicTagsAt ? report.publicTags : undefined}
+                  savedIdeas={report?.savedIdeas?.map(i=>i.phrase)}
+                  updateIdeas={hasCurrentDetails && report?.userId === accountId && !isDemoMode ? updateIdeas : undefined}
                   tagColors={tagColors}
                   activeFilter={activeFilter}
                   hasCustomTags={planLimits.hasCustomTags}

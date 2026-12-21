@@ -27,6 +27,9 @@ export interface BehanceProject {
   id: string;
   behanceId: string;
   isCompetitor?: boolean;
+  publicTags?: string[];
+  publicTagsAt?: string | null;
+  savedIdeas?: {phrase:string}[];
   thumbnail?: string;
   authorName?: string;
   title: string;

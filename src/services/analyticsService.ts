@@ -65,6 +65,12 @@ export const analyticsService = {
     throw new Error("Preview unavailable");
   },
 
+  updateIdeas: async (id:string,action:"save"|"remove",phrases:string[]) => {
+    const {data} = await api.patch<{projectId:string;savedIdeas:string[]}>(`/scraper/projects/${id}/ideas`, {action,phrases});
+    if (data.projectId!==id || !Array.isArray(data.savedIdeas) || !data.savedIdeas.every(p=>typeof p==="string")) throw new Error("Invalid saved list");
+    return data.savedIdeas;
+  },
+
   setProjectLabel: async (id: string, isCompetitor: boolean) => {
     const response = await api.patch<{id:string; isCompetitor:boolean}>(`/scraper/projects/${id}/label`, {isCompetitor});
     if (response.data.id !== id || response.data.isCompetitor !== isCompetitor) throw new Error("Invalid label response");
