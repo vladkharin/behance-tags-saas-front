@@ -8,6 +8,7 @@ type Props = {
   url: string;
   quote?: ImportQuote;
   error?: string;
+  accountConflict?: boolean;
   onEdit: () => void;
   onRetry: () => void;
   onConfirm: (quote: ImportQuote) => void;
@@ -18,6 +19,7 @@ export function ImportReview({
   url,
   quote,
   error,
+  accountConflict,
   onEdit,
   onRetry,
   onConfirm,
@@ -67,7 +69,13 @@ export function ImportReview({
             id="review-title"
             className="text-xl font-bold outline-none"
           >
-            {en ? "Review scan cost" : "Стоимость проверки"}
+            {accountConflict
+              ? en
+                ? "Project already added to another BeRanked account"
+                : "Кейс уже добавлен в другой аккаунт BeRanked"
+              : en
+                ? "Review scan cost"
+                : "Стоимость проверки"}
           </h2>
           <button
             type="button"
@@ -89,10 +97,35 @@ export function ImportReview({
             {url}
           </a>
           <p>
-            {en ? "Account" : "Аккаунт"} · {account}
+            {accountConflict
+              ? en
+                ? "Your current account"
+                : "Ваш текущий аккаунт"
+              : en
+                ? "Account"
+                : "Аккаунт"}{" "}
+            · {account}
           </p>
         </div>
-        {error ? (
+        {accountConflict ? (
+          <div className="space-y-2 text-sm">
+            <p role="alert" className="font-bold">
+              {en ? "No checks were deducted." : "Проверки не списаны."}
+            </p>
+            <p>
+              {en
+                ? "If you added this project, sign in to the account you used. If this is your work and you need help, "
+                : "Если вы добавляли кейс, войдите в тот аккаунт. Если вы автор работы и вам нужна помощь, "}
+              <a
+                className="font-bold underline underline-offset-2"
+                href="mailto:dom.craft.digital@gmail.com"
+              >
+                {en ? "contact support" : "напишите в поддержку"}
+              </a>
+              .
+            </p>
+          </div>
+        ) : error ? (
           <p role="alert" className="text-sm text-red-700 dark:text-red-300">
             {error}
           </p>
@@ -201,14 +234,20 @@ export function ImportReview({
         )}
         <div className="flex flex-wrap justify-end gap-2">
           <button type="button" className={btn} onClick={onEdit}>
-            {en ? "Back to editing" : "Вернуться к редактированию"}
+            {accountConflict
+              ? en
+                ? "Change link"
+                : "Изменить ссылку"
+              : en
+                ? "Back to editing"
+                : "Вернуться к редактированию"}
           </button>
-          {(error || (quote && !remaining)) && (
+          {!accountConflict && (error || (quote && !remaining)) && (
             <button type="button" className={btn} onClick={onRetry}>
               {en ? "Recalculate" : "Пересчитать"}
             </button>
           )}
-          {quote && allowed && (
+          {!accountConflict && quote && allowed && (
             <button
               type="button"
               className={btn + " bg-blue-700 text-white hover:bg-blue-800"}

@@ -10,7 +10,7 @@ import { useLocation } from "react-router-dom";
 import React, { useState, useEffect, useCallback, useMemo, useRef, useEffectEvent, useLayoutEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { getNetworkMessage } from "../utils/networkError";
-import { apiErrorMessage } from "../utils/apiErrorMessage";
+import { apiErrorMessage, isProjectAccountConflict } from "../utils/apiErrorMessage";
 import { scanFailureMessage } from "../utils/scanFailureMessage";
 import { readLocalStorage } from "../utils/browserStorage";
 import { ImportReview } from "../components/dashboard/ImportReview";
@@ -621,7 +621,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
   // Opening the review never creates a project or resolves a pending link.
   const [review,setReview] = useState<{
     url:string; tags?:string[]; owner:string; request:AbortController;
-    valid:()=>boolean; quote?:ImportQuote; error?:string;
+    valid:()=>boolean; quote?:ImportQuote; error?:string; accountConflict?:boolean;
   } | null>(null);
   const reviewRequest=useRef<AbortController|null>(null);
   useEffect(()=>()=>{reviewRequest.current?.abort(); reviewRequest.current=null;},[accountId,sessionToken]);
@@ -650,6 +650,10 @@ export const Dashboard: React.FC<DashboardProps> = ({
       setReview({...draft,quote});
     } catch (error) {
       if(!valid()||request.signal.aborted)return;
+      if (isProjectAccountConflict(error)) {
+        setReview({ ...draft, accountConflict: true });
+        return;
+      }
       const fallback=en?"Could not load the project. Check the link or retry later. No credits used.":"Не удалось получить состав проекта. Проверьте ссылку или повторите позже. Списания не было.";
       setReview({...draft,error:en?fallback:apiErrorMessage(error,fallback)});
     }
@@ -693,6 +697,10 @@ export const Dashboard: React.FC<DashboardProps> = ({
       await refreshData(newProj.id, "open");
     } catch (err) {
       if (!isCurrent()) return;
+      if (isProjectAccountConflict(err)) {
+        setReview({ ...review, quote: undefined, accountConflict: true });
+        return;
+      }
       reportScanError(err, t("dashboard.toasts.importError"), url);
     } finally {
       if (isCurrent()) setActionLoading(false);
@@ -993,8 +1001,8 @@ export const Dashboard: React.FC<DashboardProps> = ({
   return (
     <div className="flex h-screen overflow-hidden bg-behance-grayBg dark:bg-behance-darkBg">
       {review && !isDemoMode && review.owner===accountId && review.valid() && (
-        <ImportReview key={review.quote?.id || "loading"} en={en} account={user?.id===accountId && user.email || accountId}
-          url={review.url} quote={review.quote} error={review.error}
+        <ImportReview key={review.accountConflict ? "conflict" : review.quote?.id || "loading"} en={en} account={user?.id===accountId && user.email || accountId}
+          url={review.url} quote={review.quote} error={review.error} accountConflict={review.accountConflict}
           onEdit={dismissReview} onRetry={()=>void handleImport(review.url,review.tags)}
           onConfirm={quote=>void confirmImport(quote)} />
       )}
