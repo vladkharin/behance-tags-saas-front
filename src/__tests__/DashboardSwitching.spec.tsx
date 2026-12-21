@@ -138,7 +138,7 @@ describe('Dashboard Demo to Real Project Switching', () => {
           <CaseOwner.Provider value={{epoch:1,owner:'account:user-123',suspended:false}}>
             <ThemeContext.Provider value={{ theme:'dark', toggleTheme:vi.fn() }}>
               <AuthContext.Provider value={mockAuthContextValue}>
-                <ToastProvider><ReportRoutes/><ToastContainer/></ToastProvider>
+                <ToastProvider><ReportRoutes/><ConfirmModal/><ToastContainer/></ToastProvider>
               </AuthContext.Provider>
             </ThemeContext.Provider>
           </CaseOwner.Provider>
@@ -177,6 +177,16 @@ describe('Dashboard Demo to Real Project Switching', () => {
       expect(await screen.findByText('Choose from monitoring')).toBeInTheDocument();
       expect(screen.getByText(/report preview has expired/)).toBeInTheDocument();
       expect(screen.getByText('return to monitoring')).toHaveAttribute('href','/');
+    });
+    it('guards a draft of search ideas before switching projects', async () => {
+      openReport();
+      fireEvent.click(await screen.findByText('Подобрать поисковые фразы'));
+      const field = screen.getByLabelText(/^Услуги/);
+      fireEvent.change(field, {target:{value:'my service'}});
+      fireEvent.click(screen.getAllByText(/Fintech Crypto Mobile App/i)[0]);
+      fireEvent.click(await screen.findByText('Остаться'));
+      expect(field).toHaveValue('my service');
+      expect(analyticsService.analyzeProject).not.toHaveBeenCalled();
     });
     it('protects unsent tags and rejects a replaced session', async () => {
       openReport();
@@ -473,7 +483,7 @@ describe('Dashboard Demo to Real Project Switching', () => {
 
     it('counts hidden active tags and leaves the schedule on until the owner toggles it', async () => {
       showSchedule(1);
-      const toggle = await screen.findByRole('button', { name: /РОБОТ.*НЕ ХВАТАЕТ/ });
+      const toggle = await screen.findByRole('button', { name: /АВТОПРОВЕРКА.*НЕ ХВАТАЕТ/ });
       expect(toggle).toHaveAttribute('aria-pressed', 'true');
       expect(toggle).toHaveAccessibleDescription(/нужно 2, доступно 1/);
       expect(analyticsService.toggleAutoUpdate).not.toHaveBeenCalled();
@@ -482,7 +492,7 @@ describe('Dashboard Demo to Real Project Switching', () => {
       await waitFor(() => expect(toggle).toHaveAttribute('aria-pressed', 'false'));
       expect(analyticsService.toggleAutoUpdate).toHaveBeenCalledExactlyOnceWith(mockProjectA.id, false);
       expect(toggle).not.toHaveAttribute('aria-describedby');
-      expect(screen.queryByText(/робот пропустит запуск/)).toBeNull();
+      expect(screen.queryByText(/сервис пропустит запуск/)).toBeNull();
     });
 
     it('keeps an existing report visible when a later scan failed and balance is low', async () => {
@@ -493,7 +503,7 @@ describe('Dashboard Demo to Real Project Switching', () => {
 
     it('explains why a measured project without active tags is skipped', async () => {
       showSchedule(0, { empty: true });
-      const toggle = await screen.findByRole('button', { name: /РОБОТ.*НЕТ АКТИВНЫХ ТЕГОВ/ });
+      const toggle = await screen.findByRole('button', { name: /АВТОПРОВЕРКА.*НЕТ АКТИВНЫХ ТЕГОВ/ });
       expect(toggle).toHaveAccessibleDescription(/загрузите.*из проекта/);
     });
 
@@ -511,9 +521,9 @@ describe('Dashboard Demo to Real Project Switching', () => {
     ])('avoids a false warning for $reason', async ({ balance, options }) => {
       showSchedule(balance, options);
       await screen.findByText('#perfume');
-      expect(screen.queryByText(/робот пропустит запуск/)).toBeNull();
+      expect(screen.queryByText(/сервис пропустит запуск/)).toBeNull();
       expect(screen.queryByText(/Ниже показаны результаты/)).toBeNull();
-      expect(screen.getByRole('button', { name: /РОБОТ:/ })).not.toHaveAttribute('aria-describedby');
+      expect(screen.getByRole('button', { name: /АВТОПРОВЕРКА:/ })).not.toHaveAttribute('aria-describedby');
     });
   });
 

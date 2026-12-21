@@ -301,7 +301,9 @@ export const Dashboard: React.FC<DashboardProps> = ({
     if (!projectData?.tagsMatrix) return [];
     return projectData.tagsMatrix.map(item => ({
       ...item,
-      checkedAt: hasCurrentDetails ? measurementDay(item, history[item.tag]) : undefined,
+      checkedAt: hasCurrentDetails
+        ? (item.checkedAt && Number.isFinite(Date.parse(item.checkedAt)) ? item.checkedAt : measurementDay(item, history[item.tag]))
+        : undefined,
     })).sort((a, b) => {
       const rankA = typeof a.currentRank === "number" ? a.currentRank : 9999;
       const rankB = typeof b.currentRank === "number" ? b.currentRank : 9999;
@@ -537,6 +539,18 @@ export const Dashboard: React.FC<DashboardProps> = ({
       : "Your request may have been accepted. Check its status before submitting again.";
     setLoadError({ message: `${reason} ${advice}`, importUrl });
   };
+
+  function leaveDraft(next: () => void) {
+    if (!tagsRef.current?.hasDraft()) return next();
+    const isCurrent = captureAction();
+    confirm({
+      title: en ? "Leave this project?" : "Выйти из проекта?",
+      message: en ? "Your draft and selected ideas will be lost. Copy them before leaving." : "Черновик и выбранные идеи исчезнут. Скопируйте их перед выходом.",
+      confirmText: en ? "Discard and leave" : "Выйти без сохранения",
+      cancelText: en ? "Stay" : "Остаться",
+      onConfirm: () => { if (isCurrent()) next(); },
+    });
+  }
 
   // --- USER ACTIONS ---
   const handleProjectSelect = async (id: string) => {
@@ -978,9 +992,11 @@ export const Dashboard: React.FC<DashboardProps> = ({
         isAuthenticated={isAuthenticated}
         isOpenMobile={isMobileSidebarOpen}
         onCloseMobile={() => setIsMobileSidebarOpen(false)}
-        onSelectProject={handleProjectSelect}
-        onAddNewProject={handleAddNewProjectClick}
-        onTryDemo={handleTryDemo}
+        onSelectProject={id => {
+          if (id !== selectedProjectId || isAddingNew || isDemoMode) leaveDraft(() => void handleProjectSelect(id));
+        }}
+        onAddNewProject={() => leaveDraft(handleAddNewProjectClick)}
+        onTryDemo={() => leaveDraft(() => void handleTryDemo())}
         onOpenProfile={() => setIsProfileModalOpen(true)}
         onNavigateAuth={onNavigateAuth ? handleNavigateAuth : undefined}
         onNavigatePricing={onNavigatePricing}

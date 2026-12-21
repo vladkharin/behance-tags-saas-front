@@ -116,11 +116,13 @@
       "balance": "Tag Balance"
     },
     "header": {
-      "robot": "ROBOT",
+      "scheduledCost": "Each scheduled run checks all active phrases, including those hidden from the chart. Cost — {{count}} checks.",
+      "searchMethod": "We check up to 100 Behance project results per phrase. See the date beside each phrase. Hiring and personalized results may differ.",
+      "robot": "AUTO-CHECK",
       "robotOff": "OFF",
-      "robotActive24h": "ACTIVE (24H)",
-      "robotActive3d": "ACTIVE (3D)",
-      "robotActive7d": "ACTIVE (7D)",
+      "robotActive24h": "DAILY",
+      "robotActive3d": "EVERY 3 DAYS",
+      "robotActive7d": "EVERY 7 DAYS",
       "robotLowBalance": "LOW BALANCE",
       "robotNoTags": "NO ACTIVE TAGS",
       "scheduleNoTags": "The schedule is on. Add tags or reload them from the project to resume automatic scans.",
@@ -149,7 +151,7 @@
       "learnMore": "Learn More",
       "showDetailed": "Show Detailed Position History Charts",
       "hideDetailed": "Hide Detailed Charts",
-      "showDetailedSubtitle": "Click to view 14-day ranking changes",
+      "showDetailedSubtitle": "See changes on days with measurements",
       "hideDetailedSubtitle": "Track individual keyword positions over time",
       "expandBtn": "▼ Expand",
       "collapseBtn": "▲ Collapse",
@@ -252,7 +254,7 @@
       "scheduleDisabled": "Auto-update disabled",
       "demoChartNotice": "The demo shows preset rankings; it cannot start a new check.",
       "demoRobotNotice": "The demo schedule is an example; it does not run real automatic checks.",
-      "scheduleError": "Failed to update robot schedule",
+      "scheduleError": "Failed to update automatic checks",
       "customTagsAdded": "Added {{count}} tags to analysis! 🚀",
       "customTagsError": "Failed to add custom tags",
       "tagAdded": "Recommended tag #{{tag}} added to tracking! 🚀",
@@ -351,8 +353,8 @@
       "step1StageTitle": "Paste Behance project URL",
       "step1Recognized": "✓ Recognized",
       "step1LaunchBtn": "🚀 Launch Project",
-      "step2Title": "2. Robot Scans Search",
-      "step2Desc": "BeRanked smart robot emulates native Behance search to locate case.",
+      "step2Title": "2. Check project rankings",
+      "step2Desc": "BeRanked looks for the project in up to 100 project results per phrase.",
       "step2Highlight": "Checks the first 100 search results for each tag",
       "step3Title": "3. Check results",
       "step3Desc": "See project positions for each tag and the history of recorded checks.",
@@ -365,7 +367,7 @@
       "customVideoBtn": "+ Add custom video URL (YouTube / Loom)",
       "customVideoPlaceholder": "Paste YouTube embed URL (e.g. https://www.youtube.com/embed/...)",
       "closeBtn": "Got it, let's try! 🚀",
-      "stage2Scanning": "Robot scanning Behance search...",
+      "stage2Scanning": "Checking Behance search results…",
       "stage2Searching": "Checking the first 100 search results",
       "stage3Results": "Rank Scan Results:",
       "stage3Visibility": "Visibility Index: 85% 🔥",
@@ -401,14 +403,14 @@
         "items": [
           {
             "q": "How often are positions updated?",
-            "a": "Free checks every 7 days, Daily Fresh every 3 days and Pro Stream daily. Automatic checks require an enabled robot and enough credits. History charts are available on Pro Stream."
+            "a": "Free checks every 7 days, Daily Fresh every 3 days and Pro Stream daily. Automatic checks require an active schedule and enough credits. History charts are available on Pro Stream."
           },
           {
             "q": "What does Outside TOP-100 mean?",
             "a": "A successful check did not find the project in the first 100 results for that phrase. This does not mean the project is absent from all Behance search results. A failed check is a separate status, not proof that the project was not found."
           },
           {
-            "q": "What does the Robot button do?",
+            "q": "What does the Auto-check button do?",
             "a": "It enables or disables automatic checks for a project. Manual checks also use credits and follow your plan interval."
           }
         ]
@@ -736,7 +738,7 @@
     "addProject": {
       "myProjects": "My Projects",
       "title": "Connect Behance Case",
-      "subtitle": "Paste your case URL. The robot will automatically fetch all tags, views, appreciations and track rankings.",
+      "subtitle": "Paste your case URL. BeRanked will load project tags and stats and check rankings.",
       "videoGuide": "Interface overview (30 sec)",
       "urlLabel": "Behance Project URL:",
       "pasteFromClipboard": "Paste from clipboard",
@@ -752,7 +754,7 @@
       "orViewDemo": "Or view showcase demo project",
       "hybridTagPlaceholder": "Paste tags from Excel (column), list, or separated by commas (e.g. figma, mobile app, branding)...",
       "hybridPasteBtn": "📋 Paste from Excel / Clipboard",
-      "hybridRecognized": "✓ {{count}} tags recognized",
+      "hybridRecognized": "✓ Phrases recognized — {{count}}",
       "hybridClearAll": "Clear",
       "formatsHelpBtn": "💡 How to enter tags?",
       "formatsHelpTitle": "Supported input formats:",
@@ -764,7 +766,7 @@
       "cost": "Estimated minimum cost — {{minimum}}. Custom phrases — {{count}}.",
       "balance": "Available checks — {{balance}}.",
       "unknown": "Balance will be checked on submission.",
-      "costHint": "Each unique phrase costs one check. The total also includes project tags and existing tracked phrases. The final cost depends on the import. Insufficient balance means no charge.",
+      "costHint": "Each unique phrase costs one check, including project tags and existing tracked phrases. For example, 175 custom phrases plus 10 new tags cost 185 checks. Starting the scan authorizes the full amount, up to your available balance, without another confirmation. Insufficient balance means no charge.",
       "insufficient": "At least {{missing}} more checks needed. Shorten your list or top up.",
       "formatComma": "Separate phrases with commas, semicolons or line breaks. Spaces keep words together.",
       "formatHashtags": "#️⃣ With hashtags or dashes — #uiux, #3d-render",
@@ -880,7 +882,7 @@
       "q2": "Do tags guarantee top rankings or Curated Galleries selection?",
       "a2": "No. BeRanked measures search positions for selected phrases. It does not control Behance search or curator selection, measure demand or guarantee more views.",
       "q3": "How often are rankings updated?",
-      "a3": "Free checks every 7 days, Daily Fresh every 3 days and Pro Stream daily. Automatic checks require an enabled robot and enough credits. History charts are available on Pro Stream.",
+      "a3": "Free checks every 7 days, Daily Fresh every 3 days and Pro Stream daily. Automatic checks require an active schedule and enough credits. History charts are available on Pro Stream.",
       "q4": "Can I import tags directly from Excel or Google Sheets?",
       "a4": "Yes! Our hybrid tag input supports column pasting from Excel or Sheets. Paste 50+ tags at once, and the parser cleans and formats them instantly.",
       "q5": "How many projects can I track?",

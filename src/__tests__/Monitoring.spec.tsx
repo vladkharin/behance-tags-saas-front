@@ -61,6 +61,8 @@ it("preserves phrases and blocks malformed or over-budget imports before submiss
   expect(onImport).not.toHaveBeenCalled();
   write(phrases.slice(0, 175).join("\r\n") + "\n#Logo   Design 1");
   expect(screen.getByText(/Минимальный расход — 175/)).toBeInTheDocument();
+  expect(screen.getByText(/без повторного подтверждения/)).toHaveTextContent("185");
+  expect(button).toHaveAttribute("aria-describedby", "import-cost");
   expect(button).toBeEnabled();
   fireEvent.click(button);
   expect(onImport).toHaveBeenCalledWith(
@@ -111,3 +113,62 @@ it.each([8, 100])(
     await waitFor(() => expect(submit).toHaveBeenCalledWith(["logo"]));
   },
 );
+it("blocks review when balance changes and allows editing after a failed request", async () => {
+  const submit = vi.fn(async () => false);
+  const panel = (available: number) => (
+    <SelectedScan
+      tags={tags}
+      project="Sample"
+      en
+      available={available}
+      busy={false}
+      submit={submit}
+    />
+  );
+  const { rerender } = render(panel(0));
+  expect(screen.queryByText("Check selected tags only")).toBeNull();
+  rerender(panel(8));
+  fireEvent.click(screen.getByText("Check selected tags only"));
+  fireEvent.click(screen.getByLabelText("logo"));
+  fireEvent.click(screen.getByLabelText("name"));
+  fireEvent.click(screen.getByText("Review selection"));
+  rerender(panel(1));
+  expect(screen.getByText(/Run scan/)).toBeDisabled();
+  fireEvent.click(screen.getByText("Edit"));
+  fireEvent.click(screen.getByLabelText("name"));
+  fireEvent.click(screen.getByText("Review selection"));
+  fireEvent.click(screen.getByText(/Run scan/));
+  await waitFor(() => expect(screen.getByText("Edit")).toBeEnabled());
+  expect(submit).toHaveBeenCalledWith(["logo"]);
+  fireEvent.click(screen.getByText("Edit"));
+  expect(screen.getByLabelText("logo")).toBeChecked();
+});
+it("offers the reviewed column for manual copy when clipboard access fails", async () => {
+  const { SearchIdeas } = await import("../components/dashboard/SearchIdeas");
+  const onDraft = vi.fn();
+  render(
+    <SearchIdeas
+      title=""
+      active={[]}
+      en
+      busy={false}
+      onDraft={onDraft}
+      onDirty={vi.fn()}
+    />,
+  );
+  fireEvent.click(screen.getByText("Explore search phrases"));
+  fireEvent.change(screen.getByLabelText(/^Services/), {
+    target: { value: "logo design" },
+  });
+  fireEvent.change(screen.getByLabelText(/^Niches/), {
+    target: { value: "cafe, hotel" },
+  });
+  fireEvent.click(screen.getByText(/Combined · 2/));
+  fireEvent.click(screen.getByText("Select visible group"));
+  vi.mocked(copyText).mockResolvedValueOnce(false);
+  fireEvent.click(screen.getByText("Copy for Excel"));
+  expect(await screen.findByLabelText("Copy manually")).toHaveValue(
+    "cafe logo design\nhotel logo design",
+  );
+  expect(onDraft).not.toHaveBeenCalled();
+});

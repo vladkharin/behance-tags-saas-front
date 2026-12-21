@@ -86,6 +86,22 @@ export function SearchIdeas({
             ? "Use only services and niches shown in this project. Separate phrases with commas or new lines. Up to 200 combinations. Demand and rankings are unknown."
             : "Укажите только то, что есть в кейсе. Разделяйте фразы запятыми или переносами строк. Получится до 200 сочетаний. Спрос и позиции пока неизвестны."}
         </p>
+        {(services || niches || choice.length > 0) && (
+          <button
+            type="button"
+            className="text-xs underline"
+            onClick={() => {
+              setServices("");
+              setNiches("");
+              setGroup("all");
+              select([], "", "");
+            }}
+          >
+            {en
+              ? "Clear services, niches and selection"
+              : "Очистить услуги, ниши и выбор"}
+          </button>
+        )}
         <div className="grid gap-3 md:grid-cols-2">
           <label className="min-w-0 text-xs font-semibold">
             {en ? "Services" : "Услуги"} · {bases.length}/10

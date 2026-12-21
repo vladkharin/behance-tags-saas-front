@@ -75,11 +75,11 @@ export const HybridTagInput: React.FC<HybridTagInputProps> = ({
           )}
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={handlePasteFromClipboard}
-            className="text-[10px] uppercase font-bold text-behance-blue hover:underline cursor-pointer flex items-center gap-1 shrink-0"
+            className="text-[10px] uppercase font-bold text-behance-blue hover:underline cursor-pointer flex max-w-full items-center gap-1 text-left"
           >
             <span>{t("modals.addProject.hybridPasteBtn")}</span>
           </button>

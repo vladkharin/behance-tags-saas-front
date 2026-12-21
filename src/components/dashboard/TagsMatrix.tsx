@@ -1,4 +1,5 @@
 import { rankCounts, rankGroup, type RankFilter } from "../../utils/rankGroup";
+import { parseTagsInput } from "../../utils/tagParser";
 import { SearchIdeas } from "./SearchIdeas";
 import { additionalTags } from "../../utils/scanChecks";
 import { copyText } from "../../utils/clipboard";
@@ -486,11 +487,15 @@ export const TagsMatrix: React.FC<TagsMatrixProps> = ({
         )}
       </div>
 
+      <p className="text-xs leading-relaxed text-zinc-600 dark:text-zinc-300">{t("dashboard.header.searchMethod")}</p>
       {hasCustomTags && projectTitle && (
         <SearchIdeas title={projectTitle} active={tags.map(t => t.tag)} en={i18n.language.startsWith("en")}
           busy={isBusy || !!isResultLoading || isSubmittingTags} onDirty={setIdeasDirty}
           onDraft={phrases => {
-            setNewTagsInput(prev => [prev.trim(), ...phrases].filter(Boolean).join("\n"));
+            setNewTagsInput(prev => {
+              const draft = new Set(parseTagsInput(prev));
+              return [prev.trim(), ...phrases.filter(t => !draft.has(t))].filter(Boolean).join("\n");
+            });
             setShowAddForm(true);
             requestAnimationFrame(() => editor.current?.querySelector("textarea")?.focus());
           }} />
