@@ -1205,7 +1205,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                     : "В отчёте есть замеры из разных проверок. Даты указаны у тегов. Выше показана дата полной проверки."}</p>
                 )}
                 {hasCurrentDetails && projectData.activeProject.updatedAt && (
-                  <SelectedScan key={selectedProjectId} en={en} tags={projectData.tagsMatrix} project={projectData.activeProject.title}
+                  <SelectedScan key={`scan-${selectedProjectId}`} en={en} tags={projectData.tagsMatrix} project={projectData.activeProject.title}
                     available={projectData.tagBalance} busy={actionLoading || isSelectedProjectBusy} submit={handleSelectedScan} />
                 )}
 
@@ -1224,7 +1224,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                 />
 
                 {(hasCurrentDetails || isDemoMode) && (
-                  <PositionDrops key={selectedProjectId} tags={projectData.tagsMatrix} status={projectData.status} en={en} />
+                  <PositionDrops key={`drops-${selectedProjectId}`} tags={projectData.tagsMatrix} status={projectData.status} en={en} />
                 )}
                 {canAudit && openReportAudit && (
                   <section className="flex flex-col gap-3 rounded-xl border border-blue-500/20 bg-blue-500/5 px-4 py-3 text-sm sm:flex-row sm:items-center sm:justify-between">
@@ -1253,7 +1253,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                   onFilterChange={setActiveFilter}
                   tags={sortedAndFilteredTags}
                   visibleTags={visibleTags}
-                  key={selectedProjectId}
+                  key={`matrix-${selectedProjectId}`}
                   projectTitle={projectData.activeProject.title}
                   tagColors={tagColors}
                   activeFilter={activeFilter}

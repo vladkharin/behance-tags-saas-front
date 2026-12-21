@@ -82,6 +82,18 @@ afterEach(async () => {
 });
 
 describe('Public prerender after the real client tree mounts', () => {
+  it('keeps one position-loss panel when the demo refreshes and filters change', async () => {
+    document.body.innerHTML = '<div id="root"></div>';
+    window.history.replaceState({}, '', '/demo');
+    const errors = vi.spyOn(console, 'error');
+    await mountClient();
+    const filter = await screen.findByText('Места 31–100');
+    fireEvent.click(filter);
+    fireEvent.click(filter);
+    expect(screen.getAllByText('Потеряли позиции')).toHaveLength(1);
+    expect(errors.mock.calls.flat().join(' ')).not.toContain('same key');
+  });
+
   it('renders the complete educational demo without auth/project API calls when storage reads are denied', async () => {
     document.head.innerHTML = renderMetadata(getPageMetadata('/demo'));
     document.body.innerHTML = '<div id="root"></div>';
