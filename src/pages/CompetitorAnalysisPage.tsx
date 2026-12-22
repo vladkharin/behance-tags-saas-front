@@ -313,6 +313,14 @@ export function CompetitorAnalysisPage(){
           </div>}
         </section>
       </section>
+      <section className="tg-next">
+        <div className="tg-next-icon"><Icon name="chart"/></div>
+        <div>
+          <h2>{en?"Which searches put you ahead?":"По каким запросам вы обгоняете конкурентов?"}</h2>
+          <p>{en?"Open the example in a new tab. Your draft stays here.":"Посмотрите пример и рассчитайте расход проверок в новой вкладке. Ваш черновик останется здесь."}</p>
+        </div>
+        <div className="tg-links"><a href="/#compare" target="_blank" rel="noopener">{en?"Try BeRanked":"Попробовать BeRanked"} ↗</a></div>
+      </section>
       <Workshop en={en} tool="competitor" content={current && checked && !checked.sample ? output : ""}/>
       <section className="tg-help">
         <details><summary>{en?"How do I choose references?":"Как выбрать похожие работы?"}<Icon name="down"/></summary>

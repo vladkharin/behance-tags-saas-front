@@ -1,3 +1,4 @@
+import {SearchPlanner} from "../components/SearchPlanner";
 import React, { useState } from "react";
 import "../styles/landing-polish.css";
 import { Link, useLocation } from "react-router-dom";
@@ -311,6 +312,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           </div>
 
           <div className="pt-2">
+            <a href="#compare" className="flex items-center justify-center min-h-11 font-bold text-blue-700 dark:text-blue-300 underline underline-offset-4">
+              {i18n.language.startsWith("en") ? "Try BeRanked with a list from Excel" : "Попробовать BeRanked со списком из Excel"} →
+            </a>
             <Link to={TAG_HELPER_PATH} className="inline-flex min-h-11 items-center text-sm font-bold text-blue-700 underline underline-offset-4 dark:text-blue-300">
               {t("landing.hero.chooseTagsGuide")} →
             </Link>
@@ -437,6 +441,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           </div>
         </div>
       </section>
+
+      <SearchPlanner en={i18n.language.startsWith("en")} plans={onNavigatePlans} start={handleRegisterClick} />
 
       {/* 3. SAFETY GUARANTEE SECTION (100% БЕЗОПАСНОСТЬ) */}
       <section id="safety" className="py-16 md:py-24 border-t border-zinc-200 dark:border-white/10 bg-blue-50/50 dark:bg-blue-950/10">

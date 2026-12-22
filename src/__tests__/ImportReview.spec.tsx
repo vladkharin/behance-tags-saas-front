@@ -142,3 +142,28 @@ it("retains a subset by name on renewal without silently adding new phrases", ()
   fireEvent.click(screen.getByText("Recalculate"));
   expect(base.onRetry).toHaveBeenCalledWith(["brand"]);
 });
+it.each([true, false])(
+  "charges just the chosen list and asks for repeats (opt in %s)",
+  (auto) => {
+    const first = { ...quote, existing: false, canSelect: true };
+    render(<ImportReview {...base} quote={first} requested={["brand"]} />);
+    fireEvent.click(screen.getByText("Только мои фразы"));
+    const schedule = screen.getByRole("checkbox", {
+      name: /Включить автопроверки/,
+    });
+    expect(schedule).not.toBeChecked();
+    if (auto) fireEvent.click(schedule);
+    expect(base.onConfirm).not.toHaveBeenCalled();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Подтвердить списание · 1" }),
+    );
+    if (auto)
+      expect(base.onConfirm).toHaveBeenCalledExactlyOnceWith(first, ["brand"]);
+    else
+      expect(base.onConfirm).toHaveBeenCalledExactlyOnceWith(
+        first,
+        ["brand"],
+        true,
+      );
+  },
+);

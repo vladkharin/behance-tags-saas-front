@@ -1,3 +1,5 @@
+import { SearchPlanner } from "./components/SearchPlanner";
+import { useTranslation } from "react-i18next";
 import { workshopPaths, workshopPath } from "./data/workshopPaths";
 import { CompetitorAnalysisPage } from "./pages/CompetitorAnalysisPage";
 import { ProjectAuditPage } from "./pages/ProjectAuditPage";
@@ -74,9 +76,16 @@ const AuthRoute: React.FC = () => {
 };
 
 const RootRoute: React.FC = () => {
-  const { isAuthenticated, logout } = useAuth();
+  const { isAuthenticated, logout, user } = useAuth();
+  const { i18n } = useTranslation();
+  const { hash } = useLocation();
   const navigate = useNavigate();
 
+  if (isAuthenticated && user && hash==="#compare") {
+    return <main className="min-h-screen bg-slate-50 dark:bg-zinc-950">
+      <SearchPlanner key={user} owner={user} en={i18n.language.startsWith("en")} plans={()=>navigate("/plans")} start={()=>navigate("/")} />
+    </main>;
+  }
   if (isAuthenticated) {
     return (
       <Dashboard

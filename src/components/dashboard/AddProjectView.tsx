@@ -1,3 +1,4 @@
+import {StoredPhrases, type ListRecipient} from "./StoredPhrases";
 import { isBehanceProjectUrl } from "../../utils/behanceUrl";
 import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -7,6 +8,7 @@ import { HybridTagInput } from "../ui/HybridTagInput";
 import { parseTagsInput } from "../../utils/tagParser";
 
 interface AddProjectViewProps {
+  recipient?: ListRecipient;
   balance?: number;
   hasCustomTags: boolean;
   actionLoading: boolean;
@@ -28,6 +30,7 @@ export const AddProjectView: React.FC<AddProjectViewProps> = ({
   onTryDemo,
   onOpenMobileMenu,
   onOpenVideoTutorial,
+  recipient,
   initialUrl = "",
   onClearPendingProject,
 }) => {
@@ -40,6 +43,7 @@ export const AddProjectView: React.FC<AddProjectViewProps> = ({
   const urlInput = editedUrl ?? initialUrl;
   const [isCompetitor, setCompetitor] = useState(false);
   const [tagsInput, setTagsInput] = useState("");
+  const [listUrl, setListUrl] = useState("");
   const [showTagsInput, setShowTagsInput] = useState(false);
 
   const isValidBehanceUrl = isBehanceProjectUrl(urlInput);
@@ -48,6 +52,7 @@ export const AddProjectView: React.FC<AddProjectViewProps> = ({
   const count = customTagsList.length;
   const tooLong = customTagsList.findIndex(tag => [...tag].length > 120);
   const knownBalance = typeof balance === "number" && Number.isSafeInteger(balance) && balance >= 0;
+  const changedTarget = listUrl && count>0 && urlInput.trim()!==listUrl;
   const problem = count > 500
     ? t("modals.addProject.limitCount", { extra: count - 500 })
     : tooLong >= 0
@@ -78,6 +83,9 @@ export const AddProjectView: React.FC<AddProjectViewProps> = ({
     e.preventDefault();
     if (!isValidBehanceUrl || disabled || problem) return;
 
+    if (changedTarget && !window.confirm(recipient?.en
+      ? "The link changed. Use these phrases for " + urlInput.trim() + "?"
+      : "Ссылка изменилась. Использовать текущие фразы для " + urlInput.trim() + "?")) return;
     const tags = customTagsList.length ? customTagsList : undefined;
     if (isCompetitor) void onImport(urlInput.trim(), tags, true);
     else void onImport(urlInput.trim(), tags);
@@ -191,6 +199,8 @@ export const AddProjectView: React.FC<AddProjectViewProps> = ({
             </div>
             {isCompetitor && <p className="text-xs leading-relaxed">{t("modals.addProject.monitorHint")}</p>}
           </fieldset>
+          <StoredPhrases key={recipient?.owner} recipient={recipient} disabled={disabled} url={urlInput}
+            apply={tags=>{setListUrl(urlInput.trim());setTagsInput(previous=>parseTagsInput([previous,...tags].join("\n")).join("\n"));setShowTagsInput(true)}}/>
           {hasCustomTags && (
             <div className="space-y-2">
               <button

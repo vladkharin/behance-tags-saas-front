@@ -77,8 +77,8 @@ export const analyticsService = {
     return response.data;
   },
 
-  importCase: async (id: string, cost: number, selected?:string[]): Promise<BehanceProject> => {
-    const response = await api.post<BehanceProject>("/scraper/import-case", {id,cost,...(selected ? {selected} : {})});
+  importCase: async (id: string, cost: number, selected?:string[],oneTime?:boolean): Promise<BehanceProject> => {
+    const response = await api.post<BehanceProject>("/scraper/import-case", {id,cost,...(oneTime?{oneTime:true}:{}),...(selected ? {selected} : {})});
     return response.data;
   },
 
