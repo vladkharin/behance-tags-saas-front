@@ -34,8 +34,8 @@ afterEach(() => {
 });
 
 describe("placement attribution", () => {
-  it("round-trips both targets for all 200 sources without opening the archive", () => {
-    expect(new Set(placementCodes).size).toBe(200);
+  it("round-trips both targets for all 207 sources without opening the archive", () => {
+    expect(new Set(placementCodes).size).toBe(207);
     for (const source of placementCodes)
       for (const tool of [true, false]) {
         const url = placementLink(source, tool)!;
@@ -48,10 +48,24 @@ describe("placement attribution", () => {
       "site-000",
       "site-031",
       "site-042",
-      "site-213",
+      "site-220",
       "foo@example.org",
     ])
       expect(placementLink(source)).toBeUndefined();
+  });
+  it("separates Telegram entries and rejects unknown channel IDs", () => {
+    const link = placementLink("site-216", true)!;
+    expect(link).toContain("utm_content=site-216");
+    const referrer = "https://t.me/";
+    expect(classifyAcquisition(link, referrer)).toBe("site-216");
+    expect(classifyAcquisition(link.replace("216", "219"), referrer)).toBe(
+      "site-219",
+    );
+    for (const id of ["031", "220", "216-extra"]) {
+      expect(classifyAcquisition(link.replace("216", id), referrer)).toBe(
+        "campaign",
+      );
+    }
   });
   it("recognizes existing catalogue and reserved Telegram URLs", () => {
     expect(
