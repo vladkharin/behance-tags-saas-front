@@ -1,3 +1,4 @@
+import { AnalyticsConsent } from "./components/AnalyticsConsent";
 import { SearchPlanner } from "./components/SearchPlanner";
 import { useTranslation } from "react-i18next";
 import { workshopPaths, workshopPath } from "./data/workshopPaths";
@@ -125,6 +126,7 @@ export const MainApp: React.FC = () => {
   return (
     <div hidden={suspended} className="min-h-screen bg-behance-grayBg dark:bg-behance-darkBg">
       <PageMetadata />
+      <AnalyticsConsent />
       <WorkspaceRoutes key={epoch} />
     </div>
   );

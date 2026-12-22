@@ -1,3 +1,4 @@
+import { AnalyticsConsent } from "../components/AnalyticsConsent";
 import React from "react";
 import { useTheme } from "../context/ThemeContextInstance";
 import { useTranslation } from "react-i18next";
@@ -68,6 +69,7 @@ export const PrivacyPage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
             {t("privacy.updated")}
           </p>
 
+          <div id="analytics"><AnalyticsConsent settings /></div>
           <div className="space-y-10">
             {sections.map((section, i) => (
               <section key={i} className="space-y-3">

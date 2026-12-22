@@ -1,3 +1,4 @@
+import { googleAction, stopGoogle } from "./googleAnalytics";
 import { entryFor } from "./entry";
 import api from "../api/axios";
 import {
@@ -255,6 +256,7 @@ export async function recordCtaClick(path: string, cta: CtaId): Promise<void> {
     if (sent.has(key)) return;
     sent.add(key);
     try {
+      if (!internal) googleAction(path, "cta_"+cta);
       await api.post("/events/cta", {
         ...entry,
         visitorId: touch.visitorId,
@@ -317,6 +319,7 @@ async function recordToolAction(
     try {
       // Fixed mode only. Neither project text nor tag values belong in this request.
       const endpoint = "/events/" + tool + (mode ? "?mode=" + mode : "");
+      if (!internal) googleAction(path, tool.replace("-", "_")+"_"+action, mode);
       await api.post(endpoint, {
         ...entry,
         visitorId: touch.visitorId,
@@ -335,6 +338,7 @@ async function recordToolAction(
 }
 
 export async function setAnalyticsInternal(internal: boolean): Promise<void> {
+  if (internal) stopGoogle();
   memoryInternal = internal;
   qaApplied = true;
   let storageFailed = false;
