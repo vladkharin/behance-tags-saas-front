@@ -143,7 +143,9 @@ export const Plans: React.FC<PlansProps> = ({ onBack, onNavigateLegal }) => {
       checkoutDialogOpen.current = true;
       confirm({
         title: t("plans.checkout.title"),
-        message: t("plans.checkout.message", { email: account.email, product: productName, price, currency, provider }),
+        message: t("plans.checkout.message", { email: account.email, product: productName, price, currency, provider }) + (type === "PLAN" ? (en
+          ? " Renewing the same plan adds 30 days to any remaining time. Switching plans starts 30 days from payment and forfeits unused days."
+          : " Продление того же тарифа добавит 30 дней к остатку. При смене тарифа 30 дней отсчитываются с оплаты, прежний срок не переносится.") : ""),
         note: isWorkshop
           ? (en ? "No auto-renewal. If access doesn’t update, don’t pay again. Email dom.craft.digital@gmail.com."
             : "Без автопродления. Если доступ не обновился, не платите повторно. Напишите на dom.craft.digital@gmail.com.")

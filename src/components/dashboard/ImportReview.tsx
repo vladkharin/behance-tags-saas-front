@@ -10,9 +10,14 @@ type Props = {
   error?: string;
   accountConflict?: boolean;
   onEdit: () => void;
+  requested?: string[];
   initialSelection?: string[];
   onRetry: (selected?: string[]) => void;
-  onConfirm: (quote: ImportQuote, selected?: string[]) => void;
+  onConfirm: (
+    quote: ImportQuote,
+    selected?: string[],
+    oneTime?: boolean,
+  ) => void;
 };
 export function ImportReview({
   en,
@@ -22,6 +27,7 @@ export function ImportReview({
   error,
   accountConflict,
   onEdit,
+  requested,
   initialSelection,
   onRetry,
   onConfirm,
@@ -56,6 +62,9 @@ export function ImportReview({
   const selected = selectable
     ? quote!.phrases.filter((t) => picked.has(t))
     : (quote?.phrases ?? []);
+  const [auto, setAuto] = useState(false);
+  const allowSchedule =
+    selectable && quote?.existing === false && quote.scheduled;
   const cost = selected.length;
   const allowed = quote && cost > 0 && cost <= quote.balance && remaining > 0;
   function choose(list: Set<string>) {
@@ -214,6 +223,15 @@ export function ImportReview({
                       · {cost} / {quote.phrases.length}
                     </legend>
                     <div className="flex flex-wrap gap-2">
+                      {!!requested?.length && (
+                        <button
+                          type="button"
+                          className={btn}
+                          onClick={() => choose(new Set(requested))}
+                        >
+                          {en ? "My phrases only" : "Только мои фразы"}
+                        </button>
+                      )}
                       <button
                         type="button"
                         className={btn}
@@ -315,7 +333,24 @@ export function ImportReview({
                 {en ? "Automatic checks are off." : "Автопроверка выключена."}
               </p>
             )}
-            {quote.scheduled && (
+            {allowSchedule && (
+              <label className="flex items-center gap-3 min-h-11 text-sm font-bold">
+                <input
+                  type="checkbox"
+                  checked={auto}
+                  onChange={(event) => setAuto(event.target.checked)}
+                />
+                {en
+                  ? "Enable automatic scans. Each repeat uses credits."
+                  : "Включить автопроверки. Каждый повтор расходует проверки."}
+              </label>
+            )}
+            {allowSchedule && !auto && (
+              <p className="text-sm">
+                {en ? "One scan only." : "Только один запуск."}
+              </p>
+            )}
+            {quote.scheduled && (!allowSchedule || auto) && (
               <p className="text-xs leading-relaxed">
                 {en
                   ? "Automatic checks are on. Each scheduled scan also uses credits. You can turn them off in the project."
@@ -363,7 +398,8 @@ export function ImportReview({
               onClick={() => {
                 if (!lock.current && Date.now() < quote.expiresAt) {
                   lock.current = true;
-                  if (selectable) onConfirm(quote, selected);
+                  if (allowSchedule && !auto) onConfirm(quote, selected, true);
+                  else if (selectable) onConfirm(quote, selected);
                   else onConfirm(quote);
                 }
               }}

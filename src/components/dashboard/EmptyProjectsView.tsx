@@ -1,10 +1,12 @@
+import {StoredPhrases, type ListRecipient} from "./StoredPhrases";
 import { isBehanceProjectUrl } from "../../utils/behanceUrl";
 import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "../../context/ThemeContextInstance";
 
 interface EmptyProjectsViewProps {
-  onAddProject: (url: string) => void;
+  recipient?: ListRecipient;
+  onAddProject: (url: string,tags?:string[]) => void;
   onLoadDemo: () => void;
   isAdding?: boolean;
   initialUrl?: string;
@@ -15,6 +17,7 @@ export const EmptyProjectsView: React.FC<EmptyProjectsViewProps> = ({
   onAddProject,
   onLoadDemo,
   isAdding = false,
+  recipient,
   initialUrl = "",
   onClearPendingProject,
 }) => {
@@ -24,10 +27,13 @@ export const EmptyProjectsView: React.FC<EmptyProjectsViewProps> = ({
   const [editedUrl, setUrlInput] = useState<string | null>(null);
   const urlInput = editedUrl ?? initialUrl;
 
+  const [picked,setPicked]=useState<{url:string,tags:string[]}>();
+  const applied=recipient?.paid && picked?.url===urlInput ? picked.tags : undefined;
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!isBehanceProjectUrl(urlInput) || isAdding) return;
-    onAddProject(urlInput.trim());
+    if(applied)onAddProject(urlInput.trim(),applied);
+    else onAddProject(urlInput.trim());
   };
 
   return (
@@ -65,7 +71,7 @@ export const EmptyProjectsView: React.FC<EmptyProjectsViewProps> = ({
               aria-describedby="first-project-url-hint"
               placeholder={t("dashboard.emptyView.inputPlaceholder")}
               value={urlInput}
-              onChange={(e) => setUrlInput(e.target.value)}
+              onChange={(e) => {setPicked(undefined);setUrlInput(e.target.value)}}
               disabled={isAdding}
               className={`flex-1 px-4 py-3.5 rounded-2xl text-sm font-medium outline-none border transition-all ${
                 isDark
@@ -83,6 +89,9 @@ export const EmptyProjectsView: React.FC<EmptyProjectsViewProps> = ({
             </button>
           </div>
           <p id="first-project-url-hint" className="text-xs opacity-60">{t("modals.addProject.urlHint")}</p>
+          <StoredPhrases key={recipient?.owner} recipient={recipient} disabled={isAdding} url={urlInput} apply={tags=>setPicked({tags,url:urlInput})}/>
+          {applied && <div className="ym-hide-content text-sm break-words"><p className="max-h-28 overflow-auto">{applied.join(", ")}</p>
+            <button type="button" onClick={()=>setPicked(undefined)} className="min-h-11 underline">{recipient?.en?"Remove from this import":"Убрать из этого импорта"}</button></div>}
           {initialUrl && onClearPendingProject && (
             <div className="space-y-2 text-xs">
               <p className="opacity-70">{t("pendingProject.prefilled")}</p>

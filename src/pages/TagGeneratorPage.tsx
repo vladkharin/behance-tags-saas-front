@@ -492,6 +492,7 @@ export function TagGeneratorPage() {
           <div>
             <h2>{en ? "Already published on Behance?" : "Уже опубликовали проект на Behance?"}</h2>
             <p>{en ? "Track your positions in search and see how they change." : "Проверьте позиции по тегам и следите за изменениями в поиске."}</p>
+            <a href="/#compare" target="_blank" rel="noopener" className="underline underline-offset-4">{en?"Estimate checks for your list in a new tab":"Рассчитать проверки по списку в новой вкладке"} ↗</a>
           </div>
           <div className="tg-links">
             <Link to="/demo">{en ? "See demo" : "Посмотреть демо"}</Link>

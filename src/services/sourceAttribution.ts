@@ -2,6 +2,7 @@ export const ACQUISITION_SOURCES = [
   "direct", "google", "yandex", "referral", "campaign", "dsgners",
   "dsgners-case-presentation", "dsgners-uiux-query-selection", "dsgners-coffee-tags", "behance", "dprofile",
   "dsgners-lookbook", "dprofile-lookbook", "behance-lookbook", "cyrillicdesign-lookbook",
+  "compare-telegram", "compare-course", "compare-article", "compare-share",
   "dsgners-schedule", "dsgners-slot", "dprofile-slot", "behance-slot",
 ] as const;
 export type AcquisitionSource = (typeof ACQUISITION_SOURCES)[number];
@@ -93,6 +94,12 @@ const DPROFILE_CASE = {
 const SCHEDULE_MARKERS = [
   ["dsgners-schedule", { utm_source: "dsgners", utm_medium: "article", utm_campaign: "beranked-schedule-p06-202612" }],
 ] as const;
+const COMPARE_MARKERS = [
+  ["compare-telegram", { utm_source: "telegram", utm_medium: "community", utm_campaign: "beranked-compare" }],
+  ["compare-course", { utm_source: "course", utm_medium: "partner", utm_campaign: "beranked-compare" }],
+  ["compare-article", { utm_source: "dsgners", utm_medium: "article", utm_campaign: "beranked-compare" }],
+  ["compare-share", { utm_source: "beranked", utm_medium: "share", utm_campaign: "beranked-compare" }],
+] as const;
 const SLOT_CAMPAIGN = "beranked-slot-p05-202612";
 const SLOT_MARKERS = [
   ["dsgners-slot", { utm_source: "dsgners", utm_medium: "article", utm_campaign: SLOT_CAMPAIGN }],
@@ -125,6 +132,7 @@ export function classifyAcquisition(
       ["dprofile", DPROFILE_CASE],
       ...(entry.pathname === CASE_TOOL_PATH ? SLOT_MARKERS : []),
       ...(entry.pathname === DESCRIPTION_TOOL_PATH ? SCHEDULE_MARKERS : []),
+      ...(entry.pathname === "/" ? COMPARE_MARKERS : []),
       ...LOOKBOOK_MARKERS,
     ] as const) {
       if (

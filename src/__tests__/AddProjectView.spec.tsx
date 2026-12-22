@@ -1,3 +1,4 @@
+import {storeList} from "../utils/searchList";
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import { AddProjectView } from "../components/dashboard/AddProjectView";
@@ -77,5 +78,19 @@ describe("Project link validation", () => {
     expect(button).toBeDisabled();
     fireEvent.submit(button.closest("form")!);
     expect(onImport).not.toHaveBeenCalled();
+  });
+  it("reuses the paid draft for a competitor only after reviewing the recipient", () => {
+    const url="https://www.behance.net/gallery/456/Review";
+    const onImport=vi.fn();
+    const recipient={account:"test@example.invalid",owner:"test",paid:true,en:true,current:()=>true,plans:vi.fn()};
+    storeList({phrases:["dashboard","analytics"],expires:Date.now()+60000,projects:3});
+    try{
+      render(<AddProjectView actionLoading={false} onTryDemo={vi.fn()} onOpenMobileMenu={vi.fn()} hasCustomTags initialUrl={url} recipient={recipient} onImport={onImport}/>);
+      fireEvent.click(screen.getByText("modals.addProject.competitor"));
+      fireEvent.click(screen.getByText("Add phrases to draft"));
+      expect(onImport).not.toHaveBeenCalled();
+      fireEvent.click(screen.getByText("modals.addProject.submitBtn"));
+      expect(onImport).toHaveBeenCalledWith(url,["dashboard","analytics"],true);
+    }finally{sessionStorage.clear()}
   });
 });

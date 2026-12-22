@@ -1,3 +1,4 @@
+import { SearchRecap } from "../components/dashboard/SearchRecap";
 import { CompetitorPositions } from "../components/dashboard/CompetitorPositions";
 import { rankCounts, type RankFilter } from "../utils/rankGroup";
 import { DemoPreview } from "../components/dashboard/DemoPreview";
@@ -28,6 +29,7 @@ import { ScanStatus } from "../components/dashboard/ScanStatus";
 import { TagsMatrix, type TagsMatrixHandle } from "../components/dashboard/TagsMatrix";
 import { FirstImportStatus } from "../components/dashboard/FirstImportStatus";
 import { DashboardHeader } from "../components/dashboard/DashboardHeader";
+import { StoredPhrases } from "../components/dashboard/StoredPhrases";
 import { AddProjectView } from "../components/dashboard/AddProjectView";
 import { ShareCardModal } from "../components/dashboard/ShareCardModal";
 import { EmptyProjectsView } from "../components/dashboard/EmptyProjectsView";
@@ -660,7 +662,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
     }
   };
 
-  const confirmImport = async (quote: ImportQuote, selected?:string[]) => {
+  const confirmImport = async (quote: ImportQuote, selected?:string[], oneTime=false) => {
     const cost=selected?.length ?? quote.cost;
     if(selected && (!quote.canSelect || new Set(selected).size!==cost || selected.some(t=>!quote.phrases.includes(t))))return;
     if(!review || review.quote!==quote || !review.valid() || review.request.signal.aborted ||
@@ -673,7 +675,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
     invalidateRefresh();
     setActionLoading(true);
     try {
-      const newProj = selected
+      const newProj = oneTime && selected ? await analyticsService.importCase(quote.id,cost,selected,true) : selected
         ? await analyticsService.importCase(quote.id, cost, selected)
         : await analyticsService.importCase(quote.id, cost);
       if (!isCurrent()) return;
@@ -1035,13 +1037,17 @@ export const Dashboard: React.FC<DashboardProps> = ({
     });
   };
 
+  const recipient = !isDemoMode && accountId && user?.id===accountId ? {
+    owner:accountId, account:user.email||accountId,paid:planLimits.hasCustomTags,
+    plans:onNavigatePricing,en,current:()=>captureAction()(),
+  }:undefined;
   return (
     <div className="flex h-screen overflow-hidden bg-behance-grayBg dark:bg-behance-darkBg">
       {review && !isDemoMode && review.owner===accountId && review.valid() && (
         <ImportReview key={review.accountConflict ? "conflict" : review.quote?.id || "loading"} en={en} account={user?.id===accountId && user.email || accountId}
           url={review.url} quote={review.quote} error={review.error} accountConflict={review.accountConflict}
-          initialSelection={review.selection} onEdit={dismissReview} onRetry={selected=>void handleImport(review.url,review.tags,review.isCompetitor,selected ?? review.selection)}
-          onConfirm={(quote,selected)=>void confirmImport(quote,selected)} />
+          requested={review.tags} initialSelection={review.selection} onEdit={dismissReview} onRetry={selected=>void handleImport(review.url,review.tags,review.isCompetitor,selected ?? review.selection)}
+          onConfirm={(quote,selected,once)=>void confirmImport(quote,selected,once)} />
       )}
       {/* ONBOARDING WELCOME MODAL */}
       <WelcomeModal
@@ -1148,7 +1154,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
             </section>
           )}
           {isAddingNew && !isDemoMode ? (
-            <AddProjectView
+            <AddProjectView recipient={recipient}
               key={accountId || "guest"}
               balance={user?.tagBalance}
               hasCustomTags={planLimits.hasCustomTags}
@@ -1162,7 +1168,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
               onClearPendingProject={pendingProjectUrl ? handleClearPendingProject : undefined}
             />
           ) : !loading && !loadError && !isDemoMode && projects.length === 0 ? (
-            <EmptyProjectsView
+            <EmptyProjectsView recipient={recipient}
               key={accountId || "guest"}
               onAddProject={handleImport}
               onLoadDemo={handleTryDemo}
@@ -1263,6 +1269,13 @@ export const Dashboard: React.FC<DashboardProps> = ({
                   <p className="my-3 text-sm text-slate-700 dark:text-slate-300">{en
                     ? "The report combines measurements from different scans. See each tag for its date. The date above is for a full scan."
                     : "В отчёте есть замеры из разных проверок. Даты указаны у тегов. Выше показана дата полной проверки."}</p>
+                )}
+                {hasCurrentDetails && !isDemoMode && accountId && report && report.userId===accountId && (
+                  <SearchRecap key={"recap-"+report.id} data={projectData} history={history} en={en} paid={planLimits.hasCustomTags}/>
+                )}
+                {hasCurrentDetails && !isDemoMode && accountId && report && report.userId===accountId && (
+                  <StoredPhrases key={accountId+report.id} recipient={recipient} url={report.url}
+                    disabled={actionLoading||isSelectedProjectBusy} apply={phrases=>tagsRef.current?.appendDraft(phrases)} />
                 )}
                 {hasCurrentDetails && projectData.activeProject.updatedAt && (
                   <SelectedScan key={`scan-${selectedProjectId}`} en={en} tags={projectData.tagsMatrix} project={projectData.activeProject.title}
