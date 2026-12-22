@@ -1,6 +1,6 @@
 // IDs 31–42 belong to the archive and must not be used for new placements.
 export type Placement = `site-${string}`;
-export const placementCodes = Array.from({ length: 212 }, (_, i) => i + 1)
+export const placementCodes = Array.from({ length: 219 }, (_, i) => i + 1)
   .filter((id) => id <= 30 || id >= 43)
   .map((id): Placement => `site-${String(id).padStart(3, "0")}`);
 
