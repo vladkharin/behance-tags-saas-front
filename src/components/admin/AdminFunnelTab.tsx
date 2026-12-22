@@ -1,3 +1,4 @@
+import { PlacementPanel } from "./PlacementPanel";
 import { EntryPanel, type EntryCounts } from "./EntryPanel";
 import { getNetworkMessage } from "../../utils/networkError";
 import { sourceLabel } from "./funnelSources";
@@ -18,6 +19,7 @@ import {
 import { useCallback, useEffect, useRef, useState } from "react";
 import api from "../../api/axios";
 interface Funnel {
+  placements?: Record<string, string>;
   traffic: { source: string; sessions: number }[];
   since: string;
   trackingSince: string | null;
@@ -186,6 +188,9 @@ export function AdminFunnelTab() {
         <TagGeneratorPanel report={funnel.tagGenerator} />
       )}
       {funnel?.caseTools && <CaseToolsPanel reports={funnel.caseTools} />}
+      {funnel?.entries && funnel.placements && (
+        <PlacementPanel labels={funnel.placements} entries={funnel.entries} groups={funnel.acquisition?.groups} />
+      )}
       {funnel?.entries && <EntryPanel rows={funnel.entries} />}
       {funnel && <AcquisitionFunnel report={funnel.acquisition} />}
       {funnel && <CtaInteractions report={funnel.interactions} />}

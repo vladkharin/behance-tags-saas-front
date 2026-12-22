@@ -582,7 +582,7 @@
   },
   "privacy": {
     "title": "Privacy Policy",
-    "updated": "Effective date — December 16, 2026",
+    "updated": "Effective date — December 22, 2026",
     "back": "← Back to Home",
     "requisites": {
       "title": "Operator information",
@@ -621,7 +621,7 @@
       },
       {
         "h": "4. Conditions and retention",
-        "highlight": "User personal data is stored electronically on servers located in Russia.",
+        "highlight": "Account records are stored on servers in Russia. If you allow Google Analytics, Google may process technical visit data outside Russia.",
         "p": "Data is processed until the account is deleted or the user submits a written request."
       },
       {

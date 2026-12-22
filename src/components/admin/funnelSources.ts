@@ -33,6 +33,7 @@ const sourceLabels: Record<string, string> = {
 };
 
 export function sourceLabel(source: string): string {
+  if (/^site-[0-9]{3}$/.test(source)) return "Площадка №" + source.slice(5);
   return Object.hasOwn(sourceLabels, source)
     ? sourceLabels[source]
     : "Источник не определён";
