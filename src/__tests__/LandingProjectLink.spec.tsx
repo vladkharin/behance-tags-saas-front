@@ -163,7 +163,8 @@ describe("Landing project link handoff", () => {
     fireEvent.submit(input.closest("form")!);
     expect(savePendingProject).toHaveBeenCalledWith("https://www.behance.net/gallery/123456789/Project");
     expect(onNavigateAuth).toHaveBeenCalledWith("register");
-    expect(recordCtaClick).toHaveBeenCalledWith("/", "landing_register");
+    expect(recordCtaClick).toHaveBeenCalledTimes(1);
+    expect(recordCtaClick).toHaveBeenCalledWith("/", "landing_project_submit");
     expect(JSON.stringify(vi.mocked(recordCtaClick).mock.calls)).not.toContain("123456789");
   });
 
@@ -186,8 +187,20 @@ describe("Landing project link handoff", () => {
     const name = key === "landing.cta.startBtn" ? /Начать бесплатно прямо сейчас/ : i18n.t(key);
     fireEvent.click(screen.getByRole("button", { name }));
     expect(onNavigateAuth).toHaveBeenCalledWith("register");
+    expect(recordCtaClick).toHaveBeenCalledTimes(1);
+    expect(recordCtaClick).toHaveBeenCalledWith("/", "landing_register");
     expect(savePendingProject).not.toHaveBeenCalled();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("does not count a rejected draft as submitted", () => {
+    vi.mocked(savePendingProject).mockReturnValue({ saved: false, persisted: false });
+    const { onNavigateAuth } = view();
+    const input = screen.getByLabelText(i18n.t("landing.projectLink.label"));
+    fireEvent.change(input, { target: { value: "https://www.behance.net/gallery/123456789/Project" } });
+    fireEvent.submit(input.closest("form")!);
+    expect(onNavigateAuth).not.toHaveBeenCalled();
+    expect(recordCtaClick).not.toHaveBeenCalled();
   });
 
   it("continues with the in-memory draft and a plain notice when persistence is unavailable", () => {

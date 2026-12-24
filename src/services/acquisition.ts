@@ -37,6 +37,7 @@ export const CTA_IDS = [
   "workshop_example",
   "workshop_pricing",
   "landing_register",
+  "landing_project_submit",
   "landing_demo",
   "landing_compare",
   "landing_list_saved",

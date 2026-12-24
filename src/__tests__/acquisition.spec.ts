@@ -1149,6 +1149,19 @@ it.each(["workshop_example","workshop_pricing"] as const)("limits %s to fixed pl
 });
 
 describe("entry and first-touch coexistence", () => {
+  it("counts an accepted landing link once in the current ad entry without sending the URL", async () => {
+    const service = await documentAt("/?utm_source=telegram&utm_medium=community&utm_campaign=beranked-rank-01&utm_content=ad01");
+    await service.recordVisit("/");
+    await service.recordCtaClick("/auth", "landing_project_submit");
+    await service.recordCtaClick("/", "landing_project_submit");
+    await service.recordCtaClick("/", "landing_project_submit");
+    const page = post.mock.calls[0][1];
+    expect(page.entrySource).toBe("rank-tg-01");
+    expect(post).toHaveBeenCalledTimes(2);
+    expect(post.mock.calls[1]).toEqual(["/events/cta", { ...page, cta: "landing_project_submit" }]);
+    expect(JSON.stringify(post.mock.calls)).not.toMatch(/utm_|gallery|behance.net/);
+  });
+
   it("separates a repeat reader's campaign, keeps the signup and actions together and never records private values", async () => {
     const first = await documentAt("/demo" + dsgnersQuery);
     await first.recordVisit("/demo");
