@@ -25,6 +25,12 @@ export const ACQUISITION_SOURCES = [
   "compare-course",
   "compare-article",
   "compare-share",
+  "rank-behance",
+  "rank-tg-01",
+  "rank-tg-02",
+  "rank-tg-03",
+  "rank-tg-04",
+  "rank-tg-05",
   "dsgners-schedule",
   "dsgners-slot",
   "dprofile-slot",
@@ -126,6 +132,15 @@ const SCHEDULE_MARKERS = [
     },
   ],
 ] as const;
+const RANK_MARKERS = [
+  ["rank-behance", { utm_source: "behance", utm_medium: "portfolio", utm_campaign: "beranked-rank-01", utm_content: "case" }],
+  ["rank-tg-01", { utm_source: "telegram", utm_medium: "community", utm_campaign: "beranked-rank-01", utm_content: "ad01" }],
+  ["rank-tg-02", { utm_source: "telegram", utm_medium: "community", utm_campaign: "beranked-rank-01", utm_content: "ad02" }],
+  ["rank-tg-03", { utm_source: "telegram", utm_medium: "community", utm_campaign: "beranked-rank-01", utm_content: "ad03" }],
+  ["rank-tg-04", { utm_source: "telegram", utm_medium: "community", utm_campaign: "beranked-rank-01", utm_content: "ad04" }],
+  ["rank-tg-05", { utm_source: "telegram", utm_medium: "community", utm_campaign: "beranked-rank-01", utm_content: "ad05" }],
+] as const;
+
 const COMPARE_MARKERS = [
   [
     "compare-telegram",
@@ -232,6 +247,7 @@ export function classifyAcquisition(
       ...(entry.pathname === CASE_TOOL_PATH ? SLOT_MARKERS : []),
       ...(entry.pathname === DESCRIPTION_TOOL_PATH ? SCHEDULE_MARKERS : []),
       ...(entry.pathname === "/" ? COMPARE_MARKERS : []),
+      ...(entry.pathname === "/" ? RANK_MARKERS : []),
       ...LOOKBOOK_MARKERS,
     ] as const) {
       if (
