@@ -70,7 +70,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
     if (!result.persisted) {
       showToast(t("pendingProject.notPersisted"), "info", undefined, 8000);
     }
-    handleRegisterClick();
+    void recordCtaClick(pathname, "landing_project_submit").catch(() => undefined);
+    onNavigateAuth("register");
   };
 
   const toggleLanguage = () => {

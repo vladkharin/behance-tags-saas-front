@@ -30,6 +30,7 @@ const labels: Record<CtaId, string> = {
   workshop_example: "Мастерская → сменили версию в примере",
   workshop_pricing: "Мастерская → нажали на стоимость",
   landing_register: "Главная → регистрация",
+  landing_project_submit: "Главная → ссылка на проект",
   landing_compare: "Главная → открыть сравнение",
   landing_list_saved: "Главная → список сохранён в браузере",
   landing_list_plans: "Сравнение → тарифы",
