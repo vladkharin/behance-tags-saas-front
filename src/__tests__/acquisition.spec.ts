@@ -7,6 +7,24 @@ const { post } = vi.hoisted(() => ({ post: vi.fn() }));
 vi.mock("../api/axios", () => ({ default: { post } }));
 const entryFields = { entryId: expect.any(String), entrySource: expect.any(String) };
 const base = "https://beranked.domcraft.digital";
+describe("direct rank campaign", () => {
+  it.each([
+    ["rank-behance", "https://beranked.domcraft.digital/?utm_source=behance&utm_medium=portfolio&utm_campaign=beranked-rank-01&utm_content=case"],
+    ["rank-tg-01", "https://beranked.domcraft.digital/?utm_source=telegram&utm_medium=community&utm_campaign=beranked-rank-01&utm_content=ad01"],
+    ["rank-tg-02", "https://beranked.domcraft.digital/?utm_source=telegram&utm_medium=community&utm_campaign=beranked-rank-01&utm_content=ad02"],
+    ["rank-tg-03", "https://beranked.domcraft.digital/?utm_source=telegram&utm_medium=community&utm_campaign=beranked-rank-01&utm_content=ad03"],
+    ["rank-tg-04", "https://beranked.domcraft.digital/?utm_source=telegram&utm_medium=community&utm_campaign=beranked-rank-01&utm_content=ad04"],
+    ["rank-tg-05", "https://beranked.domcraft.digital/?utm_source=telegram&utm_medium=community&utm_campaign=beranked-rank-01&utm_content=ad05"],
+  ])("separates the landing for %s", (source, url) => {
+    expect(classifyAcquisition(url, "")).toBe(source);
+    expect(classifyAcquisition(url + "&beranked_qa=1", "")).toBe(source);
+    expect(classifyAcquisition(url + "&utm_content=case", "")).toBe("campaign");
+    expect(classifyAcquisition(url.replace("/?", "/auth?"), "")).toBe("campaign");
+    expect(classifyAcquisition(url.replace("utm_content=", "other="), "")).toBe("campaign");
+    expect(classifyAcquisition(url.replace("rank-01", "rank-02"), "")).toBe("campaign");
+  });
+});
+
 const dsgnersQuery = "?utm_source=dsgners&utm_medium=article&utm_campaign=behance-stats-20261210";
 const diaryQuery = "?utm_source=dsgners&utm_medium=article&utm_campaign=behance-search-diary-20261212";
 const controlSearchQuery = "?utm_source=dsgners&utm_medium=article&utm_campaign=behance-control-search-20261213";
