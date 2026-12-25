@@ -247,3 +247,15 @@ describe("Latest homepage guides", () => {
     expect(GUIDES_ARTICLES.map(article => article.slug)).toEqual(before);
   });
 });
+
+it.each(["ru", "en"])("keeps the public measurements separate from the demo and offers both files (%s)", async lang => {
+  await i18n.changeLanguage(lang);
+  view();
+  const article = screen.getByRole("article", { name: /Behance/ });
+  expect(within(article).getAllByRole("row")).toHaveLength(7);
+  expect(within(article).getAllByText("0 / 10")).toHaveLength(6);
+  for (const file of ["beranked-2026-12", "behance-rank-check-journal"]) {
+    expect(article.querySelector('a[download][target="_blank"][href="/downloads/' + file + '-' + lang + '.csv"]')).toBeTruthy();
+  }
+  expect(article).toHaveTextContent(lang === "en" ? "Hypothetical example" : "Условный пример расчёта");
+});

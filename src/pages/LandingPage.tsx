@@ -1,3 +1,4 @@
+import { RankObservation } from "../components/RankObservation";
 import {SearchPlanner} from "../components/SearchPlanner";
 import React, { useState } from "react";
 import "../styles/landing-polish.css";
@@ -321,6 +322,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             </Link>
           </div>
 
+          <RankObservation />
+
           <nav ref={tools} id="behance-tools" tabIndex={-1} aria-labelledby="br-tools-heading"
             className="mx-auto w-full min-w-0 max-w-2xl scroll-mt-24 rounded-2xl text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-behance-blue">
             <h2 id="br-tools-heading" className="mb-3 text-base font-bold">{t("landing.hero.toolsHeading")}</h2>
@@ -429,15 +432,6 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   {t("landing.hero.viewDemoBtn")} →
                 </button>
               </div>
-              <aside aria-labelledby="br-observation" className="mt-5 border-t border-zinc-200 pt-5 text-left text-sm leading-relaxed dark:border-white/10">
-                <h2 id="br-observation" className="text-lg">{t("landing.hero.fieldHeading")}</h2>
-                <p className="mt-2">{t("landing.hero.fieldObservation")}</p>
-                <p className="mt-2">{t("landing.hero.fieldLesson")}</p>
-                <Link to="/guides/statistika-behance-i-pozicii-po-tegam#real-rank-diary"
-                  className="mt-2 inline-flex min-h-11 items-center font-bold text-blue-700 underline underline-offset-4 dark:text-blue-300">
-                  {t("landing.hero.fieldLink")} →
-                </Link>
-              </aside>
             </div>
           </div>
         </div>

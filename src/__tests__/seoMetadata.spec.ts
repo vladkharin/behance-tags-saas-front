@@ -31,7 +31,7 @@ describe("Search metadata", () => {
       url.querySelector("loc")?.textContent,
       url.querySelector("lastmod")?.textContent,
     ]));
-    expect(dates.get(SITE_URL + "/")).toBe("2026-12-20");
+    expect(dates.get(SITE_URL + "/")).toBe("2026-12-25");
     expect(dates.get(SITE_URL + "/behance-tag-generator")).toBe("2026-12-20");
     expect(dates.get(SITE_URL + "/tags")).toBe("2026-12-15");
   });
