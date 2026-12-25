@@ -136,8 +136,7 @@ function start() {
       ad_user_data: "denied",
       ad_personalization: "denied",
     });
-    tag("js", new Date());
-    tag("config", measurement, {
+    const settings = {
       send_page_view: false,
       allow_google_signals: false,
       allow_ad_personalization_signals: false,
@@ -147,7 +146,12 @@ function start() {
       page_referrer: "",
       page_location: origin + location.pathname,
       page_title: "BeRanked",
-    });
+    };
+    // This frame has one destination. Suppress the frame's own page_view
+    // before gtag initializes, including when config is processed later.
+    tag("set", settings);
+    tag("js", new Date());
+    tag("config", measurement, { ...settings });
     const script = target.document.createElement("script");
     script.async = true;
     script.referrerPolicy = "no-referrer";
