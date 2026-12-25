@@ -105,7 +105,6 @@ const RootRoute: React.FC = () => {
       onNavigateAuth={(mode) => navigate(mode === "register" ? "/auth?mode=register" : "/auth")}
       onTryDemo={() => navigate("/demo")}
       onNavigatePlans={() => navigate("/plans")}
-      onNavigateLegal={(view) => navigate(`/${view}`)}
     />
   );
 };
@@ -180,7 +179,6 @@ const WorkspaceRoutes: React.FC = () => {
           element={
             <Plans
               onBack={() => navigate("/")}
-              onNavigateLegal={(view) => navigate(`/${view}`)}
             />
           }
         />

@@ -27,10 +27,9 @@ const USD_FUEL = [
 type Currency = "RUB" | "USD";
 interface PlansProps {
   onBack: () => void;
-  onNavigateLegal: (view: "help" | "plans" | "terms" | "privacy" | "refund") => void;
 }
 
-export const Plans: React.FC<PlansProps> = ({ onBack, onNavigateLegal }) => {
+export const Plans: React.FC<PlansProps> = ({ onBack }) => {
   const navigate = useNavigate();
   const { hash, key, state } = useLocation();
   const workshopSection = useRef<HTMLElement>(null);
@@ -552,7 +551,7 @@ export const Plans: React.FC<PlansProps> = ({ onBack, onNavigateLegal }) => {
         </section>
       </main>
 
-      <Footer onNavigate={onNavigateLegal} />
+      <Footer />
     </div>
   );
 };

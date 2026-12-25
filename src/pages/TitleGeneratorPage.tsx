@@ -1,3 +1,4 @@
+import { ToolExample } from "../components/ToolExample";
 import { Workshop } from "../components/Workshop";
 import { useTabDraft } from "../context/caseOwner";
 import { useAuditTransfer } from "../context/useAuditTransfer";
@@ -335,6 +336,9 @@ export function TitleGeneratorPage() {
         </div>
       </section>
       <section className="tg-help">
+        <ToolExample en={en} heading={en ? "How to refine “Fintech App”" : "Как уточнить название «Fintech App»"} to="/tags/ui-ux-design" label={en ? "Interface vocabulary" : "Примеры фраз для интерфейсов"}>
+          {en ? "For a case about spending plans and category limits, try “Budget planner for freelancers — mobile app UI”. The first words identify the task and audience. Drop “for freelancers” if the product has no features specific to freelance work." : "Если в кейсе показаны планирование расходов и лимиты по категориям, попробуйте «Budget planner for freelancers — mobile app UI». До тире понятны задача и аудитория. Уберите «for freelancers», если в проекте нет функций специально для фрилансеров."}
+        </ToolExample>
         <details><summary>{en ? "How should I name a Behance project?" : "Как назвать проект на Behance?"}<Icon name="down"/></summary>
           <p>{en ? "Name what you made and one detail that distinguishes it. Check the first words in the narrow preview. It is an illustration of clipping, not an exact Behance layout."
             : "Назовите вид работы и одну отличительную деталь. Проверьте, остались ли они понятны в начале строки. Узкая карточка условно показывает, как может обрезаться текст."}</p>

@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import React from "react";
 import { useTheme } from "../context/ThemeContextInstance";
 import { useTranslation } from "react-i18next";
@@ -18,6 +19,7 @@ export const HelpPage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
   const { t, i18n } = useTranslation();
   const isDark = theme === "dark";
 
+  const en = i18n.language.startsWith("en");
   const categoriesData = t("help.categories", { returnObjects: true });
   const categories: HelpCategory[] = Array.isArray(categoriesData) ? categoriesData : [];
 
@@ -69,6 +71,18 @@ export const HelpPage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
             {t("help.updated")}
           </p>
         </div>
+
+        <section className="mb-12 space-y-3 text-sm leading-relaxed [&_a]:font-bold [&_a]:underline [&_a]:underline-offset-4">
+          <h2 className="text-xl font-black">{en ? "Why is my project missing?" : "Почему проект не виден в поиске?"}</h2>
+          <p>{en ? "Open the public project link while signed out. If you see a login screen, check the project’s visibility first. If it opens, compare the exact phrase you checked with the tags on the published project."
+            : "Откройте ссылку на проект без входа в Behance. Если видите форму входа, сначала проверьте доступность проекта. Если кейс открывается, сравните проверяемую фразу с тегами опубликованной работы."}</p>
+          <p>{en ? "If a check failed, you have no ranking measurement. If the check finished outside the first 100, that result applies only to that phrase and time."
+            : "При ошибке проверки позиция неизвестна. Если проверка завершилась и проекта нет в первой сотне, результат относится только к этой фразе и времени замера."}</p>
+          <div className="flex flex-wrap gap-x-6 gap-y-3">
+            <Link to="/guides/5-oshibok-v-tegakh-iz-za-kotorykh-kejs-ne-vidyat">{en ? "Check five common tag mistakes" : "Проверить пять ошибок в тегах"}</Link>
+            <Link to="/guides/statistika-behance-i-pozicii-po-tegam#real-rank-diary">{en ? "Read a sample ranking log" : "Посмотреть журнал проверок"}</Link>
+          </div>
+        </section>
 
         <div className="space-y-12 md:space-y-16 mb-16">
           {categories.length > 0 ? (

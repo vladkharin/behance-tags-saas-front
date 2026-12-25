@@ -1,7 +1,7 @@
 import React from "react";
 import { useTheme } from "../context/ThemeContextInstance";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 
 interface FooterProps {
   onNavigate?: (view: "help" | "plans" | "terms" | "privacy" | "refund") => void;
@@ -33,6 +33,7 @@ export const Footer: React.FC<FooterProps> = ({
   onNavigate,
   onNavigateLegal,
 }) => {
+  const { pathname } = useLocation();
   const { theme } = useTheme();
   const { t } = useTranslation();
   const isDark = theme === "dark";
@@ -97,6 +98,10 @@ export const Footer: React.FC<FooterProps> = ({
         >
           {t("footer.behanceCase")}
         </a>
+        {!handleNav && <>
+          {pathname !== "/help" && <LegalLink label={t("footer.help")} view="help" />}
+          {pathname !== "/plans" && <LegalLink label={t("landing.nav.pricing")} view="plans" />}
+        </>}
         <LegalLink handleNav={handleNav} label={t("footer.legal.offer")} view="terms" />
         <LegalLink handleNav={handleNav} label={t("footer.legal.privacy")} view="privacy" />
         <LegalLink handleNav={handleNav} label={t("footer.legal.refund")} view="refund" />

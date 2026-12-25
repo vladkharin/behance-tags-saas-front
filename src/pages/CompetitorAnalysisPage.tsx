@@ -1,3 +1,4 @@
+import { ToolExample } from "../components/ToolExample";
 import { archived, findReferences } from "../utils/referenceProjects";
 import { Workshop } from "../components/Workshop";
 import { useState, useEffect, useLayoutEffect, useContext, useMemo, useRef, type FormEvent } from "react";
@@ -323,6 +324,9 @@ export function CompetitorAnalysisPage(){
       </section>
       <Workshop en={en} tool="competitor" content={current && checked && !checked.sample ? output : ""}/>
       <section className="tg-help">
+        <ToolExample en={en} heading={en ? "Choosing comparable packaging projects" : "Какие упаковки сравнивать между собой"} to="/tags/packaging-label" label={en ? "Choosing phrases for a packaging range" : "Подбор фраз для линейки упаковки"}>
+          {en ? "For a tea range, choose two projects with several flavors and compare how the front panels distinguish each blend. A single box render is useful for studying presentation instead. If both references use tea packaging, that describes your two examples. It does not measure search volume." : "Для линейки чая возьмите два проекта с несколькими вкусами и сравните, как авторы различают сорта на лицевой стороне пачки. Сравнение с одиночным рендером коробки ответит на другой вопрос — о подаче продукта. Если фраза tea packaging встречается в двух примерах из двух, это наблюдение по вашей паре. По нему нельзя оценить частотность запроса."}
+        </ToolExample>
         <details><summary>{en?"How do I choose references?":"Как выбрать похожие работы?"}<Icon name="down"/></summary>
           <p>{en?"Use the same subject and deliverable. For a dashboard, start with dashboards for a similar audience. Check the original links and dates. A shared software tool alone is weak evidence.":"Ищите совпадение задачи и типа работы. Для дашборда начните с дашбордов для похожей аудитории. Проверьте ссылки и даты. Общей программы для дизайна недостаточно."}</p>
           <Link to="/guides/analiz-konkurentov-na-behance-cherez-tegi">{en?"Competitor research guide":"Гайд по анализу конкурентов"}</Link>

@@ -1,3 +1,4 @@
+import { ToolExample } from "../components/ToolExample";
 import { MonitoredCase } from "../components/MonitoredCase";
 import { Workshop } from "../components/Workshop";
 import { useMemo, useState, useRef, useContext, useEffect, type FormEvent } from "react";
@@ -300,6 +301,9 @@ export function ProjectAuditPage() {
         </div>
       </section>
       <section className="tg-help">
+        <ToolExample en={en} heading={en ? "Reviewing a café logo project" : "Проверка кейса с логотипом кофейни"} to="/tags/branding-identity" label={en ? "Examples for logos and identities" : "Примеры для логотипа и айдентики"}>
+          {en ? "Compare the title with the first three images. For “Coffee shop identity”, show the mark, the type system and the menu in use. If all three images are variations of the mark, try “Coffee shop logo” and keep only tags supported by what you show." : "Сопоставьте обещание в названии с тремя первыми изображениями. Для «Coffee shop identity» покажите знак, правила набора и применение на меню. Если есть только три варианта знака, точнее назвать работу «Coffee shop logo» и оставить теги, которые подтверждает изображение."}
+        </ToolExample>
         <details><summary>{en?"Which fields does Behance require?":"Какие поля нужны для публикации?"}<Icon name="down"/></summary>
           <p>{en?"Choose a title, cover and creative field on Behance. You can add up to 10 optional project tags. Our form does not check the actual selection in your Behance account.":"На Behance нужны название, обложка и творческое направление. Можно добавить до 10 тегов. Форма не видит, какие поля вы выбрали в самом Behance."}</p>
           <a target="_blank" rel="noreferrer" href={auditSources.publish}>{en?"Publishing guide":"Справка по публикации"}</a> · <a target="_blank" rel="noreferrer" href={auditSources.tags}>{en?"Project tags":"Теги проекта"}</a>

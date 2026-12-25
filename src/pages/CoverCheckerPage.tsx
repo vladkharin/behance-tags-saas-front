@@ -1,3 +1,4 @@
+import { ToolExample } from "../components/ToolExample";
 import { CoverCritique } from "../components/CoverCritique";
 import { designReview, type Goal, type Recall } from "../utils/coverReview";
 import { containsFocus, inspectDetail } from "../utils/coverFocus";
@@ -349,6 +350,9 @@ export function CoverCheckerPage() {
         </div>
       </section>
       <section className="tg-help">
+        <ToolExample en={en} heading={en ? "What to check on a rendered cover" : "Что проверить на обложке с рендером"} to="/tags/3d-motion-graphics" label={en ? "Tagging a 3D render" : "Как описать 3D-рендер в тегах"}>
+          {en ? "A glass bottle can disappear against a dark background. Check the small preview and the square crop. If the bottle is visible but its name is cut off, move the lettering inward. If the silhouette disappears, add a rim light on the shadow side. Compare both exports at the same scale." : "У флакона на тёмном фоне часто теряется край стекла. Посмотрите на маленькую карточку, затем на квадратный кадр. Если силуэт виден, но название обрезано, сдвиньте надпись к центру. Если исчезает сам флакон, попробуйте светлый контур на стороне в тени. Сравните два экспорта в одинаковом масштабе."}
+        </ToolExample>
         <details><summary>{en?"How do I test the design?":"Как проверить, понятна ли работа по обложке?"}<Icon name="down"/></summary>
           <p>{en?"For a branding case, compare a product shot with a version showing your mark on the packaging. Choose Brand identity, show a viewer the thumbnail for two seconds and ask what they would hire you for. Record whether they named branding. The map shows detail, not what the viewer saw.":"Для кейса по айдентике сравните предметный кадр с версией, где виден знак на упаковке. Выберите «Айдентика», покажите миниатюру на две секунды и спросите, какую работу зритель заказал бы у вас. Отметьте, назвал ли он фирменный стиль. Карта деталей сама по себе этого не покажет."}</p>
         </details>

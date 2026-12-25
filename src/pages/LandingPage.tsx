@@ -1,3 +1,4 @@
+import { DirectionLinks } from "../components/TagDirections";
 import { RankObservation } from "../components/RankObservation";
 import {SearchPlanner} from "../components/SearchPlanner";
 import React, { useState } from "react";
@@ -14,14 +15,12 @@ interface LandingPageProps {
   onNavigateAuth: (mode?: "login" | "register") => void;
   onTryDemo: () => void;
   onNavigatePlans: () => void;
-  onNavigateLegal: (view: "privacy" | "terms" | "refund" | "help") => void;
 }
 
 export const LandingPage: React.FC<LandingPageProps> = ({
   onNavigateAuth,
   onTryDemo,
   onNavigatePlans,
-  onNavigateLegal,
 }) => {
   const { t, i18n } = useTranslation();
   const { pathname } = useLocation();
@@ -611,13 +610,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           </div>
 
           <div className="pt-2">
-            <button
-              onClick={onNavigatePlans}
-              type="button"
-              className="px-8 py-4 rounded-2xl bg-behance-blue hover:bg-behance-darkBlue text-white text-xs sm:text-sm font-black uppercase tracking-wider transition-all shadow-md shadow-blue-500/25 hover:scale-[1.02] active:scale-95 cursor-pointer"
-            >
+            <Link to="/plans"
+              className="inline-block px-8 py-4 rounded-2xl bg-behance-blue hover:bg-behance-darkBlue text-white text-xs sm:text-sm font-black uppercase tracking-wider transition-all shadow-md shadow-blue-500/25 hover:scale-[1.02] active:scale-95 cursor-pointer">
               {t("landing.pricingPreview.viewAllPlansBtn")}
-            </button>
+            </Link>
           </div>
         </div>
       </section>
@@ -690,6 +686,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               );
             })}
           </div>
+          <DirectionLinks en={i18n.language.startsWith("en")} />
         </div>
       </section>
 
@@ -775,41 +772,26 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             >
               {t("footer.behanceCase")}
             </a>
-            <button
-              onClick={() => onNavigateLegal("help")}
-              type="button"
-              className="hover:underline cursor-pointer"
-            >
+            <Link to="/help"
+              className="hover:underline cursor-pointer">
               {t("footer.help")}
-            </button>
-            <button
-              onClick={onNavigatePlans}
-              type="button"
-              className="hover:underline cursor-pointer"
-            >
+            </Link>
+            <Link to="/plans"
+              className="hover:underline cursor-pointer">
               {t("landing.nav.pricing")}
-            </button>
-            <button
-              onClick={() => onNavigateLegal("terms")}
-              type="button"
-              className="hover:underline cursor-pointer"
-            >
+            </Link>
+            <Link to="/terms"
+              className="hover:underline cursor-pointer">
               {t("footer.terms")}
-            </button>
-            <button
-              onClick={() => onNavigateLegal("privacy")}
-              type="button"
-              className="hover:underline cursor-pointer"
-            >
+            </Link>
+            <Link to="/privacy"
+              className="hover:underline cursor-pointer">
               {t("footer.privacy")}
-            </button>
-            <button
-              onClick={() => onNavigateLegal("refund")}
-              type="button"
-              className="hover:underline cursor-pointer"
-            >
+            </Link>
+            <Link to="/refund"
+              className="hover:underline cursor-pointer">
               {t("footer.refund")}
-            </button>
+            </Link>
           </div>
         </div>
       </footer>
