@@ -197,14 +197,47 @@ describe("Google basic consent", () => {
     });
     f.dispatchEvent(new Event("load"));
     googleAction("/behance-tag-generator", "tag_generator_copy", "manual");
+    const commands = target.dataLayer.map((item) =>
+      Array.from(item as IArguments),
+    );
+    expect(commands.map(([command]) => command)).toEqual([
+      "consent", "set", "js", "config", "event", "event",
+    ]);
+    const defaults = commands[1][1];
+    expect(defaults).toMatchObject({
+      send_page_view: false,
+      allow_google_signals: false,
+      allow_ad_personalization_signals: false,
+      page_location: base + "/behance-tag-generator",
+      page_referrer: "",
+    });
+    expect(commands[3]).toEqual(["config", "G-VDYBRWBHQK", defaults]);
+    expect(commands[4][1]).toBe("page_view");
+    expect(commands[4][2]).toMatchObject({
+      page_location: base + "/behance-tag-generator",
+      campaign_source: "site-008",
+    });
     const text = JSON.stringify(target.dataLayer);
     expect(text.match(/"page_view"/g)).toHaveLength(1);
     expect(text).toContain("site-008");
     expect(text).toContain("tag_generator_copy");
     expect(text).not.toMatch(/sensitive|user@|secret|utm_|visitorId/);
+    // Even debug_mode: false would flag a normal visitor as a developer.
+    expect(text).not.toMatch(/debug_mode|debug_event|_dbg/);
     expect(
       (vi.mocked(doc.head.appendChild).mock.calls[0][0] as HTMLScriptElement)
         .src,
     ).toContain("G-VDYBRWBHQK");
+
+    locate(base + "/guides?secret=hidden#test");
+    googleView();
+    googleView();
+    expect(target.dataLayer).toHaveLength(commands.length + 1);
+    expect(target.dataLayer.at(-1)).toMatchObject({
+      0: "event",
+      1: "page_view",
+      2: { page_location: base + "/guides" },
+    });
+    expect(JSON.stringify(target.dataLayer)).not.toMatch(/_br|hidden|secret/);
   });
 });
