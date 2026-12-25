@@ -132,7 +132,7 @@ export function getSitemapEntries(): SitemapEntry[] {
     ...Object.keys(STATIC_PAGES).map(path => ({
       path,
       ...(path === "/plans" ? { lastmod: "2026-12-18" } : {}),
-      ...(path === "/" ? { lastmod: "2026-12-20" } : {}),
+      ...(path === "/" ? { lastmod: "2026-12-25" } : {}),
       ...(["/behance-title-generator", "/behance-description-generator", "/behance-cover-checker", "/behance-project-audit", "/behance-competitor-analysis"].includes(path) ? { lastmod: path==="/behance-cover-checker" ? "2026-12-20" : "2026-12-18" } : {}),
       ...(path === "/tags" ? { lastmod: "2026-12-15" } : {}),
       ...(path === "/behance-tag-generator" ? { lastmod: "2026-12-20" } : {}),

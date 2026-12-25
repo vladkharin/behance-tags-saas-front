@@ -21,6 +21,7 @@ const tagGuidePath = "/guides/kak-pravilno-podbirat-tegi-na-behance";
 const descriptions = new Set();
 const paths = new Set(entries.map(entry => entry.path));
 const linkGraph = new Map();
+const observationKeys = new Set();
 function inspectPage(html, expected, route) {
   const { window } = new JSDOM(html, { url: expected.canonical });
   try {
@@ -93,6 +94,19 @@ function inspectPage(html, expected, route) {
     const comparison = "/behance-competitor-analysis";
     const comparisonGuide = "/guides/analiz-konkurentov-na-behance-cherez-tegi";
     if (route === "/") {
+      const observation = one('article[aria-labelledby="br-observation"]');
+      const phrases = one('.br-observation p[lang="en"]').textContent.split(", ");
+      assert.equal(new Set(phrases).size, 10);
+      assert.equal(observation.querySelectorAll("tbody tr").length, 6);
+      for (const tr of observation.querySelectorAll("tbody tr")) {
+        const dateTime = tr.querySelector("time").dateTime;
+        assert.match(dateTime, /^2026-12-\d{2}T\d{2}:\d{2}:00\+05:00$/);
+        assert.equal(tr.querySelector("td").textContent, "0 / 10");
+        for (const phrase of phrases) observationKeys.add(dateTime.slice(0, 16).replace("T", " ") + ";" + phrase);
+      }
+      assert.equal(observationKeys.size, 60);
+      one('.br-observation a[download][href="/downloads/beranked-2026-12-ru.csv"]');
+      one('.br-observation a[download][href="/downloads/behance-rank-check-journal-ru.csv"]');
       const tools = one("nav#behance-tools");
       assert.ok(tools.querySelector("h2")?.textContent.trim(), "Tool group needs a visible title");
       assert.ok(doc.querySelector('header a[href="#behance-tools"]'), "Missing jump link to the tool group");
@@ -304,6 +318,20 @@ for (const asset of guideImages) {
   assert.ok(!sitemap.includes(`<loc>https://beranked.domcraft.digital${asset}</loc>`), `${asset}: image is not an HTML route`);
 }
 for (const language of ["ru", "en"]) {
+  const snapshot = `/downloads/beranked-2026-12-${language}.csv`;
+  const csv = await readFile(path.join("dist", snapshot.slice(1)), "utf8");
+  const values = csv.trim().split(/\r?\n/).slice(1);
+  assert.equal(values.length, 60);
+  const keys = new Set();
+  for (const value of values) {
+    const row = value.split(";");
+    assert.equal(row.length, 4);
+    assert.equal(row[0], "255061209");
+    assert.equal(row[3], language === "ru" ? "Вне первой сотни" : "Outside top 100");
+    keys.add(row[1] + ";" + row[2]);
+  }
+  assert.deepEqual(keys, observationKeys, snapshot + " must match the six runs and ten search phrases");
+  assert.ok(!sitemap.includes(snapshot));
   const asset = `/downloads/behance-rank-check-journal-${language}.csv`;
   const bytes = await readFile(path.join("dist", asset.slice(1)));
   assert.deepEqual([...bytes.subarray(0, 3)], [0xef, 0xbb, 0xbf], `${asset}: UTF-8 BOM required`);

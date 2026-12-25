@@ -29,7 +29,13 @@ describe("Public HTML without browser APIs", () => {
     expect(html).toContain("По описанию проекта или вручную");
     expect(html).toContain('href="/guides/kak-pravilno-podbirat-tegi-na-behance"');
     expect(html).toContain('href="/guides/statistika-behance-i-pozicii-po-tegam#real-rank-diary"');
-    expect(html).toContain("Все 30 проверок завершились успешно");
+    const sample = html.match(/<article aria-labelledby="br-observation"[^>]*>([\s\S]*?)<\/article>/)?.[1] || "";
+    expect(sample).toContain("Во всех 60 замерах");
+    expect(sample).toContain("вымышленный рост на 64 места");
+    expect(sample).toContain("2026-12-21T21:00:00+05:00");
+    expect(sample).toContain('href="/downloads/beranked-2026-12-ru.csv"');
+    expect(sample).toContain('href="/downloads/behance-rank-check-journal-ru.csv"');
+    expect(sample).not.toContain("DEMO");
     expect(html).not.toContain("aggregateRating");
   });
 
