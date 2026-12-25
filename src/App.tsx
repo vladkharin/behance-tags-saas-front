@@ -11,7 +11,7 @@ import { CaseWorkspace, useCaseWorkspace } from "./context/caseWorkspace";
 import { CoverCheckerPage } from "./pages/CoverCheckerPage";
 import { DescriptionGeneratorPage } from "./pages/DescriptionGeneratorPage";
 import { TitleGeneratorPage } from "./pages/TitleGeneratorPage";
-import { restoredPage } from "./services/anonymousCounts";
+import { listenForPageUse, restoredPage } from "./services/anonymousCounts";
 import { recordVisit } from "./services/acquisition";
 import React from "react";
 import { BrowserRouter, Routes, Route, Navigate, useNavigate, useSearchParams, useLocation } from "react-router-dom";
@@ -113,6 +113,7 @@ const RootRoute: React.FC = () => {
 export const MainApp: React.FC = () => {
   const { epoch, suspended } = useContext(CaseOwner);
   const location = useLocation();
+  useEffect(() => listenForPageUse(recordVisit), []);
   useEffect(() => {
     const record = () => { void recordVisit(location.pathname); };
     record();

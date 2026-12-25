@@ -121,3 +121,148 @@ it("does not preserve arbitrary tags or retry failed requests", async () => {
     metric: "entry",
   });
 });
+
+// jsdom dispatchEvent always produces untrusted events. Drive the actual capture
+// listeners with the minimal event shape observed in Safari, including detail 0.
+async function hiddenPage() {
+  const { listenForPageUse } = await import("../services/anonymousCounts");
+  const { recordVisit } = await import("../services/acquisition");
+  const visible = vi
+    .spyOn(document, "visibilityState", "get")
+    .mockReturnValue("hidden");
+  const focus = vi.spyOn(document, "hasFocus").mockReturnValue(true);
+  const added = vi.spyOn(window, "addEventListener");
+  const stop = listenForPageUse(recordVisit);
+  function input(
+    type: string,
+    fields: Partial<MouseEvent & KeyboardEvent> = {},
+  ) {
+    const handler = added.mock.calls.find(([key]) => key === type)?.[1];
+    if (typeof handler !== "function")
+      throw new Error("Missing capture listener");
+    handler.call(window, {
+      type,
+      isTrusted: true,
+      target: document.body,
+      button: 0,
+      detail: 0,
+      ...fields,
+    } as Event);
+  }
+  function link(href = "/guides", target = "") {
+    const a = document.createElement("a");
+    a.href = href;
+    a.target = target;
+    const child = a.appendChild(document.createElement("span"));
+    input("click", { target: child });
+  }
+  async function visit(path: string) {
+    history.replaceState(null, "", path);
+    await recordVisit(location.pathname);
+  }
+  await recordVisit(location.pathname);
+  return { stop, input, visible, focus, link, visit };
+}
+const payloads = () => send.mock.calls.map((c) => JSON.parse(c[1].body));
+
+it("counts Safari's focused hidden view only on real input, once even after becoming visible", async () => {
+  const p = await hiddenPage();
+  try {
+    expect(send).not.toHaveBeenCalled();
+    document.body.click();
+    p.input("click", { isTrusted: false });
+    p.input("keydown", { key: "Meta", metaKey: true });
+    p.focus.mockReturnValue(false);
+    p.input("click");
+    expect(send).not.toHaveBeenCalled();
+    p.focus.mockReturnValue(true);
+    p.input("pointerdown");
+    p.input("click");
+    window.dispatchEvent(new Event("br-consent"));
+    p.visible.mockReturnValue("visible");
+    document.dispatchEvent(new Event("visibilitychange"));
+    await p.visit("/help");
+    expect(payloads()).toEqual([
+      { path: "/help", source: "direct", metric: "entry" },
+    ]);
+  } finally {
+    p.stop();
+  }
+});
+it("counts a direct accessibility click and a delayed committed SPA link once each", async () => {
+  const p = await hiddenPage();
+  try {
+    p.link();
+    expect(send).toHaveBeenCalledTimes(1);
+    vi.spyOn(performance, "now").mockReturnValue(performance.now() + 60000);
+    await p.visit("/guides");
+    p.input("click");
+    p.visible.mockReturnValue("visible");
+    await p.visit("/guides#example");
+    expect(payloads()).toEqual([
+      { path: "/help", source: "direct", metric: "entry" },
+      { path: "/guides", source: "-", metric: "navigate" },
+    ]);
+  } finally {
+    p.stop();
+  }
+});
+it.each([
+  "blur",
+  "pagehide",
+  "visibilitychange",
+  "different-route",
+  "external",
+  "new-tab",
+  "cleanup",
+])("does not grant a hidden view after %s", async (reason) => {
+  const p = await hiddenPage();
+  try {
+    p.link(
+      reason === "external" ? "https://example.org/guides" : "/guides",
+      reason === "new-tab" ? "_blank" : "",
+    );
+    if (reason === "different-route") await p.visit("/plans");
+    if (reason === "cleanup") p.stop();
+    if (reason === "visibilitychange")
+      document.dispatchEvent(new Event(reason));
+    if (reason === "blur" || reason === "pagehide")
+      window.dispatchEvent(new Event(reason));
+    await p.visit("/guides");
+    expect(send).toHaveBeenCalledTimes(1);
+  } finally {
+    p.stop();
+  }
+});
+it("permits keyboard use without sending a key or an interaction event", async () => {
+  const p = await hiddenPage();
+  try {
+    p.input("keydown", { key: "Tab" });
+    p.input("keydown", { key: "Enter" });
+    expect(payloads()).toEqual([
+      { path: "/help", source: "direct", metric: "entry" },
+    ]);
+  } finally {
+    p.stop();
+  }
+});
+it.each(["qa", "admin", "internal", "automation", "private"])(
+  "still excludes %s during confirmed input",
+  async (reason) => {
+    const p = await hiddenPage();
+    try {
+      if (reason === "admin") localStorage.setItem("isAdmin", "true");
+      if (reason === "internal")
+        localStorage.setItem("beranked:analytics-excluded", "1");
+      if (reason === "automation")
+        vi.spyOn(navigator, "webdriver", "get").mockReturnValue(true);
+      if (reason === "qa") await p.visit("/help?beranked_qa=1");
+      if (reason === "private") await p.visit("/admin");
+      p.link();
+      await p.visit("/guides");
+      expect(send).not.toHaveBeenCalled();
+    } finally {
+      p.stop();
+    }
+  },
+);

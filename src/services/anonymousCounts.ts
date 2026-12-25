@@ -68,6 +68,94 @@ let initial = true;
 let counted = false;
 const actions = new Set<string>();
 
+// A focused Safari document may report "hidden" even during a trusted click.
+// Focus alone is insufficient: a background load must remain uncounted.
+// Keep only a public path in memory. A link counts only after the SPA commits it.
+let pendingView: string | undefined;
+
+function clearPendingView() {
+  pendingView = undefined;
+}
+
+function viewConfirmed(path: string) {
+  const pending = pendingView;
+  clearPendingView();
+  return (
+    pending === path && window.location.pathname === path && document.hasFocus()
+  );
+}
+
+const navigationKeys = new Set([
+  "Enter",
+  " ",
+  "Tab",
+  "ArrowDown",
+  "ArrowUp",
+  "PageDown",
+  "PageUp",
+]);
+
+export function listenForPageUse(record: (path: string) => void) {
+  function confirm(event: MouseEvent | KeyboardEvent) {
+    if (
+      !event.isTrusted ||
+      document.visibilityState !== "hidden" ||
+      !document.hasFocus() ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.altKey ||
+      ("key" in event && !navigationKeys.has(event.key))
+    )
+      return;
+    clearPendingView();
+    const path = window.location.pathname;
+    if (!pages.has(path)) return;
+    if (!counted || route !== path) {
+      pendingView = path;
+      record(path);
+      clearPendingView();
+    }
+
+    // Consume on the next route observation, even if it is a different page.
+    // WebKit can defer the route effect long after a click in an occluded window.
+    if (
+      event.type !== "click" ||
+      event.shiftKey ||
+      !("button" in event) ||
+      event.button !== 0 ||
+      !(event.target instanceof Element)
+    )
+      return;
+    const link = event.target.closest("a[href]");
+    if (
+      link instanceof HTMLAnchorElement &&
+      link.origin === window.location.origin &&
+      !link.hasAttribute("download") &&
+      (!link.target || link.target === "_self") &&
+      link.pathname !== path &&
+      pages.has(link.pathname)
+    ) {
+      pendingView = link.pathname;
+    }
+  }
+
+  window.addEventListener("click", confirm, true);
+  window.addEventListener("pointerdown", confirm, true);
+  window.addEventListener("keydown", confirm, true);
+  window.addEventListener("blur", clearPendingView);
+  window.addEventListener("pagehide", clearPendingView);
+  document.addEventListener("visibilitychange", clearPendingView);
+  return () => {
+    clearPendingView();
+    window.removeEventListener("click", confirm, true);
+    window.removeEventListener("pointerdown", confirm, true);
+    window.removeEventListener("keydown", confirm, true);
+    window.removeEventListener("blur", clearPendingView);
+    window.removeEventListener("pagehide", clearPendingView);
+    document.removeEventListener("visibilitychange", clearPendingView);
+  };
+}
+
 function viewBucket() {
   if (!initial) return { metric: "navigate", source: "-" };
   const nav = performance.getEntriesByType?.("navigation")[0] as
@@ -91,6 +179,7 @@ export async function observe(
   onAction?: () => void,
 ) {
   try {
+    const confirmed = !action && viewConfirmed(path);
     if (route !== path && !action) {
       // Ignore a hidden tab opened in the background until its first visible page.
       if (route !== undefined) initial = false;
@@ -104,7 +193,7 @@ export async function observe(
       navigator.webdriver ||
       new URL(window.location.href).searchParams.has("beranked_qa") ||
       readLocalStorage("isAdmin") === "true" ||
-      document.visibilityState !== "visible"
+      (document.visibilityState !== "visible" && !confirmed)
     )
       return;
     if (action) {
@@ -135,6 +224,7 @@ export async function observe(
 }
 
 export function restoredPage() {
+  clearPendingView();
   initial = false;
   counted = false;
   actions.clear();
