@@ -5,6 +5,7 @@ import { useToast } from "../context/ToastContext";
 import { getNetworkMessage } from "../utils/networkError";
 import { readLocalStorage } from "../utils/browserStorage";
 import { adminService } from "../services/adminService";
+import { VisitsPanel } from "../components/admin/VisitsPanel";
 import { AdminHeader, type AdminTab } from "../components/admin/AdminHeader";
 import { AdminOverviewTab } from "../components/admin/AdminOverviewTab";
 import { AdminUsersTab } from "../components/admin/AdminUsersTab";
@@ -31,7 +32,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToApp }) =
   const { showToast } = useToast();
   const isDark = theme === "dark";
 
-  const [activeTab, setActiveTab] = useState<AdminTab>("overview");
+  const [activeTab, setActiveTab] = useState<AdminTab>(() => new URLSearchParams(window.location.search).get("tab") === "visits" ? "visits" : "overview");
   const [isRefreshing, setIsRefreshing] = useState(false);
 
   // DATA STATES
@@ -67,8 +68,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToApp }) =
     const token = readLocalStorage("token");
     const isCurrent = () => request === tabRequest.current && token === readLocalStorage("token");
     setLoadError("");
-    setIsRefreshing(activeTab !== "funnel");
-    if (activeTab === "funnel") return;
+    setIsRefreshing(activeTab !== "funnel" && activeTab !== "visits");
+    if (activeTab === "funnel" || activeTab === "visits") return;
     try {
       if (activeTab === "overview") {
         const res = await adminService.getSummary();
@@ -190,6 +191,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToApp }) =
           />
         )}
 
+        {activeTab === "visits" && <VisitsPanel />}
         {activeTab === "funnel" && <AdminFunnelTab />}
         {activeTab === "users" && (
           <AdminUsersTab

@@ -8,6 +8,9 @@ import { startNetworkMonitoring } from "./services/networkMetrics";
 import { analyticsInternal } from "./services/acquisition";
 import { readLocalStorage } from "./utils/browserStorage";
 
+import { retireLegacyKeys } from "./services/anonymousCounts";
+
+retireLegacyKeys();
 startNetworkMonitoring(() => analyticsInternal() || readLocalStorage("isAdmin") === "true");
 
 createRoot(document.getElementById("root")!).render(

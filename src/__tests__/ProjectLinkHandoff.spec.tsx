@@ -105,7 +105,16 @@ async function switchAccount(id: string) {
   await waitFor(() => expect(screen.getByLabelText("Current account")).toHaveTextContent(id));
 }
 
+const counted = vi.fn<typeof fetch>();
+function ctas() {
+  return counted.mock.calls.filter(([url]) => url==="/api/events/count")
+    .map(([,options])=>JSON.parse(String(options?.body)).metric as string)
+    .filter(metric=>metric.startsWith("cta/"));
+}
 beforeEach(async () => {
+  counted.mockReset().mockResolvedValue(new Response(null,{status:204}));
+  vi.stubGlobal("fetch", counted);
+  vi.spyOn(navigator, "webdriver", "get").mockReturnValue(false);
   localStorage.clear();
   sessionStorage.clear();
   clearPendingProject();
@@ -166,6 +175,7 @@ afterEach(async () => {
   clearPendingProject();
   clearObservedPendingProjects();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
   await i18n.changeLanguage("ru");
 });
 
@@ -182,8 +192,8 @@ describe("A project link through real authentication components", () => {
     fireEvent.submit(formInput.closest("form")!);
     expect(readPendingProject()).toMatchObject({ url: projectUrl, accountId: null });
     if (path === "/demo") {
-      await waitFor(() => expect(callsTo("/events/cta")).toHaveLength(1));
-      expect(JSON.parse(callsTo("/events/cta")[0][0].data).cta).toBe("demo_project_submit");
+      await waitFor(() => expect(ctas()).toHaveLength(1));
+      expect(ctas()).toEqual(["cta/demo_project_submit"]);
     }
     expect(screen.getByText(projectUrl)).toBeInTheDocument();
     expect(callsTo("/auth/register")).toHaveLength(0);
@@ -228,7 +238,7 @@ describe("A project link through real authentication components", () => {
     await screen.findByRole("region", { name: i18n.t("pendingProject.offerTitle") });
     expect(readPendingProject()).toMatchObject({ url: projectUrl, accountId: accountA });
     expect(callsTo("/auth/register")).toHaveLength(0);
-    expect(callsTo("/events/cta")).toHaveLength(0);
+    expect(ctas()).toHaveLength(0);
     expect(callsTo("/scraper/import-case")).toHaveLength(0);
     fireEvent.click(screen.getByRole("button", { name: i18n.t("pendingProject.add") }));
     expect(screen.getByText(i18n.t("dashboard.dialogs.limitTitle"))).toBeInTheDocument();
@@ -462,8 +472,8 @@ describe("Safe cabinet handoff", () => {
     await screen.findByRole("heading", { name: i18n.t("dashboard.demo.sampleTitle") });
     fireEvent.click(screen.getAllByRole("button", { name: new RegExp(i18n.t("landing.nav.startFree")) })[0]);
     await screen.findByRole("button", { name: "Зарегистрироваться" });
-    expect(callsTo("/events/cta")).toHaveLength(1);
-    expect(JSON.parse(callsTo("/events/cta")[0][0].data).cta).toBe("demo_register");
+    expect(ctas()).toHaveLength(1);
+    expect(ctas()).toEqual(["cta/demo_register"]);
     expect(callsTo("/scraper/import-case")).toHaveLength(0);
     expect(readPendingProject()).toBeNull();
   });
