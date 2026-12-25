@@ -68,15 +68,15 @@ describe("Admin browser exclusions", () => {
       screen.getByText("Локальное исключение этого браузера включено."),
     ).toBeInTheDocument();
     fireEvent.click(
-      screen.getByRole("button", { name: "Повторить отправку исключения" }),
+      screen.getByRole("button", { name: "Повторить сохранение исключения" }),
     );
     await screen.findByText(
-      /Его текущий идентификатор помечен внутренним на сервере/,
+      /Настройка сохранена в браузере/,
     );
     expect(setAnalyticsInternal).toHaveBeenNthCalledWith(1, true);
     expect(setAnalyticsInternal).toHaveBeenNthCalledWith(2, true);
     expect(
-      screen.queryByRole("button", { name: "Повторить отправку исключения" }),
+      screen.queryByRole("button", { name: "Повторить сохранение исключения" }),
     ).not.toBeInTheDocument();
     await waitFor(() => expect(api.get).toHaveBeenCalledWith("/admin/funnel"));
   });

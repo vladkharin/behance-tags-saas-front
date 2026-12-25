@@ -11,6 +11,7 @@ import { CaseWorkspace, useCaseWorkspace } from "./context/caseWorkspace";
 import { CoverCheckerPage } from "./pages/CoverCheckerPage";
 import { DescriptionGeneratorPage } from "./pages/DescriptionGeneratorPage";
 import { TitleGeneratorPage } from "./pages/TitleGeneratorPage";
+import { restoredPage } from "./services/anonymousCounts";
 import { recordVisit } from "./services/acquisition";
 import React from "react";
 import { BrowserRouter, Routes, Route, Navigate, useNavigate, useSearchParams, useLocation } from "react-router-dom";
@@ -115,8 +116,15 @@ export const MainApp: React.FC = () => {
   useEffect(() => {
     const record = () => { void recordVisit(location.pathname); };
     record();
+    const restore = (event: PageTransitionEvent) => {
+      if (event.persisted) { restoredPage(); record(); }
+    };
     document.addEventListener('visibilitychange', record);
-    return () => document.removeEventListener('visibilitychange', record);
+    window.addEventListener('pageshow', restore);
+    return () => {
+      document.removeEventListener('visibilitychange', record);
+      window.removeEventListener('pageshow', restore);
+    };
   }, [location.pathname, location.search]);
 
   const legacyGuide = getLegacyGuideRedirect(location.pathname, location.search, location.hash);

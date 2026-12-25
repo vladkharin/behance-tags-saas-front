@@ -31,10 +31,6 @@ describe("Frontend authService", () => {
     expect(api.post).toHaveBeenCalledWith("/auth/register", {
       email: "test@example.com",
       password: "Password123",
-      visitorId: expect.any(String),
-      acquisitionSource: "direct",
-      acquisitionLandingPath: "/",
-      analyticsInternal: false,
     });
     expect(res).toEqual(mockData);
   });
@@ -138,7 +134,7 @@ describe("Registration during a backend-first rollout", () => {
       requiresVerification: true,
     });
     expect(api.post).toHaveBeenCalledTimes(2);
-    expect(vi.mocked(api.post).mock.calls[0][1]).toHaveProperty("visitorId");
+    expect(vi.mocked(api.post).mock.calls[0][1]).not.toHaveProperty("visitorId");
     expect(api.post).toHaveBeenNthCalledWith(2, "/auth/register", credentials);
   });
   it("preserves the dedicated draft during attribution-only compatibility retry", async () => {

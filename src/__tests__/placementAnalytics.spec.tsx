@@ -13,7 +13,7 @@ import {
   saveChoice,
   stopGoogle,
 } from "../services/googleAnalytics";
-import { entryFor } from "../services/entry";
+import { entryFor } from "./legacyClient/entry";
 
 const base = "https://beranked.domcraft.digital";
 const locate = (url: string) => {

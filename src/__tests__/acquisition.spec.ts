@@ -43,7 +43,7 @@ async function documentAt(path: string, referrer = "") {
   window.history.replaceState({}, "", path);
   vi.spyOn(document, "referrer", "get").mockReturnValue(referrer);
   vi.spyOn(document, "visibilityState", "get").mockReturnValue("visible");
-  return import("../services/acquisition");
+  return import("./legacyClient/acquisition");
 }
 function storageWith(overrides: Partial<Storage>) {
   const actual = localStorage;
@@ -296,7 +296,7 @@ describe("First-touch 30-day browser attribution", () => {
     for (const endpoint of ["/events/visit", "/events/cta", "/events/tag-helper"]) {
       expect(post).toHaveBeenCalledWith(endpoint, expect.objectContaining({ source, landingPath: path, visitorId: first.visitorId, internal: false }));
     }
-    expect(post).toHaveBeenLastCalledWith("/auth/register", expect.objectContaining({ acquisitionSource: source, acquisitionLandingPath: path, visitorId: first.visitorId }));
+    expect(post).toHaveBeenLastCalledWith("/auth/register", { email: "fixture@example.test", password: "fixture-password" });
     const telemetry = JSON.stringify(post.mock.calls.filter(([url]) => url !== "/auth/register"));
     const stored = localStorage.getItem("beranked:acquisition:v2")!;
     for (const value of [telemetry, stored]) {
@@ -341,7 +341,7 @@ describe("First-touch 30-day browser attribution", () => {
     expect(signup.acquisition()).toEqual(first);
     const { authService } = await import("../api/auth.service");
     await authService.register({ email: "fixture@example.test", password: "fixture-password" });
-    expect(post).toHaveBeenLastCalledWith("/auth/register", expect.objectContaining({ acquisitionSource: "dsgners", acquisitionLandingPath: tagGuidePath, visitorId: first.visitorId }));
+    expect(post).toHaveBeenLastCalledWith("/auth/register", { email: "fixture@example.test", password: "fixture-password" });
     const telemetry = JSON.stringify(post.mock.calls.filter(([url]) => url !== "/auth/register"));
     expect(telemetry).not.toMatch(/utm_|behance-control-search|never-save-control|rank-check-journal|fixture-password|fixture@example|gallery\//);
     expect(localStorage.getItem("beranked:acquisition:v2")).not.toMatch(/utm_|behance-control-search|never-save-control|rank-check-journal/);
@@ -364,7 +364,7 @@ describe("First-touch 30-day browser attribution", () => {
     await authService.register({ email: "fixture@example.test", password: "fixture-password" });
     expect(post).toHaveBeenCalledWith("/events/visit", expect.objectContaining({ source: "dsgners", landingPath: statsGuidePath, path: statsGuidePath, visitorId: first.visitorId }));
     expect(post).toHaveBeenCalledWith("/events/cta", expect.objectContaining({ source: "dsgners", landingPath: statsGuidePath, path: statsGuidePath, cta: "guide_stats_project_submit", visitorId: first.visitorId }));
-    expect(post).toHaveBeenLastCalledWith("/auth/register", expect.objectContaining({ acquisitionSource: "dsgners", acquisitionLandingPath: statsGuidePath, visitorId: first.visitorId }));
+    expect(post).toHaveBeenLastCalledWith("/auth/register", { email: "fixture@example.test", password: "fixture-password" });
     const telemetry = JSON.stringify(post.mock.calls.filter(([url]) => url !== "/auth/register"));
     expect(telemetry).not.toMatch(/utm_|behance-search-diary|never-save-diary|fixture-password|fixture@example|gallery\//);
     expect(localStorage.getItem("beranked:acquisition:v2")).not.toMatch(/utm_|behance-search-diary|never-save-diary|gallery\//);
@@ -420,7 +420,7 @@ describe("First-touch 30-day browser attribution", () => {
     expect(post).toHaveBeenCalledWith("/events/visit", expect.objectContaining({ source: "dprofile", landingPath: "/demo", visitorId: first.visitorId }));
     expect(post).toHaveBeenCalledWith("/events/cta", expect.objectContaining({ source: "dprofile", landingPath: "/demo", cta: "demo_register", visitorId: first.visitorId }));
     expect(post).toHaveBeenCalledWith("/events/tag-helper", expect.objectContaining({ source: "dprofile", landingPath: "/demo", action: "prepare", visitorId: first.visitorId }));
-    expect(post).toHaveBeenLastCalledWith("/auth/register", expect.objectContaining({ acquisitionSource: "dprofile", acquisitionLandingPath: "/demo", visitorId: first.visitorId }));
+    expect(post).toHaveBeenLastCalledWith("/auth/register", { email: "fixture@example.test", password: "fixture-password" });
     const telemetry = JSON.stringify(post.mock.calls.filter(([url]) => url !== "/auth/register"));
     expect(telemetry).not.toMatch(/utm_|beranked-uiux-20261211|never-save|fixture-password|fixture@example|dprofile\.ru\/fixture/);
     expect(localStorage.getItem("beranked:acquisition:v2")).not.toMatch(/utm_|beranked-uiux-20261211|never-save|dprofile\.ru\/fixture/);
@@ -441,7 +441,7 @@ describe("First-touch 30-day browser attribution", () => {
     expect(post).toHaveBeenCalledWith("/events/visit", expect.objectContaining({ source: "behance", landingPath: "/demo", visitorId: first.visitorId }));
     expect(post).toHaveBeenCalledWith("/events/cta", expect.objectContaining({ source: "behance", landingPath: "/demo", cta: "demo_register", visitorId: first.visitorId }));
     expect(post).toHaveBeenCalledWith("/events/tag-helper", expect.objectContaining({ source: "behance", landingPath: "/demo", action: "prepare", visitorId: first.visitorId }));
-    expect(post).toHaveBeenLastCalledWith("/auth/register", expect.objectContaining({ acquisitionSource: "behance", acquisitionLandingPath: "/demo", visitorId: first.visitorId }));
+    expect(post).toHaveBeenLastCalledWith("/auth/register", { email: "fixture@example.test", password: "fixture-password" });
     const telemetry = JSON.stringify(post.mock.calls.filter(([url]) => url !== "/auth/register"));
     expect(telemetry).not.toMatch(/utm_|beranked-uiux-20261210|never-save|fixture-password|fixture@example|gallery\/123/);
     expect(localStorage.getItem("beranked:acquisition:v2")).not.toMatch(/utm_|beranked-uiux-20261210|never-save|gallery\/123/);
@@ -493,7 +493,7 @@ describe("First-touch 30-day browser attribution", () => {
     await authService.register({ email: "fixture@example.test", password: "fixture-password" });
     expect(post).toHaveBeenCalledWith("/events/visit", expect.objectContaining({ source: "dsgners", landingPath: "/demo" }));
     expect(post).toHaveBeenCalledWith("/events/cta", expect.objectContaining({ source: "dsgners", cta: "demo_register", visitorId: first.visitorId }));
-    expect(post).toHaveBeenLastCalledWith("/auth/register", expect.objectContaining({ acquisitionSource: "dsgners", acquisitionLandingPath: "/demo", visitorId: first.visitorId }));
+    expect(post).toHaveBeenLastCalledWith("/auth/register", { email: "fixture@example.test", password: "fixture-password" });
     const telemetry = JSON.stringify(post.mock.calls.filter(([url]) => url !== "/auth/register"));
     expect(telemetry).not.toMatch(/utm_|behance-stats-20261210|do-not-retain|fixture-password|fixture@example/);
     expect(localStorage.getItem("beranked:acquisition:v2")).not.toMatch(/utm_|behance-stats-20261210|do-not-retain/);
@@ -1182,7 +1182,7 @@ describe("entry and first-touch coexistence", () => {
     const signup = await documentAt("/auth?mode=register");
     await signup.recordVisit("/auth");
     expect(post.mock.calls[4][1].entryId).toBe(landing.entryId);
-    const {registrationEntry}=await import("../services/entry");
+    const {registrationEntry}=await import("./legacyClient/entry");
     expect(registrationEntry(page.visitorId)).toEqual({entryId:landing.entryId});
     expect(registrationEntry(crypto.randomUUID())).toEqual({});
     expect(JSON.stringify(sessionStorage)+JSON.stringify(post.mock.calls)).not.toContain("private-string");

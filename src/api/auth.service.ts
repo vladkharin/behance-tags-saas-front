@@ -1,4 +1,3 @@
-import { registrationEntry } from "../services/entry";
 import { removeLocalStorage } from "../utils/browserStorage";
 import { acquisition } from "../services/acquisition";
 import api from "./axios";
@@ -46,7 +45,6 @@ export const authService = {
       const response = await api.post<RegisterResponse>("/auth/register", {
         ...data,
         ...touch,
-        ...registrationEntry(touch.visitorId),
       });
       return response.data;
     } catch (error) {

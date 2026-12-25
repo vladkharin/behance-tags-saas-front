@@ -2,7 +2,7 @@ import React from "react";
 import { useTheme } from "../../context/ThemeContextInstance";
 import { useTranslation } from "react-i18next";
 
-export type AdminTab = "overview" | "users" | "payments" | "activity" | "funnel";
+export type AdminTab = "overview" | "users" | "payments" | "activity" | "funnel" | "visits";
 
 interface AdminHeaderProps {
   activeTab: AdminTab;
@@ -25,6 +25,7 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
 
   const tabs: Array<{ id: AdminTab; label: string; icon: string }> = [
     { id: "overview", label: "Обзор & KPI", icon: "📊" },
+    { id: "visits", label: i18n.language?.startsWith("en") ? "Visits" : "Посещения", icon: "↗" },
     { id: "users", label: "Пользователи", icon: "👥" },
     { id: "payments", label: "Платежи & Выручка", icon: "💳" },
     { id: "funnel", label: "Воронка и сбои", icon: "📈" },
@@ -86,7 +87,7 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
 
         {/* CONTROLS */}
         <div className="flex items-center gap-3 self-end md:self-auto">
-          {activeTab !== "funnel" && <button
+          {activeTab !== "funnel" && activeTab !== "visits" && <button
             onClick={onRefresh}
             disabled={isRefreshing}
             type="button"
