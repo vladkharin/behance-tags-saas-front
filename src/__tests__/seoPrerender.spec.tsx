@@ -8,6 +8,15 @@ import { composeDescription, outputText, samples } from "../utils/caseDescriptio
 import { auditExample, inspectTags } from "../utils/projectAudit";
 
 describe("Public HTML without browser APIs", () => {
+  it.each(["/", "/plans"])("exposes service and legal links before scripts run on %s", async path => {
+    const html = await renderPage(path);
+    const footer = html.match(/<footer\b[^>]*>([\s\S]*?)<\/footer>/)?.[1];
+    for (const target of ["/help", "/terms", "/privacy", "/refund", "/plans"]) {
+      if (path === target) continue;
+      expect(footer).toContain(`href="${target}"`);
+    }
+  });
+
   it("renders the actual landing page and omits the unverified review rating", async () => {
     expect(typeof window).toBe("undefined");
     const html = await renderPage("/");

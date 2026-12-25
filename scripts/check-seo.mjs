@@ -71,6 +71,22 @@ function inspectPage(html, expected, route) {
       if (to.origin === window.location.origin && paths.has(to.pathname)) links.add(to.pathname);
     }
     linkGraph.set(route, links);
+    if (route === "/") {
+      const owner = one('head meta[name="google-site-verification"]');
+      assert.equal(owner.content, "bY9x5hzyCDFDgk6kXTnB0_MIEanSZOoia1-qBPevLuE",
+        "Preserve the verified DomCraft property when deploying or rolling back");
+    }
+    if (route === "/" || route === "/guides" || route === "/tags") {
+      for (const target of paths) {
+        if (target.startsWith("/tags/")) {
+          assert.ok(links.has(target), route + ": missing category link " + target);
+          assert.ok(doc.querySelector('a[href="' + target + '"]')?.textContent.trim(), target + ": missing anchor text");
+        }
+      }
+    }
+    if (route.startsWith("/tags/")) {
+      assert.ok([...links].some(to => to !== route && to.startsWith("/tags/")), "No comparison on " + route);
+    }
     one('head link[rel="icon"][href="/favicon.ico"]');
     if (route === "/" || route === "/guides") {
       assert.ok(links.has(tagGuidePath), route + ": tag guide should be reachable in one click");
@@ -300,11 +316,12 @@ for (const entry of entries) {
 }
 // A list in sitemap.xml alone is not a navigation path. Require a chain of
 // public HTML links starting at the homepage, even for newly added tools.
-const reachable = new Set(["/"]);
-for (const from of reachable) {
+const firstHop = linkGraph.get("/");
+const reachable = new Set(["/", ...firstHop]);
+for (const from of firstHop) {
   for (const to of linkGraph.get(from) ?? []) reachable.add(to);
 }
-assert.deepEqual([...paths].filter(p => !reachable.has(p)), [], "Public pages unreachable from /");
+assert.deepEqual([...paths].filter(p => !reachable.has(p)), [], "Public pages more than two links from /");
 assert.equal((sitemap.match(/<loc>/g) || []).length, entries.length);
 assert.ok(!sitemap.includes("/auth") && !sitemap.includes("/admin") && !sitemap.includes("/demo"));
 // Both localizations live in the source; only Russian is prerendered. Check

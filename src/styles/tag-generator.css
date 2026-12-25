@@ -263,6 +263,9 @@
 .tg-case-grid li { padding:4px 8px; border-radius:7px; background:var(--tg-soft); font-size:13px; font-weight:600; }
 .tg-case-reason { color:var(--tg-muted); }
 .tg-help { padding:0 6px; }
+.tg-page .tg-example-note { padding:20px 0; border-bottom:1px solid var(--tg-line); }
+.tg-page .tg-example-note h2 { font-size:17px; line-height:1.4; font-weight:800; }
+.tg-page .tg-example-note p { max-width:76ch; margin:8px 0; font-size:14px; line-height:1.65; color:var(--tg-muted); }
 .tg-help details { padding:20px 0; border-bottom:1px solid var(--tg-line); }
 .tg-help summary { font-size:16px; }
 .tg-help summary:hover,.tg-help a { color:var(--tg-blue); }

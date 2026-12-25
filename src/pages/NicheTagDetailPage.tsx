@@ -1,3 +1,4 @@
+import { DirectionComparison } from "../components/TagDirections";
 import { copyText } from "../utils/clipboard";
 import React, { useState, useEffect } from "react";
 import { useParams, Link } from "react-router-dom";
@@ -340,6 +341,8 @@ export const NicheTagDetailPage: React.FC = () => {
             </div>
           </div>
         </div>
+
+        <DirectionComparison slug={niche.slug} en={isEn} />
 
         {relatedGuides.length > 0 && (
           <section aria-labelledby="related-guides-title" className="space-y-4">

@@ -34,7 +34,6 @@ function view() {
             onNavigateAuth={onNavigateAuth}
             onTryDemo={onTryDemo}
             onNavigatePlans={vi.fn()}
-            onNavigateLegal={vi.fn()}
           />
           <Feedback />
         </ToastProvider>

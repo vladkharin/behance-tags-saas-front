@@ -99,7 +99,6 @@ const AppRoutes: React.FC = () => {
             onNavigateAuth={() => navigate('/auth')}
             onTryDemo={() => navigate('/demo')}
             onNavigatePlans={() => navigate('/plans')}
-            onNavigateLegal={() => {}}
           />
         }
       />
@@ -127,7 +126,7 @@ const AppRoutes: React.FC = () => {
       />
       <Route
         path="/plans"
-        element={<Plans onBack={() => navigate('/app')} onNavigateLegal={() => {}} />}
+        element={<Plans onBack={() => navigate('/app')} />}
       />
     </Routes>
   );

@@ -53,7 +53,7 @@ describe("Plans Page Component", () => {
   const renderPlans = () =>
     render(
       <MemoryRouter>
-        <Plans onBack={vi.fn()} onNavigateLegal={vi.fn()} />
+        <Plans onBack={vi.fn()} />
       </MemoryRouter>
     );
 
@@ -250,7 +250,7 @@ describe("Plans Page Component", () => {
   it("closes the old dialog on A to B to A and leaves the new checkout usable", async () => {
     const view = (user: string) => {
       mockUseAuth.mockReturnValue({ isAuthenticated: true, user });
-      return <MemoryRouter><Plans onBack={vi.fn()} onNavigateLegal={vi.fn()} /></MemoryRouter>;
+      return <MemoryRouter><Plans onBack={vi.fn()} /></MemoryRouter>;
     };
     const { rerender } = render(view("confirmed-owner"));
     const pro = screen.getByText("plans.buttons.getPro");
@@ -317,7 +317,7 @@ it('lets a new visitor start with the free plan without creating a payment', asy
   mockUseAuth.mockReturnValue({isAuthenticated:false});
   const {Routes, Route} = await import('react-router-dom');
   render(<MemoryRouter initialEntries={['/plans']}><Routes>
-    <Route path='/plans' element={<Plans onBack={vi.fn()} onNavigateLegal={vi.fn()} />} />
+    <Route path='/plans' element={<Plans onBack={vi.fn()} />} />
     <Route path='/auth' element={<span>Registration page</span>} />
   </Routes></MemoryRouter>);
   fireEvent.click(screen.getByText('plans.buttons.freeAccess'));

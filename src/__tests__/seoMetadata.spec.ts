@@ -70,7 +70,7 @@ describe("Search metadata", () => {
     }
     expect(getPageMetadata(path + "/?utm_source=test#cd-examples")).toEqual(ru);
     expect(getPageMetadata(path + "/unknown").robots).toBe("noindex, follow");
-    expect(getSitemapEntries().filter(entry => entry.path === path)).toEqual([{ path, lastmod: "2026-12-18" }]);
+    expect(getSitemapEntries().filter(entry => entry.path === path)).toEqual([{ path, lastmod: "2026-12-25" }]);
   });
 
   it("gives the cover checker its own indexable URL and localized size previews", () => {
@@ -86,7 +86,7 @@ describe("Search metadata", () => {
     }
     expect(getPageMetadata(path + "/?utm_source=test#cc-examples")).toEqual(ru);
     expect(getPageMetadata(path + "/unknown").robots).toBe("noindex, follow");
-    expect(getSitemapEntries().filter(entry => entry.path === path)).toEqual([{ path, lastmod: "2026-12-20" }]);
+    expect(getSitemapEntries().filter(entry => entry.path === path)).toEqual([{ path, lastmod: "2026-12-25" }]);
   });
 
   it("keeps the case guide examples in sync with the cover checker", () => {
@@ -115,7 +115,7 @@ describe("Search metadata", () => {
     }
     expect(getPageMetadata(path + "/?utm_source=test#tg-editor")).toEqual(ru);
     expect(getPageMetadata(path + "/unknown").robots).toBe("noindex, follow");
-    expect(getSitemapEntries().filter(entry => entry.path === path)).toEqual([{ path, lastmod: "2026-12-18" }]);
+    expect(getSitemapEntries().filter(entry => entry.path === path)).toEqual([{ path, lastmod: "2026-12-25" }]);
   });
 
   it("indexes manual comparisons separately from the research guide", () => {
@@ -132,7 +132,7 @@ describe("Search metadata", () => {
     }
     expect(getPageMetadata(path + "/?utm_source=test#tg-editor")).toEqual(ru);
     expect(getPageMetadata(path + "/unknown").robots).toBe("noindex, follow");
-    expect(getSitemapEntries().filter(entry => entry.path === path)).toEqual([{ path, lastmod: "2026-12-18" }]);
+    expect(getSitemapEntries().filter(entry => entry.path === path)).toEqual([{ path, lastmod: "2026-12-25" }]);
     for (const slug of ["analiz-konkurentov-na-behance-cherez-tegi", "kak-pravilno-podbirat-tegi-na-behance"]) {
       const guide = GUIDES_ARTICLES.find(article => article.slug === slug)!;
       expect(getPageMetadata("/guides/" + slug).canonical).toBe(SITE_URL + "/guides/" + slug);
@@ -168,7 +168,7 @@ describe("Search metadata", () => {
     }
     expect(getPageMetadata(path + "/?utm_source=test#result")).toEqual(ru);
     expect(getPageMetadata(path + "/unknown").robots).toBe("noindex, follow");
-    expect(getSitemapEntries().filter(entry => entry.path === path)).toEqual([{ path, lastmod: "2026-12-18" }]);
+    expect(getSitemapEntries().filter(entry => entry.path === path)).toEqual([{ path, lastmod: "2026-12-25" }]);
   });
 
   it.each(["/behance-title-generator", "/behance-description-generator", "/behance-cover-checker", "/behance-project-audit"])("links to %s in both languages of the publishing guides", path => {

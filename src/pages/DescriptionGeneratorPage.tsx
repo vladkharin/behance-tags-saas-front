@@ -1,3 +1,4 @@
+import { ToolExample } from "../components/ToolExample";
 import { classifyAcquisition } from "../services/sourceAttribution";
 import { notesToFacts } from "../utils/briefNotes";
 import { Workshop } from "../components/Workshop";
@@ -466,6 +467,9 @@ export function DescriptionGeneratorPage() {
         </div>
       </section>
       <section className="tg-help">
+        <ToolExample en={en} heading={en ? "How to describe a redesign without sales data" : "Как описать редизайн без цифр продаж"} to="/tags/web-design-landing" label={en ? "Tag examples for service websites" : "Теги для сайта с описанием услуги"}>
+          {en ? "Describe a change the reader can check in your layouts. For example, “Start dates used to be buried in each course description. I put them in a calendar with a month filter. On mobile, the next date now appears above the enrollment button.” Show the same course before and after the change." : "Вместо «повысили конверсию» опишите изменение, которое можно проверить по макетам. Например, «Раньше даты старта были в описании каждого курса. Я собрала их в расписание с фильтром по месяцу. На мобильном экране ближайшая дата теперь видна над кнопкой записи». Для такого описания приложите старый и новый экран одного курса."}
+        </ToolExample>
         <details><summary>{en ? "What if there are no metrics?" : "Что писать, если нет метрик?"}<Icon name="down"/></summary>
           <p>{en ? "Describe what was delivered, what the prototype lets someone do or what you tested. For personal projects state that it was a concept. Leave the outcome blank if it is unknown."
             : "Перечислите переданные материалы, доступные в прототипе действия или результаты проверки. Для учебного проекта укажите, что это концепция. Неизвестный результат можно пропустить."}</p>

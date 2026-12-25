@@ -1,3 +1,4 @@
+import { DirectionLinks } from "../components/TagDirections";
 import { findCaseTools } from "../data/caseTools";
 import { normalizeLanguage } from "../utils/language";
 import React, { useState, useMemo } from "react";
@@ -262,6 +263,12 @@ export const GuidesListPage: React.FC = () => {
               ))}
             </div>
           </nav>
+        )}
+
+        {!searchQuery.trim() && (selectedCategory === "all" || selectedCategory === "tags") && (
+          <div className="mt-10 border-t border-current/15 pt-6">
+            <DirectionLinks en={language === "en"} />
+          </div>
         )}
 
         {/* BOTTOM CTA CARD */}

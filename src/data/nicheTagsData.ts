@@ -41,7 +41,7 @@ export interface NicheCategory {
 export const NICHE_TAGS_DATA: NicheCategory[] = [
   {
     slug: "ui-ux-design",
-    updatedAt: "2026-12-09",
+    updatedAt: "2026-12-25",
     icon: "📱",
     nameRu: "UI/UX и Мобильные приложения",
     nameEn: "UI/UX & Mobile Apps",
@@ -174,7 +174,7 @@ export const NICHE_TAGS_DATA: NicheCategory[] = [
   },
   {
     slug: "branding-identity",
-    updatedAt: "2026-12-09",
+    updatedAt: "2026-12-25",
     icon: "🏷️",
     nameRu: "Брендинг, Айдентика и Логотипы",
     nameEn: "Branding & Visual Identity",
@@ -308,7 +308,7 @@ export const NICHE_TAGS_DATA: NicheCategory[] = [
   },
   {
     slug: "3d-motion-graphics",
-    updatedAt: "2026-12-11",
+    updatedAt: "2026-12-25",
     icon: "🧊",
     nameRu: "3D графика, Моушн и CGI",
     nameEn: "3D Art, Motion & CGI",
@@ -407,7 +407,7 @@ export const NICHE_TAGS_DATA: NicheCategory[] = [
   },
   {
     slug: "web-design-landing",
-    updatedAt: "2026-12-11",
+    updatedAt: "2026-12-25",
     icon: "🌐",
     nameRu: "Веб-дизайн, Лендинги и Сайты",
     nameEn: "Web Design & Landing Pages",
@@ -507,7 +507,7 @@ export const NICHE_TAGS_DATA: NicheCategory[] = [
   },
   {
     slug: "packaging-label",
-    updatedAt: "2026-12-11",
+    updatedAt: "2026-12-25",
     icon: "📦",
     nameRu: "Упаковка, Этикетки и Продуктовый дизайн",
     nameEn: "Packaging & Label Design",
