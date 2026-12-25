@@ -104,19 +104,19 @@ function validCtaPath(path: string, cta: CtaId): boolean {
 
 export function analyticsInternal(): boolean {
   try {
-    if (!qaApplied) {
-      qaApplied = true;
-      if (
-        new URL(window.location.href).searchParams.get("beranked_qa") === "1"
-      ) {
-        memoryInternal = true;
-        try {
-          localStorage.setItem(INTERNAL_KEY, "1");
-        } catch {
-          memoryPreferenceOnly = true;
-        }
+    // A test link may be opened after the initial SPA render.
+    const qa =
+      new URLSearchParams(window.location.search).get("beranked_qa") === "1";
+    if (qa && !qaApplied) {
+      memoryInternal = true;
+      try {
+        localStorage.setItem(INTERNAL_KEY, "1");
+      } catch {
+        memoryPreferenceOnly = true;
       }
     }
+    qaApplied = qa;
+    if (qa) return true;
     if (memoryPreferenceOnly) return memoryInternal;
     // Another tab can change this browser preference; the module cache is not authoritative.
     memoryInternal = localStorage.getItem(INTERNAL_KEY) === "1";
@@ -198,7 +198,7 @@ async function recordToolAction(
 export async function setAnalyticsInternal(internal: boolean) {
   if (internal) stopGoogle();
   memoryInternal = internal;
-  qaApplied = true;
+  qaApplied = false;
   memoryPreferenceOnly = true;
   retireLegacyKeys();
   if (internal) localStorage.setItem(INTERNAL_KEY, "1");
