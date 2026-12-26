@@ -1,6 +1,11 @@
 import { beforeEach, afterEach, expect, it, vi } from "vitest";
 import { entranceSource, retireLegacyKeys } from "../services/anonymousCounts";
 const send = vi.fn();
+async function engaged() {
+  const {acceptInteraction} = await import("../services/interaction");
+  vi.spyOn(document, "hasFocus").mockReturnValue(true);
+  expect(acceptInteraction({type:"click",button:0,isTrusted:true} as MouseEvent)).toBe(true);
+}
 beforeEach(() => {
   vi.resetModules();
   localStorage.clear();
@@ -31,6 +36,7 @@ it.each([
 it.each(["no", null, "yes"])(
   "counts independently of GA choice %s",
   async (value) => {
+    await engaged();
     if (value) localStorage.setItem("beranked:google-analytics:v1", value);
     localStorage.setItem("token", "secret");
     localStorage.setItem("beranked:acquisition:v2", "old");
@@ -48,7 +54,7 @@ it.each(["no", null, "yes"])(
         mode: "same-origin",
         credentials: "omit",
         referrerPolicy: "origin",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", "X-BeRanked-Interaction": "1" },
       }),
     );
     expect(JSON.parse(send.mock.calls[0][1].body)).toEqual({
@@ -63,6 +69,7 @@ it.each(["no", null, "yes"])(
 it("counts views once, restores, filters nonpublic routes and separates example copies", async () => {
   const { observe, restoredPage } = await import("../services/anonymousCounts");
   const { recordTagGeneratorAction } = await import("../services/acquisition");
+  await engaged();
   await observe("/admin", false);
   await observe("/guides/private", false);
   await observe("/help", true);
@@ -74,6 +81,9 @@ it("counts views once, restores, filters nonpublic routes and separates example 
   await observe(page, false);
   restoredPage();
   await observe(page, false);
+  expect(send).toHaveBeenCalledTimes(4);
+  await engaged();
+  await observe(page, false);
   expect(send.mock.calls.map((c) => JSON.parse(c[1].body).metric)).toEqual([
     "navigate",
     "tag-generator/copy/example",
@@ -84,6 +94,7 @@ it("counts views once, restores, filters nonpublic routes and separates example 
 });
 it("defers hidden tabs and distinguishes reloads", async () => {
   const { observe } = await import("../services/anonymousCounts");
+  await engaged();
   vi.spyOn(document, "visibilityState", "get").mockReturnValueOnce("hidden");
   vi.stubGlobal("performance", {
     getEntriesByType: () => [{ type: "reload" }],
@@ -99,6 +110,7 @@ it("defers hidden tabs and distinguishes reloads", async () => {
 });
 it("ignores QA, admins and automated browsers", async () => {
   const { recordVisit } = await import("../services/acquisition");
+  await engaged();
   vi.spyOn(navigator, "webdriver", "get").mockReturnValueOnce(true);
   await recordVisit("/help");
   localStorage.setItem("isAdmin", "true");
@@ -111,6 +123,7 @@ it("ignores QA, admins and automated browsers", async () => {
 it("does not preserve arbitrary tags or retry failed requests", async () => {
   const { observe } = await import("../services/anonymousCounts");
   history.replaceState(null, "", "/help?utm_source=personal-name");
+  await engaged();
   send.mockRejectedValue(new Error("offline"));
   await observe("/help", false);
   await observe("/help", false);
@@ -135,7 +148,7 @@ async function hiddenPage() {
   const stop = listenForPageUse(recordVisit);
   function input(
     type: string,
-    fields: Partial<MouseEvent & KeyboardEvent> = {},
+    fields: Partial<MouseEvent & KeyboardEvent> & {touches?:unknown[];deltaY?:number} = {},
   ) {
     const handler = added.mock.calls.find(([key]) => key === type)?.[1];
     if (typeof handler !== "function")
@@ -268,6 +281,7 @@ it.each(["qa", "admin", "internal", "automation", "private"])(
 );
 
 it("deduplicates anonymous picker steps by mode with no private fields", async () => {
+  await engaged();
   const {recordPickerStep, pickerLabel} = await import("../services/pickerSteps");
   const path = "/behance-tag-generator";
   history.replaceState(null, "", path+"?utm_term=secret");
@@ -301,6 +315,7 @@ it("keeps focused Safari picker actions after trusted input, never after blur",a
 });
 
 it("keeps a tagged entry through correction, sample and retry, then drops it on navigation", async () => {
+  await engaged();
   const {observe} = await import("../services/anonymousCounts");
   const path = "/behance-tag-generator";
   const source = "video/substack/bakery26-en";
@@ -319,6 +334,7 @@ it("keeps a tagged entry through correction, sample and retry, then drops it on 
   expect(payloads().slice(-3).map(v=>v.source)).toEqual(["-","-","-"]);
 });
 it("never labels a reload as a new video visit", async()=>{
+  await engaged();
   const {observe} = await import("../services/anonymousCounts");
   const path = "/behance-tag-generator";
   history.replaceState(null,"",path+"?utm_source=x&utm_medium=social&utm_campaign=br-bakery-202612&utm_content=ru");
@@ -326,4 +342,49 @@ it("never labels a reload as a new video visit", async()=>{
   await observe(path,false);
   await observe(path,false,"tag-generator/result/description");
   expect(payloads().map(v=>[v.metric,v.source])).toEqual([["reload","-"],["tag-generator/result/description","-"]]);
+});
+
+it("does not count passive YouTube previews, untrusted clicks or automatic scroll", async()=>{
+  history.replaceState(null,"","/behance-tag-generator?utm_source=youtube&utm_medium=social&utm_campaign=br-bakery-202612&utm_content=ru");
+  const p=await hiddenPage();
+  try {
+    p.visible.mockReturnValue("visible");
+    const {recordVisit}=await import("../services/acquisition");
+    const {recordPickerStep}=await import("../services/pickerSteps");
+    await recordVisit(location.pathname);
+    window.dispatchEvent(new Event("scroll"));
+    window.dispatchEvent(new Event("focus"));
+    document.body.click();
+    p.input("click",{isTrusted:false});
+    p.input("wheel",{deltaY:0});
+    p.input("keydown",{key:"Shift"});
+    recordPickerStep("result","description");
+    expect(send).not.toHaveBeenCalled();
+    p.input("touchstart",{touches:[{}]});
+    p.input("pointerdown");
+    p.input("click");
+    recordPickerStep("result","description");
+    expect(payloads().map(r=>[r.metric,r.source])).toEqual([["entry","video/youtube/bakery26-ru"],["tag-generator/result/description","video/youtube/bakery26-ru"]]);
+  } finally {p.stop()}
+});
+it.each(["wheel","keydown","pointerdown","click","touchstart"])("requires active focus and confirms %s once",async type=>{
+  const p=await hiddenPage();
+  try{
+    p.visible.mockReturnValue("visible");
+    const fields = type==="keydown"?{key:"Tab"}:type==="wheel"?{deltaY:1}:type==="touchstart"?{touches:[{}]}:{};
+    p.focus.mockReturnValue(false);
+    p.input(type,fields);
+    expect(send).not.toHaveBeenCalled();
+    p.focus.mockReturnValue(true);
+    p.input(type,fields);p.input(type,fields);
+    expect(payloads()).toEqual([{path:"/help",source:"direct",metric:"entry"}]);
+  }finally{p.stop()}
+});
+it("blocks prerender even if focus is reported",async()=>{
+ const p=await hiddenPage();
+ try{
+   Object.defineProperty(document,"prerendering",{value:true,configurable:true});
+   p.input("click");
+   expect(send).not.toHaveBeenCalled();
+ }finally{Reflect.deleteProperty(document,"prerendering");p.stop()}
 });

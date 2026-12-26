@@ -1,3 +1,4 @@
+import { hasInteraction } from "./interaction";
 import { videoSource, placement } from "./videoSource";
 import { readLocalStorage, writeLocalStorage } from "../utils/browserStorage";
 import {
@@ -99,7 +100,7 @@ export function saveChoice(value: ConsentChoice) {
 }
 
 function allowed() {
-  return publicGooglePage() && consentChoice() === "yes";
+  return hasInteraction() && publicGooglePage() && consentChoice() === "yes";
 }
 
 function start() {

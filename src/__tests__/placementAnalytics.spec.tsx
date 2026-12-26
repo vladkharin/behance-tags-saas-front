@@ -13,6 +13,7 @@ import {
   saveChoice,
   stopGoogle,
 } from "../services/googleAnalytics";
+import { resetInteraction, acceptInteraction } from "../services/interaction";
 import { entryFor } from "./legacyClient/entry";
 
 const base = "https://beranked.domcraft.digital";
@@ -23,8 +24,11 @@ const locate = (url: string) => {
     webdriver: false,
   });
   vi.spyOn(document, "visibilityState", "get").mockReturnValue("visible");
+  vi.spyOn(document, "hasFocus").mockReturnValue(true);
+  acceptInteraction({type:"click",button:0,isTrusted:true} as MouseEvent);
 };
 afterEach(() => {
+  resetInteraction();
   stopGoogle();
   cleanup();
   vi.unstubAllGlobals();
@@ -136,6 +140,18 @@ describe("Google basic consent", () => {
     );
     return () => layer[0] ?? null;
   };
+  it("does not load Google for passive opens even with saved consent",()=>{
+    const current=iframe();
+    locate(base+"/behance-tag-generator");
+    resetInteraction();
+    localStorage.setItem(consentKey,"yes");
+    googleView();
+    googleAction("/behance-tag-generator","tag_generator_result","description");
+    expect(current()).toBeNull();
+    acceptInteraction({type:"click",button:0,isTrusted:true} as MouseEvent);
+    googleView();
+    expect(current()).not.toBeNull();
+  });
   it("does not contact Google without consent and tears down on withdrawal", () => {
     const current = iframe();
     locate(base + "/");

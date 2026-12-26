@@ -8,7 +8,8 @@ export type Row = {
   metric: string;
   count: number;
 };
-export type VisitReport = { today: string; rows: Row[]; videoRows?: Row[] };
+type Series = { today: string; rows: Row[]; videoRows?: Row[] };
+export type VisitReport = Series & { archive?: Series };
 export type Period = "today" | "yesterday" | "week" | "month";
 const pages = new Set<string>(countedPages);
 const date = (s: string) =>
@@ -20,6 +21,13 @@ const code = (s: string) =>
   typeof s === "string" && /^[a-z0-9][a-z0-9_/-]*$/.test(s);
 
 export function validReport(data: VisitReport) {
+  return (
+    validSeries(data) &&
+    (data.archive === undefined ||
+      (validSeries(data.archive) && data.archive.today === data.today))
+  );
+}
+function validSeries(data: Series) {
   return (
     data &&
     date(data.today) &&

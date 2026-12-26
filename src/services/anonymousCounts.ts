@@ -1,3 +1,8 @@
+import {
+  acceptInteraction,
+  hasInteraction,
+  resetInteraction,
+} from "./interaction";
 import { videoSource, pickerPath } from "./videoSource";
 import { countedPages } from "./countedPages";
 import { sourceOf } from "./entry";
@@ -89,31 +94,31 @@ function viewConfirmed(path: string) {
   );
 }
 
-const navigationKeys = new Set([
-  "Enter",
-  " ",
-  "Tab",
-  "ArrowDown",
-  "ArrowUp",
-  "PageDown",
-  "PageUp",
-]);
+const inputs = [
+  "click",
+  "pointerdown",
+  "touchstart",
+  "keydown",
+  "wheel",
+  "input",
+] as const;
 
-export function listenForPageUse(record: (path: string) => void) {
-  function confirm(event: MouseEvent | KeyboardEvent) {
+export function listenForPageUse(
+  record: (path: string) => void,
+  onFirstUse?: () => void,
+) {
+  function confirm(event: Event) {
+    const path = window.location.pathname;
+    const first = !hasInteraction();
     if (
-      !event.isTrusted ||
-      document.visibilityState !== "hidden" ||
-      !document.hasFocus() ||
-      event.metaKey ||
-      event.ctrlKey ||
-      event.altKey ||
-      ("key" in event && !navigationKeys.has(event.key))
+      !pages.has(path) ||
+      new URL(location.href).searchParams.has("beranked_qa") ||
+      readLocalStorage("isAdmin") === "true" ||
+      !acceptInteraction(event)
     )
       return;
     clearPendingView();
-    const path = window.location.pathname;
-    if (!pages.has(path)) return;
+    if (first) onFirstUse?.();
     if (!counted || route !== path) {
       pendingView = path;
       record(path);
@@ -129,7 +134,7 @@ export function listenForPageUse(record: (path: string) => void) {
     // WebKit can defer the route effect long after a click in an occluded window.
     if (
       event.type !== "click" ||
-      event.shiftKey ||
+      (event as MouseEvent).shiftKey ||
       !("button" in event) ||
       event.button !== 0 ||
       !(event.target instanceof Element)
@@ -148,19 +153,18 @@ export function listenForPageUse(record: (path: string) => void) {
     }
   }
 
-  window.addEventListener("click", confirm, true);
-  window.addEventListener("pointerdown", confirm, true);
-  window.addEventListener("keydown", confirm, true);
+  for (const type of inputs)
+    window.addEventListener(type, confirm, { capture: true, passive: true });
   window.addEventListener("blur", clearPendingView);
   window.addEventListener("pagehide", clearPendingView);
+  window.addEventListener("pagehide", resetInteraction);
   document.addEventListener("visibilitychange", clearPendingView);
   return () => {
     clearPendingView();
-    window.removeEventListener("click", confirm, true);
-    window.removeEventListener("pointerdown", confirm, true);
-    window.removeEventListener("keydown", confirm, true);
+    for (const type of inputs) window.removeEventListener(type, confirm, true);
     window.removeEventListener("blur", clearPendingView);
     window.removeEventListener("pagehide", clearPendingView);
+    window.removeEventListener("pagehide", resetInteraction);
     document.removeEventListener("visibilitychange", clearPendingView);
   };
 }
@@ -205,6 +209,7 @@ export async function observe(
     }
     if (
       !pages.has(path) ||
+      !hasInteraction() ||
       internal ||
       navigator.webdriver ||
       new URL(window.location.href).searchParams.has("beranked_qa") ||
@@ -246,7 +251,10 @@ export async function observe(
       redirect: "error",
       cache: "no-store",
       keepalive: true,
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        "X-BeRanked-Interaction": "1",
+      },
       body: JSON.stringify({ path, ...data }),
     });
   } catch {
@@ -255,6 +263,7 @@ export async function observe(
 }
 
 export function restoredPage() {
+  resetInteraction();
   videoEntry = undefined;
   clearPendingView();
   initial = false;

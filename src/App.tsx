@@ -1,3 +1,4 @@
+import { googleView } from "./services/googleAnalytics";
 import { AnalyticsConsent } from "./components/AnalyticsConsent";
 import { SearchPlanner } from "./components/SearchPlanner";
 import { useTranslation } from "react-i18next";
@@ -113,7 +114,7 @@ const RootRoute: React.FC = () => {
 export const MainApp: React.FC = () => {
   const { epoch, suspended } = useContext(CaseOwner);
   const location = useLocation();
-  useEffect(() => listenForPageUse(recordVisit), []);
+  useEffect(() => listenForPageUse(recordVisit, googleView), []);
   useEffect(() => {
     const record = () => { void recordVisit(location.pathname); };
     record();
