@@ -10,6 +10,8 @@ import {
   type Period,
   type VisitReport,
 } from "../../services/publicReport";
+import { VideoBreakdown } from "./VideoBreakdown";
+import { pickerPath, platforms } from "../../services/videoSource";
 import { pickerLabel } from "../../services/pickerSteps";
 import { sourceLabel } from "./funnelSources";
 
@@ -80,6 +82,7 @@ export function VisitsPanel() {
   }, [revision]);
   const report = data && summarize(data, period, path);
   const labels: Record<string, string> = {
+    ...platforms,
     direct: t("Прямой вход или источник скрыт", "Direct or unknown"),
     campaign: t("Другие кампании", "Other campaigns"),
     referral: t("Другие сайты", "Other sites"),
@@ -203,6 +206,13 @@ export function VisitsPanel() {
               "An entrance starts from an external or missing referrer. Views include entrances, navigation and reloads. One person can enter several times.",
             )}
           </p>
+          {(!path || path === pickerPath) && (
+            <VideoBreakdown
+              rows={report.videoRows}
+              en={!!en}
+              period={report.start + "-" + report.end}
+            />
+          )}
           {!report.rows.length ? (
             <p role="status" className={card}>
               {empty}{" "}

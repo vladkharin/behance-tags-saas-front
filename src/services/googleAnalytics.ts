@@ -1,3 +1,4 @@
+import { videoSource, placement } from "./videoSource";
 import { readLocalStorage, writeLocalStorage } from "../utils/browserStorage";
 import {
   classifyAcquisition,
@@ -64,6 +65,7 @@ export function publicGooglePage() {
 
 let frame: HTMLIFrameElement | undefined;
 let lastView = "";
+let video: string | undefined;
 type Payload = Record<string, string | number | boolean>;
 type TagWindow = Window & { dataLayer?: unknown[] };
 let queue: Array<[string, Payload]> = [];
@@ -74,6 +76,7 @@ export function stopGoogle() {
   frame = undefined;
   tag = undefined;
   lastView = "";
+  video = undefined;
   queue = [];
 }
 
@@ -196,8 +199,11 @@ export function googleView() {
     if (document.visibilityState !== "visible") return;
     const source = classifyAcquisition(location.href, document.referrer);
     const path = location.pathname;
-    const key = path + "|" + source;
+    const nextVideo = videoSource(new URL(location.href), document.referrer);
+    const key = path + "|" + source + "|" + (nextVideo ?? "");
     if (lastView === key) return;
+    video = nextVideo;
+    const link = video && placement(video);
     const tagged =
       source !== "direct" &&
       source !== "referral" &&
@@ -207,7 +213,23 @@ export function googleView() {
       page_location: origin + path,
       page_title: "BeRanked " + path,
       page_referrer: "",
-      ...(!lastView || tagged ? campaign(source) : {}),
+      ...(link
+        ? {
+            campaign_source: link.site,
+            campaign_medium: link.item === "ref" ? "referral" : "social",
+            ...(link.item !== "ref"
+              ? {
+                  campaign_name:
+                    link.item === "profile"
+                      ? "br-portfolio-01"
+                      : "br-bakery-202612",
+                  campaign_content: link.item,
+                }
+              : {}),
+          }
+        : !lastView || tagged
+          ? campaign(source)
+          : {}),
     });
     lastView = key;
   } catch {
@@ -236,6 +258,9 @@ export function googleAction(path: string, action: string, mode?: string) {
       page_referrer: "",
       page_title: "BeRanked " + path,
       ...(mode ? { usage_mode: mode } : {}),
+      ...(video && lastView.startsWith(path + "|")
+        ? { video_source: video }
+        : {}),
     });
   } catch {
     /* Analytics failures cannot block a tool or navigation. */

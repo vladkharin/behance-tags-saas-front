@@ -1,3 +1,4 @@
+import { videoSource, pickerPath } from "./videoSource";
 import { countedPages } from "./countedPages";
 import { sourceOf } from "./entry";
 import { readLocalStorage } from "../utils/browserStorage";
@@ -66,6 +67,7 @@ export function retireLegacyKeys() {
 let route: string | undefined;
 let initial = true;
 let counted = false;
+let videoEntry: string | undefined;
 const actions = new Set<string>();
 
 // A focused Safari document may report "hidden" even during a trusted click.
@@ -187,13 +189,17 @@ export async function observe(
 ) {
   try {
     const confirmed = action
-      ? focusedActionPath === path && route === path && counted &&
-        window.location.pathname === path && document.hasFocus()
+      ? focusedActionPath === path &&
+        route === path &&
+        counted &&
+        window.location.pathname === path &&
+        document.hasFocus()
       : viewConfirmed(path);
     if (route !== path && !action) {
       // Ignore a hidden tab opened in the background until its first visible page.
       if (route !== undefined) initial = false;
       route = path;
+      videoEntry = undefined;
       counted = false;
       actions.clear();
     }
@@ -215,6 +221,21 @@ export async function observe(
       counted = true;
     }
     const data = action ? { metric: action, source: "-" } : viewBucket();
+    if (path === pickerPath && window.location.pathname === path) {
+      if (data.metric === "entry") {
+        videoEntry = videoSource(
+          new URL(window.location.href),
+          document.referrer,
+        );
+        if (videoEntry) data.source = videoEntry;
+      } else if (
+        videoEntry &&
+        action?.startsWith("tag-generator/") &&
+        action.split("/").length === 3
+      ) {
+        data.source = videoEntry;
+      }
+    }
     // Do not use the authenticated axios instance. No cookies, bearer, full URL,
     // free-form campaign values or background retries, even on a slow navigation.
     await fetch("/api/events/count", {
@@ -234,6 +255,7 @@ export async function observe(
 }
 
 export function restoredPage() {
+  videoEntry = undefined;
   clearPendingView();
   initial = false;
   counted = false;

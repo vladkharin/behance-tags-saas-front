@@ -88,3 +88,36 @@ it("recovers from failure, filters by path and day and distinguishes no observat
   expect(screen.getByRole("status").textContent).toContain("Нет данных");
   expect(screen.getByText("Скачать CSV")).toBeDisabled();
 });
+
+it("separates video outcomes, exports filtered counters and leaves legacy totals alone", async()=>{
+  const path="/behance-tag-generator";
+  const entry={path, source:"video/substack/bakery26-en", metric:"entry",day:today,count:4};
+  const videoRows=[entry,{...entry,metric:"tag-generator/result/description",count:2},{...entry,metric:"tag-generator/copy_request/description",count:1},
+    {...entry,metric:"tag-generator/result/example",count:3},{...entry,day:"2025-12-31",source:"video/youtube/profile"}];
+  const next={...data,videoRows};
+  expect(validReport(next)).toBe(true);
+  expect(validReport({...data,videoRows:[{...entry,source:"video/x/private"}]})).toBe(false);
+  expect(summarize(next,"today","").entries).toBe(summarize(data,"today","").entries);
+  expect(summarize(next,"week","/help").videoRows).toEqual([]);
+  const out=csv(summarize(next,"today",path).videoRows!);
+  expect(out).toContain("video/substack/bakery26-en;tag-generator/result/description;2");
+  expect(out).not.toContain("youtube");
+  vi.mocked(api.get).mockResolvedValueOnce({data:next});
+  render(<VisitsPanel/>);
+  const link=await screen.findByRole("link",{name:/Substack/});
+  expect(link.getAttribute("href")).toContain("c-422639836");
+  expect([...link.closest("tr")!.querySelectorAll("td")].map(td=>td.lastChild?.textContent)).toEqual(["4","0","0","2","1","0","0","3"]);
+  expect(screen.getByText("Профиль канала")).toBeTruthy();
+  fireEvent.change(screen.getByLabelText("Период"),{target:{value:"today"}});
+  expect(screen.queryByText("Профиль канала")).toBeNull();
+  const fail=vi.spyOn(HTMLAnchorElement.prototype,"click").mockImplementation(()=>{throw Error()});
+  const previous=URL.createObjectURL;
+  URL.createObjectURL=()=> "blob:test";
+  try{
+    fireEvent.click(screen.getByText("CSV по роликам"));
+    expect(screen.getByRole("alert")).toBeTruthy();
+    fail.mockImplementation(()=>{});
+    fireEvent.click(screen.getByText("CSV по роликам"));
+    expect(screen.queryByRole("alert")).toBeNull();
+  }finally{URL.createObjectURL=previous}
+});
