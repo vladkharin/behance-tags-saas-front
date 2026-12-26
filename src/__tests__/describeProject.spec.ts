@@ -203,3 +203,23 @@ describe("local description matching", () => {
     expect(words("Streetwear branding, social media and a logo")).toContain("fashion branding");
   });
 });
+
+it.each([
+  ["Карта музея со стрелкой", "map design"],
+  ["Museum map without signage", "map design"],
+  ["Музейная навигация", "wayfinding"],
+  ["Экран входа", "login screen"],
+  ["Карточки для маркетплейса", "product card design"],
+  ["Каталог мебели", "catalog design"],
+  ["Визуализация квартиры", "interior visualization"],
+  ["Brand design", "branding"],
+])("grounds short briefs in explicit work: %s", (text, tag) => {
+  expect(words(text)).toEqual([tag]);
+  expect(text).toContain(describeProject(text).tags[0].evidence);
+});
+it.each(["Карта банка", "Карта сайта", "Без карты музея", "museum", "No wayfinding", "https://example.com/map-design"])(
+  "does not infer navigation work from %s", text => {
+    expect(words(text)).not.toContain("map design");
+    expect(words(text)).not.toContain("wayfinding");
+  },
+);

@@ -135,7 +135,7 @@ export function getSitemapEntries(): SitemapEntry[] {
       ...(["/", "/help"].includes(path) ? { lastmod: "2026-12-25" } : {}),
       ...(["/behance-title-generator", "/behance-description-generator", "/behance-cover-checker", "/behance-project-audit", "/behance-competitor-analysis"].includes(path) ? { lastmod: "2026-12-25" } : {}),
       ...(path === "/tags" ? { lastmod: "2026-12-15" } : {}),
-      ...(path === "/behance-tag-generator" ? { lastmod: "2026-12-20" } : {}),
+      ...(path === "/behance-tag-generator" ? { lastmod: "2026-12-26" } : {}),
       ...(path === "/guides" ? { lastmod: GUIDES_ARTICLES.reduce((latest, article) => article.updatedAt > latest ? article.updatedAt : latest, "2026-12-25") } : {}),
     })),
     ...NICHE_TAGS_DATA.map(niche => ({ path: `/tags/${niche.slug}`, ...(niche.updatedAt ? { lastmod: niche.updatedAt } : {}) })),

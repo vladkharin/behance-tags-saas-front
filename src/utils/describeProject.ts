@@ -53,7 +53,7 @@ const signals = {
   pickup: /заказ[а-я]* (?:кофе |еды |напитков )?(?:с собой|навынос)|самовывоз[а-я]*|click and collect|(?:pickup|takeaway|takeout) orders?|order (?:ahead|for pickup)/,
   checkout: /оформлени[а-я]* заказ[а-я]*|checkout/,
   identity: /айдентик[а-я]*|фирменн[а-я]* стил[а-я]*|визуальн[а-я]* идентичност[а-я]*|(?:brand|visual|corporate) identity|identity/,
-  branding: /(?:ре)?брендинг[а-я]*|(?:re)?branding/,
+  branding: /(?:ре)?брендинг[а-я]*|(?:re)?branding|brand design/,
   logo: /логотип[а-я]*|лого|logos?|logotype/,
   guide: /бренд ?бук[а-я]*|гайдлайн[а-я]*|brand (?:book|guidelines?)/,
   strategy: /стратеги[а-я]* бренд[а-я]*|бренд стратеги[а-я]*|brand strategy/,
@@ -62,6 +62,12 @@ const signals = {
   cafe: /кофейн(?:я|и|ю|е|ей|ях)?|кафе|cafes?|coffee shops?/,
   restaurant: /ресторан[а-я]*|restaurants?/,
   menu: /меню|menus?/,
+  map: /карт[аыуе] (?:для )?(?:музе[яе][а-я]*|метро|парк[а-я]*|город[а-я]*|маршрут[а-я]*|выставк[а-я]*)|схем[а-я]* (?:метро|музея|проезда)|(?:museum|metro|subway|city|park|visitor|route) maps?|map design|illustrated maps?/,
+  wayfinding: /way ?finding|музейн[а-я]* навигаци[а-я]*|навигаци[а-я]* (?:в |для |по )?музе[а-я]*/,
+  login: /экран[а-я]* (?:входа|авторизации|логина)|(?:sign ?in|login) screens?/,
+  listing: /карточ(?:ка|ек|ки|ку|ках|ке) (?:товар[а-я]* )?(?:на |для )?(?:маркетплейс[а-я]*|озон[а-я]*|ozon|wildberries|wb)|marketplace product cards?/,
+  catalogue: /(?:дизайн |верстка )?каталог[а-я]* (?:мебели|одежды|продукции|товаров)|(?:furniture|product|fashion) catalog(?:ue)?s?|catalog(?:ue)? design/,
+  archviz: /(?:3d )?(?:визуализаци[а-я]*|рендер[а-я]*) (?:квартир[а-я]*|интерьер[а-я]*)|interior (?:visuali[sz]ation|render(?:ing)?s?)/,
   sign: /вывес[а-я]*|signage/,
   pack: /упаков[а-я]*|пачк[а-я]*|packaging|package design|coffee bags?/,
   coffee: /кофе|кофейн(?:ый|ых|ая|ого|ой|ое|ую)|coffee(?! +shop)/,
@@ -251,7 +257,7 @@ export function describeProject(text: string): ProjectDescription {
   }
   if (photos && s.portfolio) add("photography portfolio", photos, 8);
   add("responsive website", s.responsive);
-  add("product page", s.product, 7);
+  if (!s.listing) add("product page", s.product, 7);
   add("checkout design", s.checkout, 7);
   if ((site || app) && (s.cafe || s.restaurant)) add("online ordering", s.pickup, 8);
 
@@ -280,6 +286,12 @@ export function describeProject(text: string): ProjectDescription {
   add("stationery design", s.stationery);
   if (s.cafe || s.restaurant || brand || (!ui && !site)) add("menu design", s.menu);
   add("signage design", s.sign);
+  add("map design", s.map, 9);
+  add("wayfinding", s.wayfinding, 9);
+  add("login screen", s.login, 9);
+  add("product card design", s.listing, 9);
+  add("catalog design", s.catalogue, 9);
+  add("interior visualization", s.archviz, 9);
   if (pack) {
     if (s.coffee) preset("packaging-label", 1, 10);
     else if (s.cosmetic) preset("packaging-label", 2, 10);

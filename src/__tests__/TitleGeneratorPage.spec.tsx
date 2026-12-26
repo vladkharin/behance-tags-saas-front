@@ -1,3 +1,4 @@
+import { recordPickerStep } from "../services/pickerSteps";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation, useNavigate } from "react-router-dom";
@@ -13,6 +14,7 @@ vi.mock("../context/ThemeContextInstance", () => ({
   useTheme: () => ({ theme: "light", toggleTheme: vi.fn() }),
 }));
 vi.mock("../hooks/useAuth", () => ({ useAuth: () => ({ isAuthenticated: false }) }));
+vi.mock("../services/pickerSteps", () => ({ recordPickerStep: vi.fn() }));
 vi.mock("../services/acquisition", async original => ({
   ...await original<typeof import("../services/acquisition")>(),
   recordCtaClick: vi.fn().mockResolvedValue(undefined),
@@ -147,7 +149,8 @@ describe("TitleGeneratorPage", () => {
     expect(vi.mocked(recordCaseToolAction).mock.calls).toEqual([
       [titles, "generate", "custom"], [titles, "to_tags", "custom"],
     ]);
-    expect(vi.mocked(recordTagGeneratorAction).mock.calls).toEqual([[tags, "edit", "description"]]);
+    expect(recordTagGeneratorAction).not.toHaveBeenCalled();
+    expect(recordPickerStep).toHaveBeenLastCalledWith("result", "description");
     expect(sessionStorage.length).toBe(0);
     expect(JSON.stringify(localStorage)).not.toContain("NEON");
     click("Back");
@@ -284,10 +287,10 @@ describe("TitleGeneratorPage", () => {
     click(transfer);
     expect(recordCaseToolAction).toHaveBeenLastCalledWith(titles, "to_tags", "example");
     click("Подобрать теги");
-    expect(recordTagGeneratorAction).toHaveBeenLastCalledWith(tags, "edit", "example");
+    expect(recordPickerStep).toHaveBeenLastCalledWith("result", "example");
     enter("Описание проекта", custom);
     click("Подобрать теги");
-    expect(recordTagGeneratorAction).toHaveBeenLastCalledWith(tags, "edit", "description");
+    expect(recordPickerStep).toHaveBeenLastCalledWith("result", "description");
   });
 
   it("persists one explicit draft in this tab, replaces it and deletes it on request", () => {

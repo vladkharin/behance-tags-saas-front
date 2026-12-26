@@ -32,7 +32,7 @@ describe("Search metadata", () => {
       url.querySelector("lastmod")?.textContent,
     ]));
     expect(dates.get(SITE_URL + "/")).toBe("2026-12-25");
-    expect(dates.get(SITE_URL + "/behance-tag-generator")).toBe("2026-12-20");
+    expect(dates.get(SITE_URL + "/behance-tag-generator")).toBe("2026-12-26");
     expect(dates.get(SITE_URL + "/tags")).toBe("2026-12-15");
   });
 
@@ -50,7 +50,7 @@ describe("Search metadata", () => {
       expect(page).toMatchObject({ canonical: SITE_URL + path, robots: "index, follow", type: "website" });
       expect(renderMetadata(page)).toContain(`<meta property="og:url" content="${SITE_URL}${path}"`);
     }
-    expect(getSitemapEntries().filter(entry => entry.path === path)).toEqual([{ path, lastmod: "2026-12-20" }]);
+    expect(getSitemapEntries().filter(entry => entry.path === path)).toEqual([{ path, lastmod: "2026-12-26" }]);
     expect(getPageMetadata(path + "?niche=packaging-label&utm_source=article")).toEqual(ru);
     expect(getPageMetadata(path + "?mode=manual")).toEqual(ru);
     expect(getPageMetadata(`${path}/other`).robots).toBe("noindex, follow");

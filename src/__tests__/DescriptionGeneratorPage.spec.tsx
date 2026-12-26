@@ -1,3 +1,4 @@
+import { recordPickerStep } from "../services/pickerSteps";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation, useNavigate } from "react-router-dom";
@@ -13,6 +14,7 @@ vi.mock("../context/ThemeContextInstance", () => ({
   useTheme: () => ({ theme: "light", toggleTheme: vi.fn() }),
 }));
 vi.mock("../hooks/useAuth", () => ({ useAuth: () => ({ isAuthenticated: false }) }));
+vi.mock("../services/pickerSteps", () => ({ recordPickerStep: vi.fn() }));
 vi.mock("../services/acquisition", async original => ({
   ...await original<typeof import("../services/acquisition")>(),
   recordCtaClick: vi.fn().mockResolvedValue(undefined),
@@ -277,7 +279,8 @@ describe("DescriptionGeneratorPage", () => {
       [titles, "generate", "custom"], [titles, "to_description", "custom"],
       [descriptions, "generate", "custom"], [descriptions, "to_tags", "custom"],
     ]);
-    expect(vi.mocked(recordTagGeneratorAction).mock.calls).toEqual([[tags, "edit", "description"]]);
+    expect(recordTagGeneratorAction).not.toHaveBeenCalled();
+    expect(recordPickerStep).toHaveBeenLastCalledWith("result", "description");
     expect(sessionStorage.length).toBe(0);
     expect(JSON.stringify(localStorage)).not.toContain("NEON");
     click("Back");
@@ -445,10 +448,10 @@ describe("DescriptionGeneratorPage", () => {
     click(transfer);
     expect(recordCaseToolAction).toHaveBeenLastCalledWith(descriptions, "to_tags", "example");
     click("Подобрать теги");
-    expect(recordTagGeneratorAction).toHaveBeenLastCalledWith(tags, "edit", "example");
+    expect(recordPickerStep).toHaveBeenLastCalledWith("result", "example");
     enter("Описание проекта", edited);
     click("Подобрать теги");
-    expect(recordTagGeneratorAction).toHaveBeenLastCalledWith(tags, "edit", "description");
+    expect(recordPickerStep).toHaveBeenLastCalledWith("result", "description");
   });
 
   it("can undo an example replacement without discarding edited copy", () => {
