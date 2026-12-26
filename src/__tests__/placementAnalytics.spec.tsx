@@ -238,6 +238,15 @@ describe("Google basic consent", () => {
       1: "page_view",
       2: { page_location: base + "/guides" },
     });
+    locate(base + "/behance-tag-generator?utm_source=substack&utm_medium=social&utm_campaign=br-bakery-202612&utm_content=ru&extra=hidden");
+    googleView();
+    googleAction("/behance-tag-generator", "tag_generator_result", "description");
+    expect(target.dataLayer.at(-2)).toMatchObject({
+      1: "page_view", 2: {campaign_source:"substack",campaign_medium:"social",campaign_name:"br-bakery-202612",campaign_content:"bakery26-ru"},
+    });
+    expect(target.dataLayer.at(-1)).toMatchObject({
+      1: "tag_generator_result", 2: {video_source:"video/substack/bakery26-ru",usage_mode:"description"},
+    });
     expect(JSON.stringify(target.dataLayer)).not.toMatch(/_br|hidden|secret/);
   });
 });

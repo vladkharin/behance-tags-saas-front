@@ -299,3 +299,31 @@ it("keeps focused Safari picker actions after trusted input, never after blur",a
     expect(payloads().map(v=>v.metric)).toEqual(["navigate","tag-generator/submit/description","tag-generator/result/description"]);
   } finally {p.stop()}
 });
+
+it("keeps a tagged entry through correction, sample and retry, then drops it on navigation", async () => {
+  const {observe} = await import("../services/anonymousCounts");
+  const path = "/behance-tag-generator";
+  const source = "video/substack/bakery26-en";
+  history.replaceState(null,"",path+"?utm_source=substack&utm_medium=social&utm_campaign=br-bakery-202612&utm_content=en&extra=secret");
+  await observe(path,false);
+  await observe(path,false);
+  const steps=["submit/description","unmatched/description","result/example","result/description","copy_request/description","copy_failed/description","copy/description"];
+  for (const step of [...steps,"copy/description","result/description"]) await observe(path,false,"tag-generator/"+step);
+  expect(payloads()).toEqual(["entry",...steps.map(s=>"tag-generator/"+s)].map(metric=>({path,source,metric})));
+  expect(JSON.stringify(send.mock.calls)).not.toMatch(/secret|utm_|visitorId/);
+  history.replaceState(null,"","/help");
+  await observe("/help",false);
+  history.replaceState(null,"",path);
+  await observe(path,false);
+  await observe(path,false,"tag-generator/copy/description");
+  expect(payloads().slice(-3).map(v=>v.source)).toEqual(["-","-","-"]);
+});
+it("never labels a reload as a new video visit", async()=>{
+  const {observe} = await import("../services/anonymousCounts");
+  const path = "/behance-tag-generator";
+  history.replaceState(null,"",path+"?utm_source=x&utm_medium=social&utm_campaign=br-bakery-202612&utm_content=ru");
+  vi.stubGlobal("performance",{ getEntriesByType:()=>[{type:"reload"}] });
+  await observe(path,false);
+  await observe(path,false,"tag-generator/result/description");
+  expect(payloads().map(v=>[v.metric,v.source])).toEqual([["reload","-"],["tag-generator/result/description","-"]]);
+});

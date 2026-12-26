@@ -1,13 +1,14 @@
+import { placement, pickerPath } from "./videoSource";
 import { countedPages } from "./countedPages";
 
-type Row = {
+export type Row = {
   day: string;
   path: string;
   source: string;
   metric: string;
   count: number;
 };
-export type VisitReport = { today: string; rows: Row[] };
+export type VisitReport = { today: string; rows: Row[]; videoRows?: Row[] };
 export type Period = "today" | "yesterday" | "week" | "month";
 const pages = new Set<string>(countedPages);
 const date = (s: string) =>
@@ -22,6 +23,24 @@ export function validReport(data: VisitReport) {
   return (
     data &&
     date(data.today) &&
+    (data.videoRows === undefined ||
+      (Array.isArray(data.videoRows) &&
+        data.videoRows.every(
+          (r) =>
+            r &&
+            r.path === pickerPath &&
+            date(r.day) &&
+            r.day <= data.today &&
+            typeof r.source === "string" &&
+            !!placement(r.source) &&
+            code(r.metric) &&
+            (r.metric === "entry" ||
+              /^tag-generator\/[a-z_]+\/(example|description|manual)$/.test(
+                r.metric,
+              )) &&
+            Number.isSafeInteger(r.count) &&
+            r.count > 0,
+        ))) &&
     Array.isArray(data.rows) &&
     data.rows.every(
       (r) =>
@@ -78,6 +97,9 @@ export function summarize(data: VisitReport, period: Period, path: string) {
     [...m].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
   return {
     rows,
+    videoRows: data.videoRows?.filter(
+      (r) => r.day >= start && r.day <= end && (!path || r.path === path),
+    ),
     views,
     entries,
     reloads,
