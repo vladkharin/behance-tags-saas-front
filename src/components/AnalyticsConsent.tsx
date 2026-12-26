@@ -9,7 +9,7 @@ import {
   type ConsentChoice,
 } from "../services/googleAnalytics";
 
-export function AnalyticsConsent({ settings = false }: { settings?: boolean }) {
+export function AnalyticsConsent({ settings = false, inline = false }: { settings?: boolean; inline?: boolean }) {
   const { pathname, search } = useLocation();
   const { i18n } = useTranslation();
   const en = i18n.language.startsWith("en");
@@ -39,7 +39,7 @@ export function AnalyticsConsent({ settings = false }: { settings?: boolean }) {
     <section
       aria-label={en ? "Optional analytics" : "Необязательная аналитика"}
       className={
-        settings
+        settings || inline
           ? "my-6 rounded-2xl border border-zinc-300 p-4 dark:border-zinc-700"
           : "fixed inset-x-3 bottom-3 z-50 mx-auto max-h-[50dvh] max-w-lg overflow-auto rounded-2xl border border-zinc-300 bg-white p-4 text-zinc-900 shadow-xl dark:border-zinc-700 dark:bg-zinc-950 dark:text-white sm:left-auto sm:right-6 sm:bottom-6"
       }

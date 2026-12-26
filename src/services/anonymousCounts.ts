@@ -72,9 +72,11 @@ const actions = new Set<string>();
 // Focus alone is insufficient: a background load must remain uncounted.
 // Keep only a public path in memory. A link counts only after the SPA commits it.
 let pendingView: string | undefined;
+let focusedActionPath: string | undefined;
 
 function clearPendingView() {
   pendingView = undefined;
+  focusedActionPath = undefined;
 }
 
 function viewConfirmed(path: string) {
@@ -115,6 +117,11 @@ export function listenForPageUse(record: (path: string) => void) {
       record(path);
       clearPendingView();
     }
+
+    // WebKit can keep reporting hidden after the view was confirmed.
+    // Permit picker actions only on that same focused page until focus changes.
+    if (counted && route === path && path === "/behance-tag-generator")
+      focusedActionPath = path;
 
     // Consume on the next route observation, even if it is a different page.
     // WebKit can defer the route effect long after a click in an occluded window.
@@ -179,7 +186,10 @@ export async function observe(
   onAction?: () => void,
 ) {
   try {
-    const confirmed = !action && viewConfirmed(path);
+    const confirmed = action
+      ? focusedActionPath === path && route === path && counted &&
+        window.location.pathname === path && document.hasFocus()
+      : viewConfirmed(path);
     if (route !== path && !action) {
       // Ignore a hidden tab opened in the background until its first visible page.
       if (route !== undefined) initial = false;

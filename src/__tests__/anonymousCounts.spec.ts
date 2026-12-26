@@ -266,3 +266,36 @@ it.each(["qa", "admin", "internal", "automation", "private"])(
     }
   },
 );
+
+it("deduplicates anonymous picker steps by mode with no private fields", async () => {
+  const {recordPickerStep, pickerLabel} = await import("../services/pickerSteps");
+  const path = "/behance-tag-generator";
+  history.replaceState(null, "", path+"?utm_term=secret");
+  for (const step of ["submit","unmatched","submit","result"] as const) recordPickerStep(step,"description");
+  recordPickerStep("result","example");
+  recordPickerStep("private" as never,"manual");
+  recordPickerStep("submit","private" as never);
+  expect(payloads()).toEqual(["submit/description","unmatched/description","result/description","result/example"]
+    .map(step=>({path, source:"-", metric:"tag-generator/"+step})));
+  expect(pickerLabel("tag-generator/result/description",false)).toBe("Получены теги · свой проект");
+  expect(pickerLabel("tag-generator/unmatched/description",true)).toBe("No matches · own project");
+  history.replaceState(null, "", path+"?beranked_qa=1");
+  recordPickerStep("copy_request","manual");
+  expect(send).toHaveBeenCalledTimes(4);
+});
+
+it("keeps focused Safari picker actions after trusted input, never after blur",async()=>{
+  const p=await hiddenPage();
+  const {recordPickerStep} = await import("../services/pickerSteps");
+  try {
+    await p.visit("/behance-tag-generator");
+    recordPickerStep("submit","description");
+    expect(send).not.toHaveBeenCalled();
+    p.input("click");
+    recordPickerStep("submit","description");
+    recordPickerStep("result","description");
+    window.dispatchEvent(new Event("blur"));
+    recordPickerStep("copy_request","description");
+    expect(payloads().map(v=>v.metric)).toEqual(["navigate","tag-generator/submit/description","tag-generator/result/description"]);
+  } finally {p.stop()}
+});

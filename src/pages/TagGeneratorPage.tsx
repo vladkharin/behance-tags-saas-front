@@ -1,3 +1,4 @@
+import { AnalyticsConsent } from "../components/AnalyticsConsent";
 import { outputText } from "../utils/caseDescription";
 import { useAuditTransfer } from "../context/useAuditTransfer";
 import { memo, useEffect, useRef, useState, type FormEvent } from "react";
@@ -16,6 +17,7 @@ import {
   recordCtaClick, recordTagGeneratorAction, TAG_GENERATOR_PATH, TAG_HELPER_PATH,
   type TagGeneratorAction, type GeneratorMode,
 } from "../services/acquisition";
+import { recordPickerStep } from "../services/pickerSteps";
 import { copyText } from "../utils/clipboard";
 import { BEHANCE_PROJECT_TAG_LIMIT as LIMIT } from "../utils/projectTagHelper";
 import { downloadTagJournal } from "../utils/tagGeneratorCsv";
@@ -27,6 +29,12 @@ const keyOf = (value: string) => value.normalize("NFC").toLowerCase();
 type Feedback = "duplicate" | "limit" | "empty" | "copied" | "manual" | "download" | "failed" | "pending";
 
 
+
+const workTypes = [
+  ["Сайт", "Website"], ["Логотип", "Logo"], ["Упаковка", "Packaging"],
+  ["Мобильное приложение", "Mobile app"], ["Айдентика", "Brand identity"],
+  ["Иллюстрация", "Illustration"], ["Плакат", "Poster"], ["Интерьер", "Interior"],
+] as const;
 
 const examples = [
   { icon: "ui-ux-design", ru: "Приложение", en: "Banking app",
@@ -99,7 +107,8 @@ export function TagGeneratorPage() {
   const direction = directions.find(item => item.slug === slug) ?? directions[0];
   const [type, setType] = useState(tagDraft?.manual ? tagDraft.type : 0);
   const project = direction.projects[type];
-  const id = direction.slug + ":" + type;
+  const blank = manualMode && slug === "custom";
+  const id = blank ? "custom" : direction.slug + ":" + type;
   const [drafts, setDrafts] = useState<Record<string, string[]>>(() =>
     tagDraft?.manual && tagDraft.selected ? { [id]: tagDraft.selected } : {});
   const { state } = useLocation();
@@ -108,9 +117,10 @@ export function TagGeneratorPage() {
   const [description, setDescription] = useState(() => tagDraft && !tagDraft.manual ? tagDraft.description : incoming?.text ?? "");
   const [result, setResult] = useState<Result | undefined>(() => tagDraft && !tagDraft.manual ? tagDraft.result : undefined);
   const [previous, setPrevious] = useState<Result>();
-  const [error, setError] = useState<"empty" | "unknown">();
+  const [error, setError] = useState<"empty" | "unknown" | "link" | "failed">();
   const [input, setInput] = useState("");
   const [status, setStatus] = useState<Feedback>();
+  const customInput = useRef<HTMLInputElement>(null);
   const output = useRef<HTMLElement>(null);
   const editor = useRef<HTMLTextAreaElement>(null);
   useEffect(() => {
@@ -121,14 +131,14 @@ export function TagGeneratorPage() {
   const revision = useRef(0);
   const stale = !manualMode && result && result.description !== description.trim();
   const tags = manualMode
-    ? drafts[id] ?? [...project.base, ...project.details.slice(0, 3).map(([tag]) => tag)]
+    ? drafts[id] ?? (blank ? [] : [...project.base, ...project.details.slice(0, 3).map(([tag]) => tag)])
     : result?.selected ?? [];
   const list = tags.join(", ");
   const has = (tag: string) => tags.some(value => keyOf(value) === keyOf(tag));
   const alternatives = manualMode
-    ? project.base.filter(tag => !has(tag))
+    ? blank ? [] : project.base.filter(tag => !has(tag))
     : result?.tags.map(item => item.tag).filter(tag => !has(tag)) ?? [];
-  const niche = manualMode ? direction : directions.find(item => item.slug === result?.niche);
+  const niche = manualMode ? (blank ? undefined : direction) : directions.find(item => item.slug === result?.niche);
   const suggested = !manualMode && result?.type !== undefined ? niche?.projects[result.type] : undefined;
   const hasResult = manualMode || !!result;
   const changedSelection = manualMode ? !!drafts[id] : result && list !== result.tags.slice(0, LIMIT).map(item => item.tag).join(", ");
@@ -137,7 +147,7 @@ export function TagGeneratorPage() {
 
   function sendToAudit(includeText: boolean) {
     if (!tags.length || stale || (!manualMode && !result)) return;
-    if (manualMode) keepTagDraft({ manual: true, slug: direction.slug, type, selected: drafts[id] });
+    if (manualMode) keepTagDraft({ manual: true, slug: blank ? "custom" : direction.slug, type, selected: drafts[id] });
     else if (result) keepTagDraft({ manual: false, description, result });
 
     const offer = {
@@ -191,10 +201,14 @@ export function TagGeneratorPage() {
     add(input, true);
   }
   async function copy() {
+    if (stale || !tags.length) return;
     const version = ++revision.current;
+    const mode = manualMode ? "manual" : result?.mode ?? "description";
+    recordPickerStep("copy_request", mode);
     setStatus("pending");
     const ok = await copyText(list);
-    if (ok) observe("copy");
+    if (ok) observe("copy", mode);
+    else recordPickerStep("copy_failed", mode);
     if (revision.current === version) setStatus(ok ? "copied" : "manual");
   }
   const feedback = {
@@ -216,34 +230,77 @@ export function TagGeneratorPage() {
     setManualMode(manual);
   }
 
+  function reveal(target: "list" | "custom") {
+    const mobile = window.matchMedia?.("(max-width: 820px)").matches;
+    if (mobile) editor.current?.blur();
+    window.requestAnimationFrame(() => {
+      const field = target === "custom" ? customInput.current : output.current;
+      field?.focus({ preventScroll: true });
+      if (mobile || target === "custom") {
+        field?.scrollIntoView?.({ block: target === "custom" ? "center" : "start" });
+      }
+    });
+  }
+
+  function startBlank() {
+    recordPickerStep("blank", "manual");
+    if (manualMode && !blank) { clearFeedback(); setInput(""); }
+    switchMode(true);
+    setSlug("custom");
+    setType(0);
+    reveal("custom");
+  }
+
+  function exampleText(text: string) {
+    return (incoming?.example && incoming.text === text) ||
+      examples.some(e => e.text.ru === text || e.text.en === text);
+  }
+
   function generate(raw: string) {
     const text = raw.trim();
+    const mode = exampleText(text) ? "example" : "description";
     clearFeedback();
-    const matches = describeProject(text);
-    if (!matches.tags.length) {
-      setError(text ? "unknown" : "empty");
-      editor.current?.focus();
-      return;
+    recordPickerStep("submit", mode);
+    function reject(reason: "empty" | "unmatched" | "link" | "failed") {
+      recordPickerStep(reason, mode);
+      setError(reason === "unmatched" ? "unknown" : reason);
+      if (window.matchMedia?.("(max-width: 820px)").matches) {
+        editor.current?.blur();
+        window.requestAnimationFrame(() => {
+          const message = document.getElementById("tg-error");
+          message?.focus({ preventScroll: true });
+          message?.scrollIntoView?.({ block: "center" });
+        });
+      } else editor.current?.focus();
     }
+    if (!text) return reject("empty");
+    if (text.split(/\s+/).every(word => /^(?:https?:\/\/|www\.|behance\.net\/)\S+/i.test(word))) return reject("link");
+    let matches;
+    try {
+      matches = describeProject(text);
+    } catch {
+      return reject("failed");
+    }
+    if (!matches.tags.length) return reject("unmatched");
     const selected = matches.tags.slice(0, LIMIT).map(item => item.tag);
     if (result && (result.description !== text || list !== selected.join(", "))) setPrevious(result);
-    const transferredExample = incoming?.example && incoming.text === text;
-    const mode = transferredExample || examples.some(e => e.text.ru === text || e.text.en === text) ? "example" : "description";
     setResult({ ...matches, description: text, selected, mode });
     setInput("");
     setError(undefined);
-    if (!result || result.description !== text || list !== selected.join(", ")) observe("edit", mode);
-    if (window.matchMedia?.("(max-width: 820px)").matches) {
-      editor.current?.blur();
-      window.requestAnimationFrame(() => {
-        output.current?.focus({ preventScroll: true });
-        output.current?.scrollIntoView?.({ block: "start" });
-      });
-    }
+    recordPickerStep("result", mode);
+    reveal("list");
   }
 
+  const showChoices = (!description.trim() || !!error) && error !== "failed";
+  const prompt = {
+    empty: en ? "Describe your project or choose a type of work." : "Опишите проект или выберите вид работы.",
+    unknown: en ? "No matches yet. Choose what you made to refine your description." : "Не удалось подобрать теги. Уточните, что вы сделали, одним нажатием.",
+    link: en ? "Links are not opened. Describe what you designed or choose a type of work." : "Подборщик не открывает ссылки. Опишите работу или выберите её вид.",
+    failed: en ? "Matching failed. Try again or build your own list." : "Произошла ошибка подбора. Повторите попытку или соберите список вручную.",
+  };
+
   function reset() {
-    if (tagDraft?.manual ? manualMode && tagDraft.slug === direction.slug && tagDraft.type === type : !manualMode) {
+    if (tagDraft?.manual ? manualMode && tagDraft.slug === (blank ? "custom" : direction.slug) && tagDraft.type === type : !manualMode) {
       keepTagDraft();
     }
     clearFeedback();
@@ -291,15 +348,19 @@ export function TagGeneratorPage() {
             {manualMode ? <div className="tg-manual">
             <div className="tg-directions" role="group" aria-label={en ? "Discipline" : "Направление"}>
               {directions.map(item => (
-                <button key={item.slug} aria-pressed={item === direction} onClick={() => {
-                  if (item === direction) return;
+                <button key={item.slug} aria-pressed={!blank && item === direction} onClick={() => {
+                  if (!blank && item === direction) return;
                   setSlug(item.slug); setType(0); setInput(""); clearFeedback();
                   observe("edit");
                 }}>
                   <Icon name={item.slug as ToolIconName} />{item[lang]}
                 </button>
               ))}
+              <button type="button" aria-pressed={blank} onClick={startBlank}>
+                <Icon name="plus"/>{en ? "Own list" : "Свой список"}
+              </button>
             </div>
+            {blank ? <p className="tg-hint">{en ? "Enter your tags in the list, separated by commas." : "Впишите свои теги через запятую в поле под списком."}</p> : <>
             <label className="tg-field-label" htmlFor="tg-type">{en ? "Project type" : "Тип проекта"}</label>
             <div className="tg-select"><select id="tg-type" value={type} onChange={event => {
               const nextType = Number(event.target.value);
@@ -321,7 +382,7 @@ export function TagGeneratorPage() {
                 </button>
               ))}
             </div>
-
+            </>}
               <a className="tg-jump" href="#tg-result">{en ? "View tags" : "К списку тегов"} ({tags.length}) ↓</a>
             </div> : <form className="tg-description ym-disable-submit" onSubmit={e => {
               e.preventDefault(); generate(description);
@@ -339,11 +400,12 @@ export function TagGeneratorPage() {
               </div>
               <div className="tg-textbox" data-invalid={!!error}>
                 <textarea id="tg-description" ref={editor} className="ym-disable-keys" autoComplete="off" spellCheck={false}
-                  rows={4} maxLength={MAX_TEXT} placeholder={en
-                    ? "For example, a mobile banking app for iOS with dark mode and spending charts. Designed in Figma."
-                    : "Например, мобильное приложение для банка на iOS с тёмной темой и графиками расходов. Дизайн в Figma."}
-                  aria-invalid={!!error} aria-describedby={error ? "tg-error" : "tg-privacy"}
+                  rows={3} maxLength={MAX_TEXT} placeholder={en
+                    ? "Try “café website” or “coffee packaging”. Describe your work in a few words."
+                    : "Например, «сайт кофейни» или «упаковка кофе». Хватит пары слов."}
+                  aria-invalid={!!error && error !== "failed"} aria-describedby={error ? "tg-error" : "tg-privacy"}
                   value={description} onChange={e => {
+                    if ((!description.trim() || exampleText(description.trim())) && e.target.value.trim()) recordPickerStep("started", "description");
                     setDescription(e.target.value.slice(0, MAX_TEXT)); setError(undefined); clearFeedback();
                   }} onKeyDown={e => {
                     if ((e.ctrlKey || e.metaKey) && e.key === "Enter" && !e.nativeEvent.isComposing) {
@@ -355,19 +417,34 @@ export function TagGeneratorPage() {
                   <span>{description.length} / {MAX_TEXT}</span>
                 </div>
               </div>
-              {error && <p id="tg-error" className="tg-error" role="alert">{error === "empty"
-                ? en ? "Describe your project or choose an example below." : "Опишите проект или выберите пример ниже."
-                : en ? "No matches yet. Name the type of work, the subject or the tools, or switch to manual mode."
-                     : "Не удалось подобрать теги. Уточните тип работы, тематику или инструменты либо перейдите в ручной режим."}</p>}
-              <div className="tg-examples">
+              {error && <p id="tg-error" tabIndex={-1} className="tg-error" role="alert">{prompt[error]}</p>}
+              <button className="tg-primary" type="submit">
+                <Icon name="spark"/>{en ? "Generate tags" : "Подобрать теги"}
+              </button>
+              {showChoices && <div className="tg-choices">
+                <p id="tg-kind">{en ? "Or choose what you designed" : "Или выберите, что вы сделали"}</p>
+                <div className="tg-wrap" role="group" aria-labelledby="tg-kind">
+                  {workTypes.map(([ru, english]) => {
+                    const kind = en ? english : ru;
+                    const next = description.trim() ? kind + ". " + description.trim() : kind;
+                    return <button type="button" key={english} disabled={next.length > MAX_TEXT} onClick={() => {
+                      recordPickerStep("quick", "description");
+                      setDescription(next);
+                      generate(next);
+                    }}>{kind}</button>;
+                  })}
+                </div>
+                {description.trim().length > MAX_TEXT - 22 && <p>{en ? "Shorten the text to add a work type." : "Сократите текст, чтобы добавить вид работы."}</p>}
+              </div>}
+              {error && <button className="tg-link tg-own" type="button" onClick={startBlank}>
+                {en ? "Enter my own tags" : "Ввести свои теги"} <Icon name="arrow"/>
+              </button>}
+              {(!description.trim() || exampleText(description.trim())) && <div className="tg-examples">
                 <span>{en ? "Examples" : "Примеры"}</span>
                 {examples.map(item => <button key={item.en} type="button" onClick={() => {
                   setDescription(item.text[lang]); generate(item.text[lang]);
                 }}><Icon name={item.icon}/>{item[lang]}</button>)}
-              </div>
-              <button className="tg-primary" type="submit">
-                <Icon name="spark"/>{en ? "Generate tags" : "Подобрать теги"}
-              </button>
+              </div>}
               <p id="tg-privacy"><Icon name={previous ? "undo" : "lock"}/>{previous
                 ? en ? "Your previous set is available until you reload or leave." : "Прошлый набор доступен до обновления или закрытия страницы."
                 : en ? "Your description stays in this browser" : "Описание остаётся в вашем браузере"}</p>
@@ -402,16 +479,19 @@ export function TagGeneratorPage() {
               <h3>{en ? "Your tags will appear here" : "Здесь появятся теги"}</h3>
               <p>{en ? "Describe your project or pick an example to try it out." : "Опишите проект или выберите пример, чтобы увидеть подборку."}</p>
             </div> : <>
+              {!manualMode && !stale && result?.mode === "example" && <p className="tg-hint">
+                {en ? "Sample tags. Change the description to match your own project." : "Это пример. Замените описание на своё и повторите подбор."}
+              </p>}
               {stale && <p role="status" className="tg-stale">{en
                 ? "These tags are from the previous description. Generate again to update them."
                 : "Это теги из прошлого описания. Нажмите «Подобрать теги», чтобы обновить их."}</p>}
               <div className="tg-wrap tg-tags">
                 {tags.map(tag => <button key={tag} aria-label={(en ? "Remove " : "Удалить ") + tag} onClick={() => remove(tag)}>
                   <span>{tag}</span><Icon name="cross" /></button>)}
-                {!tags.length && <p>{en ? "Add a tag or reset your selection." : "Добавьте тег или верните исходный набор."}</p>}
+                {!tags.length && !blank && <p>{en ? "Add a tag or reset your selection." : "Добавьте тег или верните исходный набор."}</p>}
               </div>
               <form className="tg-add ym-disable-submit" onSubmit={submit}>
-                <input aria-label={en ? "Custom tag" : "Свой тег"} placeholder={en ? "Add your tags, separated by commas" : "Свои теги через запятую"}
+                <input ref={customInput} aria-label={en ? "Custom tag" : "Свой тег"} placeholder={en ? "Add your tags, separated by commas" : "Свои теги через запятую"}
                   autoComplete="off" className="ym-disable-keys" spellCheck={false}
                   onPaste={event => {
                     const text = event.clipboardData.getData("text");
@@ -439,10 +519,10 @@ export function TagGeneratorPage() {
                 spellCheck={false} readOnly value={list} onFocus={e => e.currentTarget.select()} />}
             </>}
             <div className="tg-actions">
-              <button className="tg-copy" disabled={!tags.length || status === "pending"} onClick={copy}>
+              <button className="tg-copy" disabled={!!stale || !tags.length || status === "pending"} onClick={copy}>
                 <Icon name={status === "copied" ? "check" : "copy"} />{en ? "Copy tags" : "Скопировать теги"}
               </button>
-              <button className="tg-csv" disabled={!tags.length} aria-label={en ? "Download CSV journal" : "Скачать журнал CSV"}
+              <button className="tg-csv" disabled={!!stale || !tags.length} aria-label={en ? "Download CSV journal" : "Скачать журнал CSV"}
                 title={en ? "Download CSV journal" : "Скачать журнал CSV"}
                 onClick={() => {
                   clearFeedback();
@@ -476,17 +556,18 @@ export function TagGeneratorPage() {
             ))}
             {tags.length > 0 && <details className="tg-why" key={manualMode ? id : "generated"}>
                 <summary>{en ? "Why these tags?" : "Почему эти теги?"}<Icon name="down"/></summary>
-                <p>{manualMode ? en ? "These examples follow your choices." : "Эти примеры зависят от выбранных параметров."
+                <p>{manualMode ? blank ? (en ? "You entered these tags." : "Вы добавили эти теги вручную.") : en ? "These examples follow your choices." : "Эти примеры зависят от выбранных параметров."
                   : en ? "The selection uses phrases in your description." : "Подбор основан на фразах из вашего описания."}</p>
                 <dl>{tags.map(tag => {
                   const evidence = !manualMode && result?.tags.find(m => keyOf(m.tag) === keyOf(tag))?.evidence;
-                  const custom = !evidence && (!manualMode || ![...project.base, ...project.details.map(([detail]) => detail)].some(t => keyOf(t) === keyOf(tag)));
+                  const custom = !evidence && (!manualMode || blank || ![...project.base, ...project.details.map(([detail]) => detail)].some(t => keyOf(t) === keyOf(tag)));
                   return <div key={tag}><dt>{tag}</dt><dd>{evidence ? (en ? "“" + evidence + "”" : "«" + evidence + "»") : custom
                     ? (en ? "Added by you" : "Добавлен вручную") : explainTag(tag, en)}</dd></div>;
                 })}</dl>
               </details>}
           </section>
         </div>
+        <AnalyticsConsent inline />
         <section className="tg-next">
           <div className="tg-next-icon"><Icon name="chart"/></div>
           <div>

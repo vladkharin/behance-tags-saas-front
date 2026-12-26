@@ -1,3 +1,5 @@
+import * as matching from "../utils/describeProject";
+import { recordPickerStep } from "../services/pickerSteps";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation, useNavigate } from "react-router-dom";
@@ -21,6 +23,7 @@ vi.mock("../services/acquisition", async original => ({
   recordCtaClick: vi.fn().mockResolvedValue(undefined),
   recordTagGeneratorAction: vi.fn().mockResolvedValue(undefined),
 }));
+vi.mock("../services/pickerSteps", () => ({ recordPickerStep: vi.fn() }));
 vi.mock("../utils/clipboard", () => ({ copyText: vi.fn() }));
 vi.mock("../utils/tagGeneratorCsv", () => ({ downloadTagJournal: vi.fn() }));
 
@@ -274,7 +277,7 @@ describe("TagGeneratorPage", () => {
   it.each(directions)("opens ?niche=$slug and applies each project preset", direction => {
     view("?niche=" + direction.slug);
     const controls = screen.getByRole("group", { name: "Направление" });
-    expect(within(controls).getAllByRole("button")).toHaveLength(5);
+    expect(within(controls).getAllByRole("button")).toHaveLength(directions.length + 1);
     expect(within(controls).getByRole("button", { name: direction.ru })).toHaveAttribute("aria-pressed", "true");
     const select = screen.getByRole("combobox", { name: "Тип проекта" });
     expect(within(select).getAllByRole("option")).toHaveLength(3);
@@ -412,6 +415,7 @@ describe("TagGeneratorPage", () => {
     fireEvent.click(button("Скопировать теги"));
     const fallback = await screen.findByDisplayValue(mobile.join(", "));
     expect(recordTagGeneratorAction).not.toHaveBeenCalled();
+    expect(recordPickerStep).toHaveBeenCalledWith("copy_failed", "manual");
     expect(fallback.tagName).toBe("TEXTAREA");
     expect(fallback).toHaveAttribute("readonly");
     fireEvent.click(button("iOS"));
@@ -501,6 +505,70 @@ describe("TagGeneratorPage description mode", () => {
     }
   });
 
+  it("lets a visitor choose a real deliverable without writing a brief", () => {
+    view("");
+    fireEvent.click(button("Сайт"));
+    expect(editor()).toHaveValue("Сайт");
+    expect(tags()).toEqual(["web design"]);
+    expect(vi.mocked(recordPickerStep).mock.calls).toEqual([
+      ["quick", "description"], ["submit", "description"], ["result", "description"],
+    ]);
+  });
+
+  it("distinguishes a technical failure from a miss and allows a retry", () => {
+    view("");
+    enter("Карта музея");
+    const spy = vi.spyOn(matching, "describeProject").mockImplementationOnce(() => { throw new Error("offline"); });
+    try { generate(); } finally { spy.mockRestore(); }
+    expect(recordPickerStep).toHaveBeenLastCalledWith("failed", "description");
+    expect(screen.getByRole("alert")).toHaveTextContent("ошибка подбора");
+    expect(editor()).toHaveValue("Карта музея");
+    generate();
+    expect(tags()).toContain("map design");
+    expect(recordPickerStep).toHaveBeenLastCalledWith("result", "description");
+  });
+
+  it("recovers from a miss without erasing the subject or sending it", async () => {
+    view("");
+    enter("Для кофейни Нептун");
+    generate();
+    expect(recordPickerStep).toHaveBeenLastCalledWith("unmatched", "description");
+    fireEvent.click(button("Сайт"));
+    expect(editor()).toHaveValue("Сайт. Для кофейни Нептун");
+    expect(tags()).toEqual(["cafe website", "web design"]);
+    expect(screen.queryByRole("alert")).toBeNull();
+    fireEvent.click(button("Удалить web design"));
+    add("coffee shop");
+    fireEvent.click(button("Скопировать теги"));
+    await waitFor(() => expect(copyText).toHaveBeenCalledWith("cafe website, coffee shop"));
+    expect(recordPickerStep).toHaveBeenCalledWith("copy_request","description");
+    expect(JSON.stringify(vi.mocked(recordPickerStep).mock.calls)).not.toMatch(/Нептун|coffee shop/);
+    enter("непонятное");
+    generate();
+    expect(button("Скопировать теги")).toBeDisabled();
+    expect(button("Скачать журнал CSV")).toBeDisabled();
+  });
+
+  it("explains unsupported links and keeps a custom list separate from the mobile app preset", () => {
+    view("");
+    generate();
+    expect(recordPickerStep).toHaveBeenLastCalledWith("empty","description");
+    enter("https://www.behance.net/gallery/12345/My-Web-Design");
+    generate();
+    expect(recordPickerStep).toHaveBeenLastCalledWith("link","description");
+    expect(screen.getByRole("alert")).toHaveTextContent(/не открывает ссылки/);
+    fireEvent.click(button("Ввести свои теги"));
+    expect(tags()).toEqual([]);
+    add("wayfinding, museum map");
+    expect(tags()).toEqual(["wayfinding","museum map"]);
+    fireEvent.click(button("UI/UX"));
+    expect(tags()).toEqual(mobile);
+    fireEvent.click(button("Свой список"));
+    expect(tags()).toEqual(["wayfinding","museum map"]);
+    fireEvent.click(button("По описанию"));
+    expect(editor()).toHaveValue("https://www.behance.net/gallery/12345/My-Web-Design");
+  });
+
   it("starts empty, validates missing and unknown descriptions, and recovers without a preset", () => {
     view("");
     expect(button("По описанию")).toHaveAttribute("aria-pressed", "true");
@@ -523,7 +591,8 @@ describe("TagGeneratorPage description mode", () => {
     generate();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     expect(tags()).toEqual(["logo design"]);
-    expect(recordTagGeneratorAction).toHaveBeenCalledExactlyOnceWith(generator, "edit", "description");
+    expect(recordPickerStep).toHaveBeenLastCalledWith("result", "description");
+    expect(recordTagGeneratorAction).not.toHaveBeenCalled();
   });
 
   it("keeps a private brief, evidence and custom tags out of telemetry and navigation", async () => {
@@ -539,7 +608,8 @@ describe("TagGeneratorPage description mode", () => {
     expect(tags()).not.toContain("logo design");
     expect(screen.getByLabelText("URL").textContent).toBe(generator);
     generate();
-    expect(recordTagGeneratorAction).toHaveBeenCalledExactlyOnceWith(generator, "edit", "description");
+    expect(recordPickerStep).toHaveBeenLastCalledWith("result", "description");
+    expect(recordTagGeneratorAction).not.toHaveBeenCalled();
     fireEvent.click(button("Удалить label design"));
     add("Secret Client");
     expect(tags()).not.toContain("label design");
@@ -554,7 +624,7 @@ describe("TagGeneratorPage description mode", () => {
     fireEvent.click(button("Скачать журнал CSV"));
     expect(downloadTagJournal).toHaveBeenCalledExactlyOnceWith(selection, false);
     expect(vi.mocked(recordTagGeneratorAction).mock.calls).toEqual(
-      ["edit", "edit", "edit", "copy", "csv"].map(action => [generator, action, "description"]),
+      ["edit", "edit", "copy", "csv"].map(action => [generator, action, "description"]),
     );
     expect(screen.getByLabelText("URL").textContent).toBe(generator);
     fireEvent.click(screen.getByRole("link", { name: "Зарегистрироваться" }));
@@ -581,13 +651,13 @@ describe("TagGeneratorPage description mode", () => {
   it("distinguishes example actions from the submitted text and restores the correct mode", () => {
     view("");
     fireEvent.click(button("Кофейня"));
-    expect(recordTagGeneratorAction).toHaveBeenLastCalledWith(generator, "edit", "example");
+    expect(recordPickerStep).toHaveBeenLastCalledWith("result", "example");
     generate();
     fireEvent.click(button("Скачать журнал CSV"));
     expect(recordTagGeneratorAction).toHaveBeenLastCalledWith(generator, "csv", "example");
     enter("Дизайн этикетки для кофе");
     generate();
-    expect(recordTagGeneratorAction).toHaveBeenLastCalledWith(generator, "edit", "description");
+    expect(recordPickerStep).toHaveBeenLastCalledWith("result", "description");
     fireEvent.click(button("Прошлый набор"));
     fireEvent.click(button("Скачать журнал CSV"));
     expect(recordTagGeneratorAction).toHaveBeenLastCalledWith(generator, "csv", "example");

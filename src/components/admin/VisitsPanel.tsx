@@ -10,6 +10,7 @@ import {
   type Period,
   type VisitReport,
 } from "../../services/publicReport";
+import { pickerLabel } from "../../services/pickerSteps";
 import { sourceLabel } from "./funnelSources";
 
 const card =
@@ -254,6 +255,7 @@ export function VisitsPanel() {
                       "Actions counted separately",
                     )}
                     items={report.actions}
+                    label={(key) => pickerLabel(key, en)}
                     empty={empty}
                   />
                 )}
@@ -262,8 +264,8 @@ export function VisitsPanel() {
           )}
           <p className="text-xs leading-relaxed opacity-75">
             {t(
-              "Анонимные итоги с момента запуска счётчика. Согласие на Google Analytics не требуется для этого отчёта. Проверки команды и распознанные боты исключаются. Блокировщики и отключённый JavaScript могут уменьшать показатели. Показаны дни с данными.",
-              "Anonymous totals since launch, independent of Google Analytics consent. Team tests and recognized bots are filtered. Blockers and disabled JavaScript can reduce counts. Only days with data are shown.",
+              "Анонимные итоги с момента запуска счётчика. Согласие на Google Analytics не требуется для этого отчёта. Проверки команды и распознанные боты исключаются. Блокировщики и отключённый JavaScript могут уменьшать показатели. Действие учитывается один раз за просмотр для каждого режима. При повторном подборе могут учитываться и отсутствие совпадений, и результат. До 26 декабря подбор и правка объединялись.",
+              "Anonymous totals since launch, independent of Google Analytics consent. Team tests and recognized bots are filtered. Blockers and disabled JavaScript can reduce counts. Actions count once per view and mode. A retry may record both no matches and a result. Generation and edits were combined before December 26.",
             )}
           </p>
         </>

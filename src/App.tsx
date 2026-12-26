@@ -12,7 +12,7 @@ import { CoverCheckerPage } from "./pages/CoverCheckerPage";
 import { DescriptionGeneratorPage } from "./pages/DescriptionGeneratorPage";
 import { TitleGeneratorPage } from "./pages/TitleGeneratorPage";
 import { listenForPageUse, restoredPage } from "./services/anonymousCounts";
-import { recordVisit } from "./services/acquisition";
+import { recordVisit, TAG_GENERATOR_PATH } from "./services/acquisition";
 import React from "react";
 import { BrowserRouter, Routes, Route, Navigate, useNavigate, useSearchParams, useLocation } from "react-router-dom";
 import { AuthProvider } from "./context/AuthContext";
@@ -134,7 +134,7 @@ export const MainApp: React.FC = () => {
   return (
     <div hidden={suspended} className="min-h-screen bg-behance-grayBg dark:bg-behance-darkBg">
       <PageMetadata />
-      <AnalyticsConsent />
+      {location.pathname.replace(/\/$/, "") !== TAG_GENERATOR_PATH && <AnalyticsConsent />}
       <WorkspaceRoutes key={epoch} />
     </div>
   );
