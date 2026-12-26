@@ -105,6 +105,11 @@ async function switchAccount(id: string) {
   await waitFor(() => expect(screen.getByLabelText("Current account")).toHaveTextContent(id));
 }
 
+// These handoff cases start after a visitor has interacted. Synthetic
+// testing-library clicks are not a browser activation.
+vi.mock("../services/interaction", () => ({
+  hasInteraction: () => true, acceptInteraction: () => false, resetInteraction: () => {},
+}));
 const counted = vi.fn<typeof fetch>();
 function ctas() {
   return counted.mock.calls.filter(([url]) => url==="/api/events/count")

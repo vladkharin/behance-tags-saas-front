@@ -121,3 +121,22 @@ it("separates video outcomes, exports filtered counters and leaves legacy totals
     expect(screen.queryByRole("alert")).toBeNull();
   }finally{URL.createObjectURL=previous}
 });
+
+it("never includes old passive social openings in default totals or export",async()=>{
+  const path="/behance-tag-generator";
+  const old={day:today,source:"youtube",metric:"entry",path,count:4};
+  const archive={today,rows:[old],videoRows:["ru","en"].map(lang=>({...old,source:"video/youtube/bakery26-"+lang,count:2}))};
+  const live={today,rows:[],videoRows:[],archive};
+  expect(validReport(live)).toBe(true);
+  expect(csv(summarize(live,"week","").rows)).not.toContain("youtube");
+  vi.mocked(api.get).mockResolvedValueOnce({data:live});
+  render(<VisitsPanel/>);
+  const selector=await screen.findByLabelText("Метод подсчёта");
+  expect(screen.queryByText("YouTube")).toBeNull();
+  expect(screen.getByText("Скачать CSV")).toBeDisabled();
+  fireEvent.change(selector,{target:{value:"archive"}});
+  expect(screen.getAllByText("YouTube").length).toBeGreaterThan(0);
+  expect(screen.getByText("CSV по роликам")).toBeEnabled();
+  fireEvent.change(selector,{target:{value:"active"}});
+  expect(screen.queryByText("CSV по роликам")).toBeNull();
+});

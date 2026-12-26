@@ -59,6 +59,7 @@ export function VisitsPanel() {
   const { i18n } = useTranslation();
   const en = i18n.language?.startsWith("en");
   const t = (ru: string, eng: string) => (en ? eng : ru);
+  const [archive, setArchive] = useState(false);
   const [period, setPeriod] = useState<Period>("week");
   const [path, setPath] = useState("");
   const [revision, setRevision] = useState(0);
@@ -80,7 +81,9 @@ export function VisitsPanel() {
       alive = false;
     };
   }, [revision]);
-  const report = data && summarize(data, period, path);
+  const legacy = archive && !!data?.archive;
+  const series = legacy ? data?.archive : data;
+  const report = series && summarize(series, period, path);
   const labels: Record<string, string> = {
     ...platforms,
     direct: t("Прямой вход или источник скрыт", "Direct or unknown"),
@@ -114,7 +117,12 @@ export function VisitsPanel() {
         new Blob([csv(report.rows)], { type: "text/csv;charset=utf-8" }),
       );
       const a = document.createElement("a");
-      a.download = "beranked-" + report.start + "-" + report.end + ".csv";
+      a.download =
+        (legacy ? "beranked-archive-" : "beranked-active-") +
+        report.start +
+        "-" +
+        report.end +
+        ".csv";
       a.href = url;
       document.body.append(a);
       a.click();
@@ -172,6 +180,34 @@ export function VisitsPanel() {
       )}
       {report && (
         <>
+          {data?.archive && (
+            <div className="flex flex-wrap items-center gap-3">
+              <select
+                aria-label={t("Метод подсчёта", "Counting method")}
+                className={control}
+                value={legacy ? "archive" : "active"}
+                onChange={(e) => setArchive(e.target.value === "archive")}
+              >
+                <option value="active">
+                  {t("Только с действием", "With interaction only")}
+                </option>
+                <option value="archive">
+                  {t("Архив без проверки", "Unverified archive")}
+                </option>
+              </select>
+              <p className="text-sm leading-relaxed opacity-80">
+                {legacy
+                  ? t(
+                      "Старый счётчик включал автоматические открытия. Эти данные исключены из основного отчёта.",
+                      "The old counter included automated loads. These figures are excluded from the main report.",
+                    )
+                  : t(
+                      "С 26 декабря 2026 года вход учитывается после нажатия, касания, ввода или прокрутки. Чтение без действий пропускается. Автоматизация может имитировать действия.",
+                      "Since December 26, 2026, entries require a click, tap, input or scroll. Passive readers are omitted. Automation can simulate input.",
+                    )}
+              </p>
+            </div>
+          )}
           <div className="flex flex-wrap items-center gap-2">
             <select
               className={control}
@@ -210,15 +246,20 @@ export function VisitsPanel() {
             <VideoBreakdown
               rows={report.videoRows}
               en={!!en}
-              period={report.start + "-" + report.end}
+              period={
+                (legacy ? "archive-" : "active-") +
+                report.start +
+                "-" +
+                report.end
+              }
             />
           )}
           {!report.rows.length ? (
             <p role="status" className={card}>
               {empty}{" "}
               {t(
-                "Выберите другую страницу или период. История до запуска счётчика не включена.",
-                "Try another page or period. Earlier tracking is excluded.",
+                "Выберите другую страницу или период. Данные до смены метода доступны в архиве.",
+                "Try another page or period. Older counts are available in the archive.",
               )}
             </p>
           ) : (
